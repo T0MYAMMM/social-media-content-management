@@ -30,6 +30,7 @@ import {
 import { validateForPublish } from "./lib/publishValidate";
 import { resolveCredentials, type AccountRow } from "./lib/accountTokens";
 import { MetaApiError, redactSecrets } from "./lib/metaGraph";
+import { openAccountForUse } from "./lib/tokenCrypto";
 import { publishToInstagram } from "./lib/instagramApi";
 import { publishToThreads } from "./lib/threadsApi";
 
@@ -304,7 +305,11 @@ async function runPublish(
       const label = item.platform === "instagram" ? "Instagram" : "Threads";
       return await fail(`No connected ${label} account — connect one from Accounts.`, false);
     }
-    const cred = resolveCredentials(account as AccountRow, process.env);
+    const opened = await openAccountForUse(account, process.env, (u) =>
+      ctx.runMutation(internal.accounts.setSealedToken, { id: account._id, ...u }),
+    );
+    if (!opened.ok) return await fail(opened.reason, false);
+    const cred = resolveCredentials(opened.account as AccountRow, process.env);
     if (!cred.ok) return await fail(cred.reason, false);
 
     const input = { caption: item.caption, imageUrls };

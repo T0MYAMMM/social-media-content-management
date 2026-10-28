@@ -53,6 +53,7 @@ gracefully and shows a "not configured" notice instead of crashing.
 | `VOYAGE_API_KEY` | RAG retrieval fallback (embeddings, `voyage-3`, 1024-dim) — used only if `OPENAI_API_KEY` is unset |
 | `META_APP_ID` / `META_APP_SECRET` | Instagram: OAuth connect, publishing, sync (see "Publishing" below) |
 | `THREADS_APP_ID` / `THREADS_APP_SECRET` | Threads: OAuth connect, publishing, sync (a separate Meta app) |
+| `TOKEN_ENCRYPTION_KEY` | Encrypts stored Instagram/Threads tokens at rest (AES-256-GCM). Generate with `openssl rand -base64 32` |
 | `IG_ACCESS_TOKEN` / `IG_USER_ID` / `THREADS_ACCESS_TOKEN` | Legacy fallback only, used when an account has no OAuth token |
 | `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_PHOTOS_ACCESS_TOKEN` | Google Photos / Drive picker |
 | `UNSPLASH_ACCESS_KEY` | Live Unsplash search in the media picker |
@@ -97,9 +98,16 @@ and Unsplash/URL assets are).
 5. **Convex env** (never `NEXT_PUBLIC_`):
    `npx convex env set META_APP_ID ...`, `META_APP_SECRET`, `THREADS_APP_ID`, `THREADS_APP_SECRET`.
 6. In the console: **Accounts** -> add the profile -> **Connect**. The long-lived token (about 60 days) is stored
-   on the account record server-side and is never returned to the browser (public queries and backups are
+   on the account record server-side (encrypted with `TOKEN_ENCRYPTION_KEY` when set, see below) and is never returned to the browser (public queries and backups are
    redacted). Accounts show "Expires in N days" / "Token expired"; press **Reconnect** before it lapses.
 7. Deploy (`npx convex dev` / `convex deploy`) so the schema change and the cron are registered.
+
+**Token encryption at rest.** Generate a key and set it on the Convex deployment:
+`npx convex env set TOKEN_ENCRYPTION_KEY "$(openssl rand -base64 32)"`. Tokens are then stored as
+`v1:<iv>:<ciphertext>` (AES-256-GCM) and decrypted only inside the internal publish/sync code. Without a key
+the app keeps working with plaintext tokens and logs a one-time warning. Existing plaintext tokens are
+encrypted the next time they are used (publish or sync) or when the account is reconnected. If you lose or
+change the key, stored tokens become unreadable and the accounts must be reconnected.
 
 Then open an item in **Studio**, attach media, pick a time under **Release** (the timezone is shown next to
 the picker) and **Schedule**, or **Publish now**. **Sync now** on an account writes real analytics

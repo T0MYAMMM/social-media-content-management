@@ -4,6 +4,7 @@ import { internal } from "../../_generated/api";
 import { requireAdmin } from "../../lib/auth";
 import { resolveCredentials, type AccountRow } from "../../lib/accountTokens";
 import { MetaApiError } from "../../lib/metaGraph";
+import { openAccountForUse } from "../../lib/tokenCrypto";
 import { fetchInstagramSync } from "../../lib/instagramApi";
 import { mapInstagram } from "../../lib/syncMap";
 
@@ -27,7 +28,11 @@ export const syncInstagram = action({
     if (!account || account.platform !== "instagram") {
       return { ok: false, notice: "Instagram account not found." };
     }
-    const cred = resolveCredentials(account as AccountRow, process.env);
+    const opened = await openAccountForUse(account, process.env, (u) =>
+      ctx.runMutation(internal.accounts.setSealedToken, { id: accountId, ...u }),
+    );
+    if (!opened.ok) return { ok: false, notice: opened.reason };
+    const cred = resolveCredentials(opened.account as AccountRow, process.env);
     if (!cred.ok) return { ok: false, notice: cred.reason };
 
     let data;

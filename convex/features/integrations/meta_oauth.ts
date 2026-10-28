@@ -3,6 +3,7 @@ import { action } from "../../_generated/server";
 import { internal } from "../../_generated/api";
 import { requireAdmin } from "../../lib/auth";
 import { MetaApiError } from "../../lib/metaGraph";
+import { sealToken } from "../../lib/tokenCrypto";
 import {
   buildAuthorizeUrl,
   connectInstagram,
@@ -98,7 +99,8 @@ export const exchangeCode = action({
 
     await ctx.runMutation(internal.accounts.saveConnection, {
       id: accountId,
-      accessToken: result.token,
+      // Encrypted at rest when TOKEN_ENCRYPTION_KEY is set (see lib/tokenCrypto.ts).
+      accessToken: await sealToken(result.token, process.env),
       tokenExpiresAt: result.expiresAt,
       platformUserId: result.platformUserId,
       handle: result.username,

@@ -41,6 +41,18 @@ export const saveConnection = internalMutation({
   },
 });
 
+/**
+ * Swap a legacy plaintext token for its encrypted form. Compare-and-set: only
+ * applies if the stored value is still `from`, so a concurrent reconnect wins.
+ */
+export const setSealedToken = internalMutation({
+  args: { id: v.id("socialAccounts"), from: v.string(), to: v.string() },
+  handler: async (ctx, { id, from, to }) => {
+    const row = await ctx.db.get(id);
+    if (row && row.accessToken === from) await ctx.db.patch(id, { accessToken: to });
+  },
+});
+
 /** Fold sync results into the cached profile fields without touching identity or secrets. */
 export const patchStats = internalMutation({
   args: {
