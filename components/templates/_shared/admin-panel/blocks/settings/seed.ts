@@ -2,8 +2,8 @@ import { TONES } from "../../ui/tones";
 import type { ApiKey, Integration, WorkspaceIdentity } from "./types";
 
 export const DEFAULT_IDENTITY: WorkspaceIdentity = {
-  name: "Konsultan OS — Cadence",
-  slug: "konsultan-cadence",
+  name: "Cadence — Social Content OS",
+  slug: "cadence",
   timezone: "Asia/Jakarta",
   language: "id",
   contactEmail: "ops@cadence.dev",
@@ -73,7 +73,7 @@ export const INTEGRATIONS: Integration[] = [
     label: "GitHub",
     category: "vcs",
     status: "connected",
-    detail: "cadence-dev/konsultan-site",
+    detail: "cadence-dev/cadence-app",
     docsUrl: "https://docs.github.com/en/apps",
   },
   {

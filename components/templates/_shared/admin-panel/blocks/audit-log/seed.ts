@@ -70,7 +70,7 @@ export const SEED_EVENTS: AuditEventRow[] = [
     action: "create",
     entityType: "post",
     entityId: "post_42",
-    entityLabel: "Case study: Cadence rebrand",
+    entityLabel: "Case study: Spring launch recap",
     severity: "info",
   },
   {

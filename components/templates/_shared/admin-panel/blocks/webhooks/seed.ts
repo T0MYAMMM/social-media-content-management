@@ -95,7 +95,7 @@ export const SAMPLE_PAYLOAD = `{
   "createdAt": "2026-05-21T07:14:00Z",
   "data": {
     "postId": "post_42",
-    "title": "Case study: Cadence rebrand",
+    "title": "Case study: Spring launch recap",
     "authorId": "u_3"
   }
 }`;

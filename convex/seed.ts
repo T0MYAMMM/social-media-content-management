@@ -39,8 +39,8 @@ async function insertAll(ctx: any) {
   // 1. Accounts
   const igId = await ctx.db.insert("socialAccounts", {
     platform: "instagram",
-    handle: "cadence",
-    displayName: "Cadence",
+    handle: "cadence.studio",
+    displayName: "Cadence Studio",
     avatarUrl: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&h=200&q=80",
     followers: 12480,
     following: 412,
@@ -49,8 +49,8 @@ async function insertAll(ctx: any) {
   });
   const thId = await ctx.db.insert("socialAccounts", {
     platform: "threads",
-    handle: "cadence",
-    displayName: "Cadence",
+    handle: "cadencestudio",
+    displayName: "Cadence Studio",
     avatarUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&h=200&q=80",
     followers: 3120,
     following: 188,
