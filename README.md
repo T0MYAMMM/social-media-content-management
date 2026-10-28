@@ -115,6 +115,25 @@ snapshots and post metrics (idempotent per account/day and per post).
 
 `META_GRAPH_BASE_URL` and `THREADS_GRAPH_BASE_URL` (Convex env, optional) override the Graph API hosts for sandbox/testing; see `scripts/dev/fake-meta.mjs`.
 
+### Testing publishing without a Meta app
+
+`node scripts/dev/fake-meta.mjs` starts a tiny emulator (default `http://127.0.0.1:4010`) of the exact
+endpoints the publish helpers call: Instagram create container, container status polling, `media_publish`,
+permalink; Threads create container, `threads_publish`, permalink; plus the OAuth token exchange used by
+Connect. Point a (local/dev) deployment at it:
+
+```bash
+npx convex env set META_GRAPH_BASE_URL    http://127.0.0.1:4010/v23.0
+npx convex env set THREADS_GRAPH_BASE_URL http://127.0.0.1:4010/v1.0
+```
+
+Failure switch: `FAKE_META_FAIL=container|publish|ratelimit node scripts/dev/fake-meta.mjs`, or at runtime
+`curl -X POST 'http://127.0.0.1:4010/__fail?mode=publish'` (`mode=none` clears). `container` = media container
+ends in ERROR, `publish` = publish call rejected (HTTP 400), `ratelimit` = Graph error 4 on container creation
+(retryable, exercises the backoff). `GET /__state` lists what was "published". Remove the two env vars to go
+back to the real hosts. Other env: `FAKE_META_PORT`, `FAKE_META_HOST`, `FAKE_META_POLLS` (IN_PROGRESS polls
+before FINISHED, default 1).
+
 Tests: `npm test` (vitest; publish helpers with mocked `fetch`, status machine, token redaction).
 
 ## Architecture notes
