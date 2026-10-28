@@ -208,7 +208,7 @@ function EnvBlock() {
 function Footer() {
   return (
     <p className="mt-6 text-center text-[11px] text-muted-foreground">
-      Personal Brand OS v{CORE_VERSION} ·{" "}
+      Cadence v{CORE_VERSION} ·{" "}
       <Link href="/" className="underline">ke situs</Link> ·{" "}
       <Link href="/admin" className="underline">admin</Link>
     </p>

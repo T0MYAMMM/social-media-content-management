@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve **Personal Brand OS**! This is a clone-to-own website
+Thanks for helping improve **Cadence**! This is a clone-to-own
 template — fixes here flow to everyone who deploys it.
 
 ## Ground rules
