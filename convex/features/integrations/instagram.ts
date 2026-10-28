@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
 import { api } from "../../_generated/api";
+import { requireAdmin } from "../../lib/auth";
 
 // Instagram sync scaffold — KEY-GUARDED. Implements the REAL Instagram Graph
 // API fetch path but no-ops gracefully when creds are absent, so the seeded
@@ -39,6 +40,7 @@ type SyncResult =
 export const syncInstagram = action({
   args: { accountId: v.id("socialAccounts") },
   handler: async (ctx, { accountId }): Promise<SyncResult> => {
+    await requireAdmin(ctx);
     const id = process.env.META_APP_ID;
     const secret = process.env.META_APP_SECRET;
     const token = process.env.IG_ACCESS_TOKEN;

@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
+import { requireAdmin } from "../../lib/auth";
 
 // Google Drive image search scaffold — KEY-GUARDED. Returns a normalized list
 // the image-picker tabs can render: { id, thumb, full, alt }[].
@@ -26,7 +27,8 @@ type SearchResult = { ok: boolean; photos: Photo[]; notice?: string };
  *  when no token is available. */
 export const search = action({
   args: { query: v.string(), accessToken: v.optional(v.string()) },
-  handler: async (_ctx, { query, accessToken }): Promise<SearchResult> => {
+  handler: async (ctx, { query, accessToken }): Promise<SearchResult> => {
+    await requireAdmin(ctx);
     const token =
       accessToken ??
       process.env.GOOGLE_DRIVE_ACCESS_TOKEN ??

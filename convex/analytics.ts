@@ -1,8 +1,10 @@
 import { query } from "./_generated/server";
+import { requireAdmin } from "./lib/auth";
 
 export const snapshots = query({
   args: {},
   handler: async (ctx) => {
+    await requireAdmin(ctx);
     return await ctx.db
       .query("analyticsSnapshots")
       .order("asc")
@@ -13,6 +15,7 @@ export const snapshots = query({
 export const metrics = query({
   args: {},
   handler: async (ctx) => {
+    await requireAdmin(ctx);
     return await ctx.db
       .query("postMetrics")
       .withIndex("by_ts")

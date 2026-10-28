@@ -1,6 +1,7 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
 
+// Server-only: every function here is internal (called by the copilot actions).
 const SOURCE_TYPE = v.union(
   v.literal("idea"),
   v.literal("caption"),
@@ -10,7 +11,7 @@ const SOURCE_TYPE = v.union(
 );
 
 /** Idempotently (re)write the chunks for one source: drop old by_source, insert fresh. */
-export const upsertChunk = mutation({
+export const upsertChunk = internalMutation({
   args: {
     sourceType: SOURCE_TYPE,
     sourceId: v.string(),
@@ -38,7 +39,7 @@ export const upsertChunk = mutation({
 });
 
 /** Load chunk docs for a list of ids (used to hydrate citations after vector search). */
-export const getByIds = query({
+export const getByIds = internalQuery({
   args: { ids: v.array(v.id("ragChunks")) },
   handler: async (ctx, { ids }) => {
     const docs = await Promise.all(ids.map((id) => ctx.db.get(id)));
@@ -47,7 +48,7 @@ export const getByIds = query({
 });
 
 /** Wipe the whole chunk corpus (before a full reindex). */
-export const clearAll = mutation({
+export const clearAll = internalMutation({
   args: {},
   handler: async (ctx) => {
     const all = await ctx.db.query("ragChunks").collect();
@@ -59,7 +60,7 @@ export const clearAll = mutation({
 type Source = { sourceType: string; sourceId: string; text: string };
 
 /** Collect the workspace corpus to embed: ideas, captions, posts, brand profile. */
-export const gatherSources = query({
+export const gatherSources = internalQuery({
   args: {},
   handler: async (ctx): Promise<Source[]> => {
     const sources: Source[] = [];

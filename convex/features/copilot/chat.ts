@@ -2,7 +2,8 @@
 
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
-import { api } from "../../_generated/api";
+import { api, internal } from "../../_generated/api";
+import { requireAdmin } from "../../lib/auth";
 
 type ChatResult =
   | { ok: true; text: string; sources: string[] }
@@ -75,6 +76,7 @@ export const chat = action({
     ),
   },
   handler: async (ctx, { sessionId, prompt, history }): Promise<ChatResult> => {
+    await requireAdmin(ctx);
     const aiConfig = await ctx.runQuery(api.aiConfig.get, {});
     const profile = await ctx.runQuery(api.brandProfile.get, {});
 
@@ -83,7 +85,7 @@ export const chat = action({
     let chunks: { id: string; text: string }[] = [];
     if (retrievalEnabled && process.env.VOYAGE_API_KEY) {
       try {
-        const res = await ctx.runAction(api.features.copilot.retrieve.retrieve, {
+        const res = await ctx.runAction(internal.features.copilot.retrieve.retrieve, {
           query: prompt,
           k: 6,
         });

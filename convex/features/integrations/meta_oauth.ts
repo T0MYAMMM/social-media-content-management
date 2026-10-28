@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
+import { requireAdmin } from "../../lib/auth";
 
 // Meta (Facebook/Instagram) OAuth scaffold — KEY-GUARDED. Never throws at
 // import/build; every action checks env at runtime and degrades gracefully so
@@ -40,7 +41,8 @@ type ExchangeResult =
  *  META_APP_ID. Returns `{ ok:false, notice }` when unconfigured. */
 export const authorizeUrl = action({
   args: { redirectUri: v.string() },
-  handler: async (_ctx, { redirectUri }): Promise<AuthorizeResult> => {
+  handler: async (ctx, { redirectUri }): Promise<AuthorizeResult> => {
+    await requireAdmin(ctx);
     const id = process.env.META_APP_ID;
     const secret = process.env.META_APP_SECRET;
     if (!id || !secret) {
@@ -65,7 +67,8 @@ export const authorizeUrl = action({
  *  secure token store. */
 export const exchangeCode = action({
   args: { code: v.string(), redirectUri: v.string() },
-  handler: async (_ctx, { code, redirectUri }): Promise<ExchangeResult> => {
+  handler: async (ctx, { code, redirectUri }): Promise<ExchangeResult> => {
+    await requireAdmin(ctx);
     const id = process.env.META_APP_ID;
     const secret = process.env.META_APP_SECRET;
     if (!id || !secret) {

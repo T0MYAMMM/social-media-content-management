@@ -1,10 +1,11 @@
-import { v, ConvexError } from "convex/values";
+import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { requireAdmin } from "./lib/auth";
 
 export const get = query({
   args: {},
   handler: async (ctx) => {
+    await requireAdmin(ctx);
     return await ctx.db.query("brandProfile").first();
   },
 });
@@ -24,8 +25,7 @@ const FIELDS = {
 export const upsert = mutation({
   args: FIELDS,
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new ConvexError("Harus login sebagai admin.");
+    await requireAdmin(ctx);
 
     const { markOnboarded, ...fields } = args;
     const patch: Record<string, unknown> = {};

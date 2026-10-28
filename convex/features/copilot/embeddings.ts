@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { action } from "../../_generated/server";
+import { internalAction } from "../../_generated/server";
 
 type EmbedResult =
   | { ok: true; embeddings: number[][] }
@@ -19,9 +19,10 @@ const BATCH_SIZE = 100;
 
 /**
  * Embed texts to 1024-dim vectors. Prefers OpenAI (OPENAI_API_KEY), falls back
- * to Voyage (VOYAGE_API_KEY). Key-guarded; degrades gracefully when neither set.
+ * to Voyage (VOYAGE_API_KEY). Key-guarded; degrades gracefully when neither set. Internal only: callers (chat, generate,
+ * indexer, retrieve) are the auth + rate-limit boundary.
  */
-export const embed = action({
+export const embed = internalAction({
   args: {
     texts: v.array(v.string()),
     inputType: v.optional(

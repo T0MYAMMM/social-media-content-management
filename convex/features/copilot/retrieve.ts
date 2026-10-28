@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import { action } from "../../_generated/server";
-import { api } from "../../_generated/api";
+import { internalAction } from "../../_generated/server";
+import { internal } from "../../_generated/api";
 
 export type RetrievedChunk = {
   id: string;
@@ -14,10 +14,10 @@ type RetrieveResult =
   | { ok: false; chunks: RetrievedChunk[]; notice: string };
 
 /** Embed the query, vector-search ragChunks, hydrate docs into grounding chunks. */
-export const retrieve = action({
+export const retrieve = internalAction({
   args: { query: v.string(), k: v.optional(v.number()) },
   handler: async (ctx, { query, k }): Promise<RetrieveResult> => {
-    const embedded = await ctx.runAction(api.features.copilot.embeddings.embed, {
+    const embedded = await ctx.runAction(internal.features.copilot.embeddings.embed, {
       texts: [query],
       inputType: "query",
     });
@@ -34,7 +34,7 @@ export const retrieve = action({
     if (results.length === 0) return { ok: true, chunks: [] };
 
     const scoreById = new Map(results.map((r) => [r._id, r._score]));
-    const docs = await ctx.runQuery(api.ragChunks.getByIds, {
+    const docs = await ctx.runQuery(internal.ragChunks.getByIds, {
       ids: results.map((r) => r._id),
     });
 

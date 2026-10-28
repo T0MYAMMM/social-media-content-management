@@ -13,11 +13,12 @@ export const metadata: Metadata = {
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={null}>
-      <StoreProvider>
-        <AdminGate>
+      {/* Store queries are admin-only, so mount it only after the gate authenticates. */}
+      <AdminGate>
+        <StoreProvider>
           <DashboardShellClient>{children}</DashboardShellClient>
-        </AdminGate>
-      </StoreProvider>
+        </StoreProvider>
+      </AdminGate>
     </Suspense>
   );
 }

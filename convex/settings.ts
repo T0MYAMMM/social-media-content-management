@@ -1,14 +1,23 @@
 import { v } from "convex/values";
-import { ConvexError } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { requireAdmin } from "./lib/auth";
 
-// Public read of site config — used by the public site (title/favicon/brand) and
-// the admin Settings UI. Resolves storage ids to served URLs.
+// Read of site config. Public callers (title/favicon/brand on the marketing
+// site) only get the branding fields; signed-in admins get the full row
+// (contact email, owner name, onboarding state) for the Settings UI.
 export const get = query({
   args: {},
   handler: async (ctx) => {
-    return await ctx.db.query("siteSettings").first();
+    const row = await ctx.db.query("siteSettings").first();
+    if (!row) return null;
+    if (await getAuthUserId(ctx)) return row;
+    return {
+      ...row,
+      ownerName: undefined,
+      contactEmail: undefined,
+      onboardedAt: undefined,
+    } as typeof row;
   },
 });
 
@@ -32,8 +41,7 @@ const FIELDS = {
 export const upsert = mutation({
   args: FIELDS,
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new ConvexError("Harus login sebagai admin.");
+    await requireAdmin(ctx);
 
     const { markOnboarded, ...fields } = args;
     // strip undefined so we only patch provided fields

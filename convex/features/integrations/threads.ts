@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
 import { api } from "../../_generated/api";
+import { requireAdmin } from "../../lib/auth";
 
 // Threads sync scaffold — KEY-GUARDED. Mirrors instagram.ts but targets the
 // Threads API (graph.threads.net), which uses a SEPARATE app + credentials.
@@ -31,6 +32,7 @@ type SyncResult =
 export const syncThreads = action({
   args: { accountId: v.id("socialAccounts") },
   handler: async (ctx, { accountId }): Promise<SyncResult> => {
+    await requireAdmin(ctx);
     const id = process.env.THREADS_APP_ID;
     const secret = process.env.THREADS_APP_SECRET;
     const token = process.env.THREADS_ACCESS_TOKEN;

@@ -1,5 +1,6 @@
 import { action } from "../../_generated/server";
-import { api } from "../../_generated/api";
+import { internal } from "../../_generated/api";
+import { requireAdmin } from "../../lib/auth";
 
 type ReindexResult =
   | { ok: true; count: number }
@@ -9,12 +10,13 @@ type ReindexResult =
 export const reindex = action({
   args: {},
   handler: async (ctx): Promise<ReindexResult> => {
-    const sources = await ctx.runQuery(api.ragChunks.gatherSources, {});
+    await requireAdmin(ctx);
+    const sources = await ctx.runQuery(internal.ragChunks.gatherSources, {});
     if (sources.length === 0) {
       return { ok: true, count: 0 };
     }
 
-    const embedded = await ctx.runAction(api.features.copilot.embeddings.embed, {
+    const embedded = await ctx.runAction(internal.features.copilot.embeddings.embed, {
       texts: sources.map((s) => s.text),
       inputType: "document",
     });
@@ -25,7 +27,7 @@ export const reindex = action({
       const src = sources[i];
       const embedding = embedded.embeddings[i];
       if (!embedding) continue;
-      await ctx.runMutation(api.ragChunks.upsertChunk, {
+      await ctx.runMutation(internal.ragChunks.upsertChunk, {
         sourceType: src.sourceType as
           | "idea"
           | "caption"

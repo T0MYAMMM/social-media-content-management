@@ -1,10 +1,12 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { PLATFORM } from "./schema";
+import { requireAdmin } from "./lib/auth";
 
 export const list = query({
   args: {},
   handler: async (ctx) => {
+    await requireAdmin(ctx);
     return await ctx.db.query("socialAccounts").order("desc").take(100);
   },
 });
@@ -22,6 +24,7 @@ export const upsert = mutation({
     lastSyncedAt: v.optional(v.number()),
   },
   handler: async (ctx, { id, ...data }) => {
+    await requireAdmin(ctx);
     if (id) {
       await ctx.db.patch(id, data);
       return id;
@@ -33,6 +36,7 @@ export const upsert = mutation({
 export const remove = mutation({
   args: { id: v.id("socialAccounts") },
   handler: async (ctx, { id }) => {
+    await requireAdmin(ctx);
     await ctx.db.delete(id);
   },
 });
@@ -40,6 +44,7 @@ export const remove = mutation({
 export const setConnected = mutation({
   args: { id: v.id("socialAccounts"), connected: v.boolean() },
   handler: async (ctx, { id, connected }) => {
+    await requireAdmin(ctx);
     await ctx.db.patch(id, { connected });
   },
 });

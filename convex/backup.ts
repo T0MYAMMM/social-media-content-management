@@ -1,6 +1,6 @@
-import { v, ConvexError } from "convex/values";
+import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { requireAdmin } from "./lib/auth";
 
 // One-click backup / restore for the owner. Exports a structured JSON snapshot
 // of content (NOT auth tables — never export credentials), which the owner
@@ -23,8 +23,7 @@ const SNAPSHOT_VERSION = 2;
 export const exportAll = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new ConvexError("Harus login sebagai admin.");
+    await requireAdmin(ctx);
     const tables: Record<string, unknown[]> = {};
     for (const t of CONTENT_TABLES) {
       tables[t] = await ctx.db.query(t).collect();
@@ -44,8 +43,7 @@ function clean<T extends Record<string, unknown>>(doc: T): Omit<T, "_id" | "_cre
 export const importAll = mutation({
   args: { snapshot: v.any() },
   handler: async (ctx, { snapshot }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new ConvexError("Harus login sebagai admin.");
+    await requireAdmin(ctx);
     const tables = (snapshot?.tables ?? {}) as Record<string, Array<Record<string, unknown>>>;
 
     // 1. Wipe existing content (replace semantics — the owner is restoring).

@@ -2,7 +2,8 @@
 
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
-import { api } from "../../_generated/api";
+import { api, internal } from "../../_generated/api";
+import { requireAdmin } from "../../lib/auth";
 
 type GenerateResult =
   | { ok: true; created: number }
@@ -34,6 +35,7 @@ function extractJsonArray(text: string): unknown[] {
 export const generateIdeas = action({
   args: { count: v.optional(v.number()) },
   handler: async (ctx, { count }): Promise<GenerateResult> => {
+    await requireAdmin(ctx);
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) {
       return {
@@ -50,7 +52,7 @@ export const generateIdeas = action({
     let context = "";
     if (process.env.VOYAGE_API_KEY) {
       try {
-        const res = await ctx.runAction(api.features.copilot.retrieve.retrieve, {
+        const res = await ctx.runAction(internal.features.copilot.retrieve.retrieve, {
           query: "fresh content ideas for our brand",
           k: 4,
         });

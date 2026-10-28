@@ -1,9 +1,11 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { requireAdmin } from "./lib/auth";
 
 export const listSessions = query({
   args: {},
   handler: async (ctx) => {
+    await requireAdmin(ctx);
     return await ctx.db
       .query("copilotSessions")
       .withIndex("by_startedAt")
@@ -15,6 +17,7 @@ export const listSessions = query({
 export const messages = query({
   args: { sessionId: v.id("copilotSessions") },
   handler: async (ctx, { sessionId }) => {
+    await requireAdmin(ctx);
     return await ctx.db
       .query("copilotMessages")
       .withIndex("by_session_ts", (q) => q.eq("sessionId", sessionId))
@@ -26,6 +29,7 @@ export const messages = query({
 export const startSession = mutation({
   args: { title: v.string() },
   handler: async (ctx, { title }) => {
+    await requireAdmin(ctx);
     return await ctx.db.insert("copilotSessions", {
       title,
       startedAt: Date.now(),
@@ -41,6 +45,7 @@ export const addMessage = mutation({
     sources: v.optional(v.array(v.string())),
   },
   handler: async (ctx, data) => {
+    await requireAdmin(ctx);
     return await ctx.db.insert("copilotMessages", { ...data, ts: Date.now() });
   },
 });
@@ -48,6 +53,7 @@ export const addMessage = mutation({
 export const removeSession = mutation({
   args: { id: v.id("copilotSessions") },
   handler: async (ctx, { id }) => {
+    await requireAdmin(ctx);
     const msgs = await ctx.db
       .query("copilotMessages")
       .withIndex("by_session_ts", (q) => q.eq("sessionId", id))

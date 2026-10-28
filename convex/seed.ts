@@ -1,6 +1,5 @@
-import { mutation } from "./_generated/server";
-import { ConvexError } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { internalMutation, mutation } from "./_generated/server";
+import { requireAdmin } from "./lib/auth";
 
 // Demo seed for Cadence (social content OS).
 // - `seed:run`        — CLI/power use: wipes content then inserts (npx convex run seed:run).
@@ -252,8 +251,9 @@ async function insertAll(ctx: any) {
 }
 
 // Power/CLI seed: wipes content tables first, then inserts. Destructive — only
-// for terminal use where you explicitly want a reset.
-export const run = mutation({
+// for terminal use where you explicitly want a reset. Internal: not callable
+// from clients, only via `npx convex run seed:run` (admin key).
+export const run = internalMutation({
   args: {},
   handler: async (ctx) => {
     const wipe = [
@@ -279,8 +279,7 @@ export const run = mutation({
 export const seedSample = mutation({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new ConvexError("Harus login sebagai admin.");
+    await requireAdmin(ctx);
     const hasItems = await ctx.db.query("contentItems").first();
     const hasAccounts = await ctx.db.query("socialAccounts").first();
     if (hasItems || hasAccounts) {

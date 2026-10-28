@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { PLATFORM } from "./schema";
+import { requireAdmin } from "./lib/auth";
 
 const STATUS = v.union(
   v.literal("spark"),
@@ -12,6 +13,7 @@ const STATUS = v.union(
 export const list = query({
   args: {},
   handler: async (ctx) => {
+    await requireAdmin(ctx);
     return await ctx.db
       .query("contentIdeas")
       .withIndex("by_createdAt")
@@ -33,6 +35,7 @@ export const upsert = mutation({
     score: v.number(),
   },
   handler: async (ctx, { id, ...data }) => {
+    await requireAdmin(ctx);
     if (id) {
       await ctx.db.patch(id, data);
       return id;
@@ -44,6 +47,7 @@ export const upsert = mutation({
 export const remove = mutation({
   args: { id: v.id("contentIdeas") },
   handler: async (ctx, { id }) => {
+    await requireAdmin(ctx);
     await ctx.db.delete(id);
   },
 });
@@ -51,6 +55,7 @@ export const remove = mutation({
 export const setStatus = mutation({
   args: { id: v.id("contentIdeas"), status: STATUS },
   handler: async (ctx, { id, status }) => {
+    await requireAdmin(ctx);
     await ctx.db.patch(id, { status });
   },
 });

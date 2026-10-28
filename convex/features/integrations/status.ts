@@ -1,4 +1,5 @@
 import { action } from "../../_generated/server";
+import { requireAdmin } from "../../lib/auth";
 
 // Integration status — reports which integrations are CONFIGURED (i.e. have
 // their required env present on the Convex deployment). Booleans only; never
@@ -19,13 +20,16 @@ type Status = {
 /** Return configured/not-configured flags for each integration. */
 export const get = action({
   args: {},
-  handler: async (): Promise<Status> => ({
-    instagram: !!process.env.META_APP_ID,
-    threads: !!process.env.THREADS_APP_ID,
-    googlePhotos: !!process.env.GOOGLE_PHOTOS_ACCESS_TOKEN,
-    googleDrive: !!process.env.GOOGLE_OAUTH_CLIENT_ID,
-    voyage: !!process.env.VOYAGE_API_KEY,
-    openai: !!process.env.OPENAI_API_KEY,
-    anthropic: !!process.env.ANTHROPIC_API_KEY,
-  }),
+  handler: async (ctx): Promise<Status> => {
+    await requireAdmin(ctx);
+    return {
+      instagram: !!process.env.META_APP_ID,
+      threads: !!process.env.THREADS_APP_ID,
+      googlePhotos: !!process.env.GOOGLE_PHOTOS_ACCESS_TOKEN,
+      googleDrive: !!process.env.GOOGLE_OAUTH_CLIENT_ID,
+      voyage: !!process.env.VOYAGE_API_KEY,
+      openai: !!process.env.OPENAI_API_KEY,
+      anthropic: !!process.env.ANTHROPIC_API_KEY,
+    };
+  },
 });
