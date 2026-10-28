@@ -34,7 +34,8 @@ let seq = 100;
 const objects = new Map();
 const published = [];
 
-const nextId = () => String(17_900_000_000_000_000 + ++seq);
+// BigInt: ids are > 2^53, plain numbers would round and collide.
+const nextId = () => String(17_900_000_000_000_000n + BigInt(++seq));
 const json = (res, status, body) => {
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(JSON.stringify(body));
