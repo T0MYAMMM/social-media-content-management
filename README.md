@@ -23,7 +23,7 @@ Built on **Next.js 16 (App Router) · React 19 · Convex · Tailwind 4 · shadcn
 - **Inbox** — comments / mentions / replies / DMs across accounts.
 - **Accounts** — connect & manage Instagram + Threads.
 - **Brand Profile** — voice, pillars, audience, goals — the spine of the copilot.
-- **Copilot** — a RAG chatbot grounded in your content + brand profile (Voyage embeddings
+- **Copilot** — a RAG chatbot grounded in your content + brand profile (OpenAI/Voyage embeddings
   + Convex vector search + Claude).
 - **Admin Panel** — Integrations, AI Config, Team, Audit, Webhooks, Settings.
 
@@ -49,7 +49,8 @@ gracefully and shows a "not configured" notice instead of crashing.
 | Key | Enables |
 |-----|---------|
 | `ANTHROPIC_API_KEY` | Copilot chat + AI idea generation |
-| `VOYAGE_API_KEY` | RAG retrieval (embeddings, `voyage-3`, 1024-dim) |
+| `OPENAI_API_KEY` | RAG retrieval (embeddings, `text-embedding-3-small` @ 1024-dim). Preferred when both are set |
+| `VOYAGE_API_KEY` | RAG retrieval fallback (embeddings, `voyage-3`, 1024-dim) — used only if `OPENAI_API_KEY` is unset |
 | `META_APP_ID` / `META_APP_SECRET` / `IG_ACCESS_TOKEN` | Instagram Graph sync |
 | `THREADS_APP_ID` / `THREADS_APP_SECRET` / `THREADS_ACCESS_TOKEN` | Threads sync |
 | `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_PHOTOS_ACCESS_TOKEN` | Google Photos / Drive picker |
@@ -97,5 +98,5 @@ sample data. To enable the AI copilot, set keys on the local deployment, e.g.:
 
 ```bash
 CONVEX_AGENT_MODE=anonymous npx convex env set ANTHROPIC_API_KEY sk-ant-...
-CONVEX_AGENT_MODE=anonymous npx convex env set VOYAGE_API_KEY pa-...
+CONVEX_AGENT_MODE=anonymous npx convex env set OPENAI_API_KEY sk-...   # or VOYAGE_API_KEY pa-...
 ```

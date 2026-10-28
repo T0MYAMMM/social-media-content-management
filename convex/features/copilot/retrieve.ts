@@ -29,7 +29,7 @@ export const retrieve = internalAction({
 
     const results = await ctx.vectorSearch("ragChunks", "by_embedding", {
       vector,
-      limit: k ?? 6,
+      limit: Math.min(20, Math.max(1, k ?? 6)),
     });
     if (results.length === 0) return { ok: true, chunks: [] };
 

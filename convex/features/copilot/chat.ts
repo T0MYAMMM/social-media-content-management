@@ -4,6 +4,10 @@ import { v } from "convex/values";
 import { action } from "../../_generated/server";
 import { api, internal } from "../../_generated/api";
 import { requireAdmin } from "../../lib/auth";
+import { getEmbeddingProvider } from "../../lib/embeddingProvider";
+import { rateLimitNotice } from "../../lib/rateLimit";
+import { CONTEXT_SYSTEM_NOTE, renderContextBlock } from "../../lib/promptContext";
+import { CHAT_MAX_TOKENS, MAX_PROMPT_CHARS, trimHistory } from "../../lib/aiLimits";
 
 type ChatResult =
   | { ok: true; text: string; sources: string[] }
@@ -16,7 +20,7 @@ type HistoryMessage = {
 
 function buildSystemPrompt(
   profile: Record<string, unknown> | null,
-  chunks: { text: string }[],
+  hasContext: boolean,
   overlay?: string,
 ): string {
   const lines: string[] = [
@@ -49,9 +53,8 @@ function buildSystemPrompt(
     }
   }
 
-  if (chunks.length) {
-    lines.push("", "Relevant context from the workspace:");
-    for (const c of chunks) lines.push(`- ${c.text}`);
+  if (hasContext) {
+    lines.push("", CONTEXT_SYSTEM_NOTE);
   }
 
   if (overlay) {
@@ -76,21 +79,34 @@ export const chat = action({
     ),
   },
   handler: async (ctx, { sessionId, prompt, history }): Promise<ChatResult> => {
-    await requireAdmin(ctx);
+    const userId = await requireAdmin(ctx);
+    if (!prompt.trim()) return { ok: false, notice: "Please enter a message." };
+    if (prompt.length > MAX_PROMPT_CHARS) {
+      return {
+        ok: false,
+        notice: `Message is too long (max ${MAX_PROMPT_CHARS} characters). Please shorten it.`,
+      };
+    }
+    const limit = await ctx.runMutation(internal.copilot.takeRateLimit, {
+      userId,
+      bucket: "chat",
+    });
+    if (!limit.ok) return { ok: false, notice: rateLimitNotice(limit.retryAfterSec) };
+
     const aiConfig = await ctx.runQuery(api.aiConfig.get, {});
     const profile = await ctx.runQuery(api.brandProfile.get, {});
 
     const retrievalEnabled = aiConfig?.retrievalEnabled ?? true;
 
-    let chunks: { id: string; text: string }[] = [];
-    if (retrievalEnabled && process.env.VOYAGE_API_KEY) {
+    let chunks: { id: string; sourceType: string; text: string }[] = [];
+    if (retrievalEnabled && getEmbeddingProvider()) {
       try {
         const res = await ctx.runAction(internal.features.copilot.retrieve.retrieve, {
           query: prompt,
           k: 6,
         });
         if (res.ok) {
-          chunks = res.chunks.map((c) => ({ id: c.id, text: c.text }));
+          chunks = res.chunks.map((c) => ({ id: c.id, sourceType: c.sourceType, text: c.text }));
         }
       } catch {
         // Retrieval failure is non-fatal — proceed without grounding.
@@ -106,15 +122,20 @@ export const chat = action({
       };
     }
 
-    const system = buildSystemPrompt(profile, chunks, aiConfig?.systemOverlay);
+    const system = buildSystemPrompt(profile, chunks.length > 0, aiConfig?.systemOverlay);
 
     const { generateText } = await import("ai");
     const { createAnthropic } = await import("@ai-sdk/anthropic");
     const anthropic = createAnthropic({ apiKey: key });
 
+    // Retrieved chunks ride in the user turn (delimited), not the system prompt.
+    const contextBlock = renderContextBlock(chunks);
     const messages: HistoryMessage[] = [
-      ...(history ?? []),
-      { role: "user" as const, content: prompt },
+      ...trimHistory(history),
+      {
+        role: "user" as const,
+        content: contextBlock ? `${contextBlock}\n\n${prompt}` : prompt,
+      },
     ];
 
     let text: string;
@@ -123,7 +144,7 @@ export const chat = action({
         model: anthropic(aiConfig?.model ?? "claude-haiku-4-5"),
         system,
         messages,
-        maxTokens: 800,
+        maxTokens: CHAT_MAX_TOKENS,
         temperature: aiConfig?.temperature ?? 0.7,
       });
       text = result.text;

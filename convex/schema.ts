@@ -207,6 +207,13 @@ export default defineSchema({
       filterFields: ["sourceType"],
     }),
 
+  // --- Per-user AI rate limiting: one row per accepted request (see lib/rateLimit.ts) ---
+  rateLimits: defineTable({
+    userId: v.id("users"),
+    bucket: v.string(),
+    ts: v.number(),
+  }).index("by_user_bucket_ts", ["userId", "bucket", "ts"]),
+
   // --- Copilot chat history (internal assistant) ---
   copilotSessions: defineTable({
     title: v.string(),

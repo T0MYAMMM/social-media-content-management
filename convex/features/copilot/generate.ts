@@ -4,6 +4,10 @@ import { v } from "convex/values";
 import { action } from "../../_generated/server";
 import { api, internal } from "../../_generated/api";
 import { requireAdmin } from "../../lib/auth";
+import { getEmbeddingProvider } from "../../lib/embeddingProvider";
+import { rateLimitNotice } from "../../lib/rateLimit";
+import { CONTEXT_SYSTEM_NOTE, renderContextBlock } from "../../lib/promptContext";
+import { GENERATE_MAX_TOKENS, clampIdeaCount } from "../../lib/aiLimits";
 
 type GenerateResult =
   | { ok: true; created: number }
@@ -35,7 +39,7 @@ function extractJsonArray(text: string): unknown[] {
 export const generateIdeas = action({
   args: { count: v.optional(v.number()) },
   handler: async (ctx, { count }): Promise<GenerateResult> => {
-    await requireAdmin(ctx);
+    const userId = await requireAdmin(ctx);
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) {
       return {
@@ -45,19 +49,25 @@ export const generateIdeas = action({
       };
     }
 
-    const n = count ?? 5;
+    const n = clampIdeaCount(count);
+    const limit = await ctx.runMutation(internal.copilot.takeRateLimit, {
+      userId,
+      bucket: "generate",
+    });
+    if (!limit.ok) return { ok: false, notice: rateLimitNotice(limit.retryAfterSec) };
+
     const aiConfig = await ctx.runQuery(api.aiConfig.get, {});
     const profile = await ctx.runQuery(api.brandProfile.get, {});
 
     let context = "";
-    if (process.env.VOYAGE_API_KEY) {
+    if (getEmbeddingProvider()) {
       try {
         const res = await ctx.runAction(internal.features.copilot.retrieve.retrieve, {
           query: "fresh content ideas for our brand",
           k: 4,
         });
         if (res.ok && res.chunks.length) {
-          context = res.chunks.map((c) => `- ${c.text}`).join("\n");
+          context = renderContextBlock(res.chunks);
         }
       } catch {
         // Non-fatal.
@@ -86,7 +96,8 @@ export const generateIdeas = action({
       "You are Cadence Copilot, a social content strategist for Instagram and Threads. " +
       "Generate fresh, specific, on-brand content ideas. " +
       'Respond ONLY with a JSON array of objects: [{"title": string, "hook": string, "platform": "instagram"|"threads", "tags": string[]}]. ' +
-      "No prose, no markdown fences.";
+      "No prose, no markdown fences. " +
+      CONTEXT_SYSTEM_NOTE;
 
     const prompt = [
       `Generate ${n} fresh content ideas.`,
@@ -106,7 +117,7 @@ export const generateIdeas = action({
         model: anthropic(aiConfig?.model ?? "claude-haiku-4-5"),
         system,
         messages: [{ role: "user", content: prompt }],
-        maxTokens: 1200,
+        maxTokens: GENERATE_MAX_TOKENS,
         temperature: aiConfig?.temperature ?? 0.8,
       });
       text = result.text;

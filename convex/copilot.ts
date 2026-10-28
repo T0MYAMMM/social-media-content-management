@@ -1,6 +1,7 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
+import { consumeRateLimit } from "./lib/rateLimit";
 
 export const listSessions = query({
   args: {},
@@ -61,4 +62,13 @@ export const removeSession = mutation({
     for (const m of msgs) await ctx.db.delete(m._id);
     await ctx.db.delete(id);
   },
+});
+
+/** Server-only: take one rate-limit slot for a user (called by the AI actions). */
+export const takeRateLimit = internalMutation({
+  args: {
+    userId: v.id("users"),
+    bucket: v.union(v.literal("chat"), v.literal("generate"), v.literal("reindex")),
+  },
+  handler: async (ctx, { userId, bucket }) => consumeRateLimit(ctx, userId, bucket),
 });

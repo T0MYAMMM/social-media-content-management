@@ -1,5 +1,7 @@
 import { v } from "convex/values";
 import { internalAction } from "../../_generated/server";
+import { getEmbeddingProvider } from "../../lib/embeddingProvider";
+import { MAX_EMBED_TEXTS, MAX_EMBED_TEXT_CHARS } from "../../lib/aiLimits";
 
 type EmbedResult =
   | { ok: true; embeddings: number[][] }
@@ -29,26 +31,29 @@ export const embed = internalAction({
       v.union(v.literal("document"), v.literal("query")),
     ),
   },
-  handler: async (_ctx, { texts, inputType }): Promise<EmbedResult> => {
-    const openaiKey = process.env.OPENAI_API_KEY;
-    const voyageKey = process.env.VOYAGE_API_KEY;
-    if (!openaiKey && !voyageKey) {
+  handler: async (_ctx, { texts: rawTexts, inputType }): Promise<EmbedResult> => {
+    const provider = getEmbeddingProvider();
+    if (!provider) {
       return {
         ok: false,
         notice:
           "Embeddings not configured — set OPENAI_API_KEY (or VOYAGE_API_KEY) on the Convex deployment to enable retrieval.",
       };
     }
-    if (texts.length === 0) return { ok: true, embeddings: [] };
+    if (rawTexts.length === 0) return { ok: true, embeddings: [] };
+    if (rawTexts.length > MAX_EMBED_TEXTS) {
+      return { ok: false, notice: `Too many texts to embed (max ${MAX_EMBED_TEXTS}).` };
+    }
+    const texts = rawTexts.map((t) => t.slice(0, MAX_EMBED_TEXT_CHARS));
 
-    const provider = openaiKey ? "openai" : "voyage";
-    const url = openaiKey ? OPENAI_URL : VOYAGE_URL;
-    const key = (openaiKey ?? voyageKey) as string;
+    const useOpenai = provider === "openai";
+    const url = useOpenai ? OPENAI_URL : VOYAGE_URL;
+    const key = (useOpenai ? process.env.OPENAI_API_KEY : process.env.VOYAGE_API_KEY) as string;
 
     const embeddings: number[][] = [];
     for (let i = 0; i < texts.length; i += BATCH_SIZE) {
       const batch = texts.slice(i, i + BATCH_SIZE);
-      const body = openaiKey
+      const body = useOpenai
         ? { input: batch, model: OPENAI_MODEL, dimensions: DIMENSIONS }
         : { input: batch, model: VOYAGE_MODEL, input_type: inputType ?? "document" };
       let res: Response;
