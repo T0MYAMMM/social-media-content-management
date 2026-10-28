@@ -15,6 +15,24 @@ export const list = query({
   },
 });
 
+/**
+ * How many content items are queued to publish on a platform. Shown in the
+ * disconnect confirmation. Capped (the UI renders "N+") so it stays cheap.
+ */
+export const scheduledCount = query({
+  args: { platform: PLATFORM },
+  handler: async (ctx, { platform }) => {
+    await requireAdmin(ctx);
+    const CAP = 200;
+    const rows = await ctx.db
+      .query("contentItems")
+      .withIndex("by_stage_scheduledAt", (q) => q.eq("stage", "scheduled"))
+      .take(CAP + 1);
+    const count = rows.filter((r) => r.platform === platform).length;
+    return { count, capped: rows.length > CAP };
+  },
+});
+
 // ---- Internal (never callable from clients; these DO see the token) ----
 
 /** Full account row including the token. Internal use only. */

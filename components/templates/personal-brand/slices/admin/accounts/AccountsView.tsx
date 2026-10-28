@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { useAction } from "convex/react";
+import { useAction, useQuery } from "convex/react";
 import {
   Instagram,
   AtSign,
@@ -347,6 +347,11 @@ export function AccountsView() {
   const accounts = useAccounts();
   const { dispatch } = useStore();
   const [pendingDelete, setPendingDelete] = React.useState<SocialAccount | null>(null);
+  const [pendingDisconnect, setPendingDisconnect] = React.useState<SocialAccount | null>(null);
+  const scheduled = useQuery(
+    api.accounts.scheduledCount,
+    pendingDisconnect ? { platform: pendingDisconnect.platform } : "skip",
+  );
 
   const groups: { platform: Platform; rows: SocialAccount[] }[] = [
     { platform: "instagram", rows: accounts.filter((a) => a.platform === "instagram") },
@@ -450,7 +455,7 @@ export function AccountsView() {
                         account={a}
                         busy={busy?.id === a.id ? busy.kind : null}
                         onConnect={() => void connect(a)}
-                        onDisconnect={() => disconnect(a)}
+                        onDisconnect={() => setPendingDisconnect(a)}
                         onSync={() => void sync(a)}
                         onDelete={() => setPendingDelete(a)}
                       />
@@ -462,6 +467,46 @@ export function AccountsView() {
           })}
         </div>
       )}
+
+      <AlertDialog open={!!pendingDisconnect} onOpenChange={(o) => !o && setPendingDisconnect(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Disconnect this account?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDisconnect ? (
+                <>
+                  This removes the stored access token for{" "}
+                  <span className="font-medium">@{pendingDisconnect.handle.replace(/^@/, "")}</span> (
+                  {platformMeta[pendingDisconnect.platform].label}). Scheduled posts for{" "}
+                  {platformMeta[pendingDisconnect.platform].label} will fail until you reconnect.
+                  {scheduled && scheduled.count > 0 ? (
+                    <>
+                      {" "}
+                      <span className="font-medium text-foreground">
+                        {scheduled.count}
+                        {scheduled.capped ? "+" : ""} scheduled{" "}
+                        {scheduled.count === 1 && !scheduled.capped ? "post is" : "posts are"} affected.
+                      </span>
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={() => {
+                if (pendingDisconnect) disconnect(pendingDisconnect);
+                setPendingDisconnect(null);
+              }}
+            >
+              Disconnect
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
         <AlertDialogContent>
