@@ -30,9 +30,6 @@
         "./components/shared/*",
         "./lib/shared/*"
       ],
-      "@/features/*": [
-        "./frontend/slices/*"
-      ],
       "@convex/*": [
         "./convex/*"
       ]
