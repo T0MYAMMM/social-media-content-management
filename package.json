@@ -7,7 +7,7 @@
     "dev": "next dev --turbo --port 3200",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "convex:dev": "convex dev",
     "convex:codegen": "convex dev --once",
@@ -57,6 +57,8 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.3",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.3.0",
     "typescript": "^5.7.0"

@@ -98,7 +98,7 @@ function Checklist() {
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
-              Isi konten contoh dari dashboard (tombol "Isi konten contoh"), atau lewat wizard onboarding.
+              Isi konten contoh dari dashboard (tombol &quot;Isi konten contoh&quot;), atau lewat wizard onboarding.
             </p>
             <Button asChild size="sm" variant="outline" className="w-fit">
               <Link href="/dashboard">Buka dashboard <ArrowRight className="size-4" /></Link>

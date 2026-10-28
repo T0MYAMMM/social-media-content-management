@@ -72,7 +72,7 @@ export const syncThreads = action({
       : { data: [] };
 
     let threadCount = 0;
-    let replies = 0;
+    const replies = 0;
     for (const t of threads.data ?? []) {
       // GET /{thread-id}/replies?fields=id,text,username,timestamp -> interactions
       // GET /{thread-id}/insights?metric=views,likes,replies,reposts,quotes

@@ -112,7 +112,7 @@ export function UpdateCard() {
         ) : null}
 
         <p className="text-[11px] text-muted-foreground">
-          Tombol "Rebuild" butuh <code>VERCEL_DEPLOY_HOOK_URL</code> di Convex env
+          Tombol &quot;Rebuild&quot; butuh <code>VERCEL_DEPLOY_HOOK_URL</code> di Convex env
           (Vercel → Settings → Git → Deploy Hooks → buat hook → salin URL).
         </p>
       </CardContent>
