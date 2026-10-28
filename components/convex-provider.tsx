@@ -14,6 +14,12 @@ import { ConvexReactClient, ConvexProvider } from "convex/react";
 import { ConvexHttpClient } from "convex/browser";
 import { useState, type ReactNode } from "react";
 import { useMounted } from "@/hooks/use-mounted";
+import { OAUTH_CALLBACK_PATH } from "@/convex/lib/metaOAuth";
+
+// Meta/Threads redirect back with `?code=...`. Convex Auth treats any `?code=`
+// as one of ITS sign-in codes, fails to verify it and signs the user out; the
+// OAuth callback route must therefore be left alone.
+const handleAuthCode = (): boolean => window.location.pathname !== OAUTH_CALLBACK_PATH;
 
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
   const mounted = useMounted();
@@ -41,7 +47,7 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
   // client-side only (it errors during static prerender).
   return (
     <ConvexProvider client={convex}>
-      {mounted ? <ConvexAuthProvider client={convex}>{children}</ConvexAuthProvider> : children}
+      {mounted ? <ConvexAuthProvider client={convex} shouldHandleCode={handleAuthCode}>{children}</ConvexAuthProvider> : children}
     </ConvexProvider>
   );
 }

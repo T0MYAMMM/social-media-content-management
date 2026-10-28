@@ -91,6 +91,11 @@ function handle(req, res, url, params) {
   }
   if (parts[0] === "__state") return json(res, 200, { failMode, published, containers: objects.size });
 
+  // Threads' code -> short-lived token exchange lives at the host root (no version).
+  if (req.method === "POST" && parts.length === 2 && parts[0] === "oauth" && parts[1] === "access_token") {
+    return json(res, 200, { access_token: "FAKE_TH_SHORT_" + nextId(), user_id: "26000000000000001" });
+  }
+
   const [version, ...rest] = parts;
   const platform = version === IG_VERSION ? "instagram" : version === THREADS_VERSION ? "threads" : null;
   if (!platform) return graphError(res, 404, 803, `Unknown path ${url.pathname}`);
