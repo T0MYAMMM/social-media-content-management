@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
+import { stripSecrets } from "./lib/accountTokens";
 
 // One-click backup / restore for the owner. Exports a structured JSON snapshot
 // of content (NOT auth tables — never export credentials), which the owner
@@ -26,7 +27,10 @@ export const exportAll = query({
     await requireAdmin(ctx);
     const tables: Record<string, unknown[]> = {};
     for (const t of CONTENT_TABLES) {
-      tables[t] = await ctx.db.query(t).collect();
+      const rows = await ctx.db.query(t).collect();
+      // OAuth tokens never leave the backend, not even in the owner's backup
+      // (a restored account must be reconnected).
+      tables[t] = t === "socialAccounts" ? rows.map(stripSecrets) : rows;
     }
     return { snapshotVersion: SNAPSHOT_VERSION, exportedAt: Date.now(), tables };
   },
@@ -58,7 +62,8 @@ export const importAll = mutation({
     let inserted = 0;
     for (const t of CONTENT_TABLES) {
       for (const doc of tables[t] ?? []) {
-        await ctx.db.insert(t, clean(doc) as never);
+        // Never accept credentials from an uploaded snapshot either.
+        await ctx.db.insert(t, clean(t === "socialAccounts" ? stripSecrets(doc) : doc) as never);
         inserted++;
       }
     }

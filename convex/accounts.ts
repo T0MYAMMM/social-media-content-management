@@ -1,13 +1,63 @@
-import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { PLATFORM } from "./schema";
 import { requireAdmin } from "./lib/auth";
+import { redactAccount, type AccountRow } from "./lib/accountTokens";
 
+// Public shape is REDACTED: the access token never leaves the backend. Clients
+// get `hasToken` / `tokenExpiresAt` / `platformUserId` instead.
 export const list = query({
   args: {},
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    return await ctx.db.query("socialAccounts").order("desc").take(100);
+    const rows = await ctx.db.query("socialAccounts").order("desc").take(100);
+    return rows.map((r) => redactAccount(r as AccountRow));
+  },
+});
+
+// ---- Internal (never callable from clients; these DO see the token) ----
+
+/** Full account row including the token. Internal use only. */
+export const getInternal = internalQuery({
+  args: { id: v.id("socialAccounts") },
+  handler: async (ctx, { id }) => await ctx.db.get(id),
+});
+
+/** Persist the OAuth result on the account record. */
+export const saveConnection = internalMutation({
+  args: {
+    id: v.id("socialAccounts"),
+    accessToken: v.string(),
+    tokenExpiresAt: v.optional(v.number()),
+    platformUserId: v.string(),
+    handle: v.optional(v.string()),
+  },
+  handler: async (ctx, { id, handle, ...conn }) => {
+    await ctx.db.patch(id, {
+      ...conn,
+      connected: true,
+      ...(handle ? { handle } : {}),
+    });
+  },
+});
+
+/** Fold sync results into the cached profile fields without touching identity or secrets. */
+export const patchStats = internalMutation({
+  args: {
+    id: v.id("socialAccounts"),
+    followers: v.number(),
+    following: v.optional(v.number()),
+    avatarUrl: v.optional(v.string()),
+    handle: v.optional(v.string()),
+    lastSyncedAt: v.number(),
+  },
+  handler: async (ctx, { id, following, avatarUrl, handle, ...rest }) => {
+    await ctx.db.patch(id, {
+      ...rest,
+      ...(following !== undefined ? { following } : {}),
+      ...(avatarUrl ? { avatarUrl } : {}),
+      ...(handle ? { handle } : {}),
+    });
   },
 });
 
@@ -45,6 +95,14 @@ export const setConnected = mutation({
   args: { id: v.id("socialAccounts"), connected: v.boolean() },
   handler: async (ctx, { id, connected }) => {
     await requireAdmin(ctx);
-    await ctx.db.patch(id, { connected });
+    // Disconnecting forgets the credentials. Connecting is only possible via
+    // the OAuth flow (which stores the token), never by flipping the flag.
+    if (connected) throw new ConvexError("Use Connect to link an account via OAuth.");
+    await ctx.db.patch(id, {
+      connected: false,
+      accessToken: undefined,
+      tokenExpiresAt: undefined,
+      platformUserId: undefined,
+    });
   },
 });

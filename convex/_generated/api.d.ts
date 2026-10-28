@@ -16,6 +16,7 @@ import type * as backup from "../backup.js";
 import type * as brandProfile from "../brandProfile.js";
 import type * as content from "../content.js";
 import type * as copilot from "../copilot.js";
+import type * as crons from "../crons.js";
 import type * as features_copilot_chat from "../features/copilot/chat.js";
 import type * as features_copilot_embeddings from "../features/copilot/embeddings.js";
 import type * as features_copilot_generate from "../features/copilot/generate.js";
@@ -54,6 +55,7 @@ declare const fullApi: ApiFromModules<{
   brandProfile: typeof brandProfile;
   content: typeof content;
   copilot: typeof copilot;
+  crons: typeof crons;
   "features/copilot/chat": typeof features_copilot_chat;
   "features/copilot/embeddings": typeof features_copilot_embeddings;
   "features/copilot/generate": typeof features_copilot_generate;

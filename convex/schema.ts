@@ -19,7 +19,9 @@ export const STAGE = v.union(
   v.literal("ideation"),
   v.literal("production"),
   v.literal("scheduled"),
+  v.literal("publishing"), // claimed by the publisher (set only by the release machine)
   v.literal("published"),
+  v.literal("failed"), // retries exhausted / non-retryable; see lastError
 );
 
 export default defineSchema({
@@ -35,6 +37,11 @@ export default defineSchema({
     following: v.number(),
     connected: v.boolean(),
     lastSyncedAt: v.optional(v.number()),
+    // OAuth result. `accessToken` is a secret: only internal functions may read
+    // it, and every public shape goes through lib/accountTokens.redactAccount.
+    platformUserId: v.optional(v.string()), // IG Business account id / Threads user id
+    accessToken: v.optional(v.string()),
+    tokenExpiresAt: v.optional(v.number()),
   }).index("by_platform", ["platform"]),
 
   // --- Ideation: spark -> exploring -> approved -> archived ---
@@ -71,9 +78,16 @@ export default defineSchema({
     scheduledAt: v.optional(v.number()),
     publishedAt: v.optional(v.number()),
     externalId: v.optional(v.string()), // IG/Threads media id once published
+    permalink: v.optional(v.string()),
+    // Release machine bookkeeping (see lib/publishState.ts).
+    lastError: v.optional(v.string()),
+    attempts: v.optional(v.number()),
+    nextAttemptAt: v.optional(v.number()), // retry backoff: not before this time
+    publishingStartedAt: v.optional(v.number()),
     createdAt: v.number(),
   })
     .index("by_stage_scheduledAt", ["stage", "scheduledAt"])
+    .index("by_externalId", ["externalId"])
     .index("by_platform", ["platform"])
     .index("by_createdAt", ["createdAt"]),
 
@@ -149,6 +163,7 @@ export default defineSchema({
     ts: v.number(),
   })
     .index("by_item", ["contentItemId"])
+    .index("by_platform_external", ["platform", "externalId"])
     .index("by_ts", ["ts"]),
 
   // --- Brand profile singleton: the spine of RAG + idea generation ---

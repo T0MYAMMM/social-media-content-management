@@ -23,8 +23,8 @@ export const get = action({
   handler: async (ctx): Promise<Status> => {
     await requireAdmin(ctx);
     return {
-      instagram: !!process.env.META_APP_ID,
-      threads: !!process.env.THREADS_APP_ID,
+      instagram: !!process.env.META_APP_ID && !!process.env.META_APP_SECRET,
+      threads: !!process.env.THREADS_APP_ID && !!process.env.THREADS_APP_SECRET,
       googlePhotos: !!process.env.GOOGLE_PHOTOS_ACCESS_TOKEN,
       googleDrive: !!process.env.GOOGLE_OAUTH_CLIENT_ID,
       voyage: !!process.env.VOYAGE_API_KEY,
