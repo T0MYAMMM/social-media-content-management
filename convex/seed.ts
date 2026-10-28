@@ -235,7 +235,7 @@ async function insertAll(ctx: MutationCtx) {
 
   // 8. Singletons
   await ctx.db.insert("brandProfile", {
-    brandName: "Your Brand",
+    brandName: "",
     voice: "Warm, direct, and practical. Talks like a friend who's a few steps ahead — encouraging but never fluffy.",
     pillars: ["Productivity systems", "Creator growth", "Behind-the-scenes", "Honest lessons"],
     audience: "Aspiring and early-stage creators (22-35) who want to grow on Instagram and Threads without burning out.",
