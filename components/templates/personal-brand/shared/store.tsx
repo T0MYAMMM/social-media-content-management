@@ -26,11 +26,19 @@ import type {
 type Ctx = { state: State; dispatch: (a: Action) => void; ready: boolean; progress: number };
 const StoreCtx = React.createContext<Ctx | null>(null);
 
+// Convex system fields are dropped on read: state objects are sent back to
+// upsert mutations, whose validators reject unknown fields (`_id`, `_creationTime`).
+const toClient = (r: Record<string, unknown>): Record<string, unknown> => {
+  const { _id, _creationTime, ...rest } = r;
+  void _creationTime;
+  return { ...rest, id: _id };
+};
+
 const withId = <T,>(rows: ReadonlyArray<Record<string, unknown>> | undefined): T[] =>
-  ((rows ?? []) as Array<Record<string, unknown>>).map((r) => ({ ...r, id: r._id })) as T[];
+  ((rows ?? []) as Array<Record<string, unknown>>).map(toClient) as T[];
 
 const oneWithId = <T,>(row: Record<string, unknown> | null | undefined): T | null =>
-  row ? ({ ...row, id: (row as { _id?: string })._id } as T) : null;
+  row ? (toClient(row) as T) : null;
 
 function Provider({ children }: { children: React.ReactNode }) {
   const accounts = useQuery(api.accounts.list, {});
