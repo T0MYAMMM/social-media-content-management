@@ -271,7 +271,7 @@ export const recoverStale = internalMutation({
   },
 });
 
-type RunResult = { ok: true } | { ok: false; notice: string };
+type RunResult = { ok: true } | { ok: false; notice: string; skipped?: boolean };
 
 /** Claim one item and publish it. Never throws: failures are recorded on the item. */
 async function runPublish(
@@ -281,7 +281,7 @@ async function runPublish(
 ): Promise<RunResult> {
   const now = Date.now();
   const claimed = await ctx.runMutation(internal.content.claimOne, { id, force, now });
-  if (!claimed) return { ok: false, notice: "Nothing to publish — the item is not due or is already being published." };
+  if (!claimed) return { ok: false, skipped: true, notice: "Nothing to publish — the item is not due or is already being published." };
 
   const fail = async (message: string, retryable: boolean): Promise<RunResult> => {
     await ctx.runMutation(internal.content.failPublish, { id, message, retryable, now: Date.now() });
@@ -346,16 +346,18 @@ const MAX_PER_RUN = 5;
 /** Cron entry point: publish every item that is due. Safe to overlap — claiming is atomic. */
 export const publishDue = internalAction({
   args: {},
-  handler: async (ctx): Promise<{ recovered: number; published: number; failed: number }> => {
+  handler: async (ctx): Promise<{ recovered: number; published: number; failed: number; skipped: number }> => {
     const recovered = await ctx.runMutation(internal.content.recoverStale, { now: Date.now() });
     const ids = await ctx.runQuery(internal.content.listDueIds, { now: Date.now(), limit: MAX_PER_RUN });
     let published = 0;
     let failed = 0;
+    let skipped = 0; // claimed by a concurrent run first
     for (const id of ids) {
       const res = await runPublish(ctx, id, false);
       if (res.ok) published++;
+      else if (res.skipped) skipped++;
       else failed++;
     }
-    return { recovered, published, failed };
+    return { recovered, published, failed, skipped };
   },
 });
