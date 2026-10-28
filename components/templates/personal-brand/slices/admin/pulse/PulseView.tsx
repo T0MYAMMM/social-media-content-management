@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usableBrandName } from "@/lib/brand";
 import {
   ArrowRight,
   CalendarClock,
@@ -45,7 +46,7 @@ export function PulseView() {
   const metrics = useMetrics();
   const brand = useBrand();
 
-  const brandName = brand?.brandName || "Cadence";
+  const brandName = usableBrandName(brand?.brandName);
   const today = React.useMemo(
     () =>
       new Date().toLocaleDateString("en-US", {
@@ -91,7 +92,13 @@ export function PulseView() {
       {/* Greeting */}
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
-          Good to see you · <span className="text-brand">{brandName}</span>
+          Good to see you
+          {brandName && (
+            <>
+              {" · "}
+              <span className="text-brand">{brandName}</span>
+            </>
+          )}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">{today}</p>
       </div>
