@@ -7,7 +7,7 @@ import {
   Users,
   Webhook,
 } from "lucide-react";
-import type { AdminNavItem } from "../types/common";
+import type { AdminNavItem, IconComponent } from "../types/common";
 
 /**
  * BG-wave — operational features that live in the Admin Panel group
@@ -26,7 +26,7 @@ export type FeatureBlock = {
   segment: string;
   label: string;
   description: string;
-  icon: any;
+  icon: IconComponent;
   /** Future: which rr slice powers this block (for /rr lift) */
   poweredBy?: string;
 };

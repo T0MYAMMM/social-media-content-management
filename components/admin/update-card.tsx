@@ -39,9 +39,20 @@ export function UpdateCard() {
     }
   }, [fetchUpstream]);
 
+  // Initial check: `checking` already starts true, so no synchronous setState here.
   React.useEffect(() => {
-    void check();
-  }, [check]);
+    let alive = true;
+    fetchUpstream()
+      .then((r) => {
+        if (alive) setLatest(r?.core ?? null);
+      })
+      .finally(() => {
+        if (alive) setChecking(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [fetchUpstream]);
 
   const behind = latest != null && compareVersions(latest, CORE_VERSION) > 0;
 

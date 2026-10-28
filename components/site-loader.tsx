@@ -10,20 +10,16 @@ import { useStore } from "@/components/templates/personal-brand/shared/store";
  */
 export function SiteLoader({ brandLetter = "•" }: { brandLetter?: string }) {
   const { ready, progress } = useStore();
-  const [done, setDone] = React.useState(false);
+  const [timedOut, setTimedOut] = React.useState(false);
+  const done = timedOut || ready; // reveal on timeout or as soon as data is ready
   const [removed, setRemoved] = React.useState(false);
   const [creep, setCreep] = React.useState(12);
 
   // Safety net — never block the site for more than 8s.
   React.useEffect(() => {
-    const t = setTimeout(() => setDone(true), 8000);
+    const t = setTimeout(() => setTimedOut(true), 8000);
     return () => clearTimeout(t);
   }, []);
-
-  // Reveal as soon as data is ready.
-  React.useEffect(() => {
-    if (ready) setDone(true);
-  }, [ready]);
 
   // Gentle creep so the bar always feels alive while waiting.
   React.useEffect(() => {

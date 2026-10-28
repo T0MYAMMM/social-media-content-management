@@ -7,6 +7,7 @@ import { Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { useMounted } from "@/hooks/use-mounted";
 import { api } from "@/convex/_generated/api";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 
@@ -23,8 +24,7 @@ function Spinner() {
 // renders a spinner during SSR/prerender (no auth hook called) and defers the
 // auth check to <AdminGateInner> after mount.
 export function AdminGate({ children }: { children: React.ReactNode }) {
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
+  const mounted = useMounted();
   if (!mounted) return <Spinner />;
   return <AdminGateInner>{children}</AdminGateInner>;
 }
@@ -50,19 +50,15 @@ function LoginForm() {
   const ownerClaimed = setup?.ownerClaimed ?? true;
   const signupOpen = setup?.signupOpen ?? false;
   const keyRequired = setup?.signupKeyRequired ?? false;
-  const [flow, setFlow] = React.useState<"signIn" | "signUp">("signIn");
+  // null = no explicit choice yet; a fresh site (no owner) defaults to the claim form.
+  const [flowChoice, setFlow] = React.useState<"signIn" | "signUp" | null>(null);
+  const flow = flowChoice ?? (setup && !setup.ownerClaimed ? "signUp" : "signIn");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [name, setName] = React.useState("");
   const [signupKey, setSignupKey] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-
-  // Fresh site (no owner yet) → land on the claim form by default.
-  const [touched, setTouched] = React.useState(false);
-  React.useEffect(() => {
-    if (!touched && setup && !setup.ownerClaimed) setFlow("signUp");
-  }, [setup, touched]);
 
   // Zero-touch admin: if the deployer set ADMIN_EMAIL/ADMIN_PASSWORD in Convex env,
   // create the owner automatically on first visit, then prompt sign-in.
@@ -163,7 +159,6 @@ function LoginForm() {
             <button
               type="button"
               onClick={() => {
-                setTouched(true);
                 setFlow(flow === "signIn" ? "signUp" : "signIn");
                 setError(null);
               }}

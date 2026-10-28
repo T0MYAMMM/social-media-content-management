@@ -1,4 +1,6 @@
 import { internalMutation, mutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
 import { requireAdmin } from "./lib/auth";
 
 // Demo seed for Cadence (social content OS).
@@ -33,7 +35,7 @@ function noisy(base: number, amp: number) {
 }
 
 // All demo content inserts (no wipe). Shared by `run` and `seedSample`.
-async function insertAll(ctx: any) {
+async function insertAll(ctx: MutationCtx) {
   const now = Date.now();
 
   // 1. Accounts
@@ -77,7 +79,10 @@ async function insertAll(ctx: any) {
   }
 
   // 3. Ideas
-  const ideas = [
+  const ideas: Pick<
+    Doc<"contentIdeas">,
+    "title" | "hook" | "status" | "source" | "platform" | "tags" | "score"
+  >[] = [
     { title: "3 morning habits that doubled my output", hook: "I used to dread mornings. Now they're my superpower.", status: "approved", source: "manual", platform: "instagram", tags: ["productivity", "habits"], score: 88 },
     { title: "The content calendar I wish I had at the start", hook: "Stop posting randomly. Here's the system.", status: "exploring", source: "ai", platform: "instagram", tags: ["systems", "creator"], score: 76 },
     { title: "Why your reels aren't reaching new people", hook: "It's not the algorithm. It's your first 3 seconds.", status: "approved", source: "ai", platform: "instagram", tags: ["reels", "growth"], score: 92 },
@@ -94,7 +99,14 @@ async function insertAll(ctx: any) {
   }
 
   // 4. Content items
-  const items = [
+  const items: {
+    title: string;
+    platform: Doc<"contentItems">["platform"];
+    format: Doc<"contentItems">["format"];
+    stage: Doc<"contentItems">["stage"];
+    caption: string;
+    offset: number;
+  }[] = [
     { title: "Morning habits reel", platform: "instagram", format: "reel", stage: "published", caption: "3 morning habits that doubled my output 🌅 Save this for tomorrow.", offset: 12 },
     { title: "Content calendar carousel", platform: "instagram", format: "carousel", stage: "published", caption: "The content calendar I wish I had at the start. Swipe → steal it.", offset: 9 },
     { title: "First 3 seconds reel", platform: "instagram", format: "reel", stage: "published", caption: "Your reels aren't dying to the algorithm. It's the first 3 seconds.", offset: 6 },
@@ -110,11 +122,11 @@ async function insertAll(ctx: any) {
     { title: "Habit stacking reel idea", platform: "instagram", format: "reel", stage: "ideation", caption: "", offset: 0 },
     { title: "Q&A story idea", platform: "instagram", format: "story", stage: "ideation", caption: "", offset: 0 },
   ];
-  const publishedItemIds: { id: string; platform: string; caption: string; thumbUrl: string }[] = [];
+  const publishedItemIds: { id: Id<"contentItems">; platform: Doc<"contentItems">["platform"]; caption: string; thumbUrl: string }[] = [];
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     const assigned = it.stage === "ideation" ? [] : [mediaIds[i % mediaIds.length]];
-    const doc: Record<string, unknown> = {
+    const doc: Omit<Doc<"contentItems">, "_id" | "_creationTime"> = {
       title: it.title,
       platform: it.platform,
       format: it.format,
@@ -133,7 +145,7 @@ async function insertAll(ctx: any) {
 
   // 5. Interactions
   const authors = ["maya.creates", "jordan_writes", "thefitnessguy", "lena.designs", "marco.codes", "sara.studies", "devon.shoots", "nina_travels"];
-  const texts = [
+  const texts: Pick<Doc<"interactions">, "text" | "type" | "sentiment" | "status">[] = [
     { text: "This is exactly what I needed today, thank you! 🙏", type: "comment", sentiment: "pos", status: "unread" },
     { text: "Wait, how do you schedule these in advance?", type: "comment", sentiment: "neu", status: "unread" },
     { text: "Mentioned you in my story — love your work!", type: "mention", sentiment: "pos", status: "replied" },

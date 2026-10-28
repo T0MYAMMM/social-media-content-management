@@ -185,10 +185,12 @@ export function BrandView() {
   const { dispatch } = useStore();
   const [form, setForm] = React.useState<Form>(() => fromProfile(brand));
 
-  // Initialize local state once the profile loads / changes identity.
-  React.useEffect(() => {
+  // Re-initialize local state when the profile loads / changes identity.
+  const [prevBrand, setPrevBrand] = React.useState(brand);
+  if (brand !== prevBrand) {
+    setPrevBrand(brand);
     setForm(fromProfile(brand));
-  }, [brand]);
+  }
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) =>
     setForm((f) => ({ ...f, [key]: value }));

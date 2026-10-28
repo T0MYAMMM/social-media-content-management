@@ -51,11 +51,9 @@ export function CopilotView() {
   }, [messages, pending]);
 
   // Auto-select the most recent session when none is active.
-  React.useEffect(() => {
-    if (!activeId && sessions && sessions.length > 0) {
-      setActiveId(sessions[0]._id);
-    }
-  }, [sessions, activeId]);
+  if (!activeId && sessions && sessions.length > 0) {
+    setActiveId(sessions[0]._id);
+  }
 
   async function ensureSession(): Promise<SessionId> {
     if (activeId) return activeId;

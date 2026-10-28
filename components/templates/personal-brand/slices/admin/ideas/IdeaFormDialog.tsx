@@ -51,16 +51,22 @@ export function IdeaFormDialog({
   const [status, setStatus] = React.useState<IdeaStatus>("spark");
 
   // Re-seed local state whenever the dialog opens (or the target idea changes).
-  React.useEffect(() => {
-    if (!open) return;
-    setTitle(initial?.title ?? "");
-    setHook(initial?.hook ?? "");
-    setNotes(initial?.notes ?? "");
-    setPlatform(initial?.platform ?? "none");
-    setTags((initial?.tags ?? []).join(", "));
-    setScore(initial?.score ?? 50);
-    setStatus(initial?.status ?? "spark");
-  }, [open, initial]);
+  const [prevSeed, setPrevSeed] = React.useState<{ open: boolean; initial?: ContentIdea | null }>({
+    open: false,
+    initial: null,
+  });
+  if (prevSeed.open !== open || prevSeed.initial !== initial) {
+    setPrevSeed({ open, initial });
+    if (open) {
+      setTitle(initial?.title ?? "");
+      setHook(initial?.hook ?? "");
+      setNotes(initial?.notes ?? "");
+      setPlatform(initial?.platform ?? "none");
+      setTags((initial?.tags ?? []).join(", "));
+      setScore(initial?.score ?? 50);
+      setStatus(initial?.status ?? "spark");
+    }
+  }
 
   const submit = () => {
     if (!title.trim()) return;

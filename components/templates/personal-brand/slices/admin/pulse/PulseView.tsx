@@ -28,6 +28,7 @@ import type { PostMetric } from "@/components/templates/personal-brand/shared/ty
 import { StatCard } from "@/components/templates/_shared/ui/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useNow } from "@/hooks/use-now";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const fmt = (n: number) => compact.format(n);
@@ -56,7 +57,7 @@ export function PulseView() {
   );
 
   const drafts = items.filter((i) => i.stage === "ideation" || i.stage === "production").length;
-  const now = Date.now();
+  const now = useNow(60_000);
   const scheduledThisWeek = items.filter(
     (i) => (i.stage === "scheduled" || i.stage === "publishing") && i.scheduledAt && i.scheduledAt >= now && i.scheduledAt <= now + WEEK_MS,
   ).length;

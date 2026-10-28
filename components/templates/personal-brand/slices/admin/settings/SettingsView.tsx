@@ -72,13 +72,16 @@ function SiteSettings() {
   const [contactEmail, setContactEmail] = React.useState("");
   const [themeDefault, setThemeDefault] = React.useState("system");
 
-  React.useEffect(() => {
-    if (settings === undefined) return;
-    setSiteName((settings?.siteName as string) ?? "");
-    setTagline((settings?.tagline as string) ?? "");
-    setContactEmail((settings?.contactEmail as string) ?? "");
-    setThemeDefault((settings?.themeDefault as string) ?? "system");
-  }, [settings]);
+  const [prevSettings, setPrevSettings] = React.useState<typeof settings>(undefined);
+  if (settings !== prevSettings) {
+    setPrevSettings(settings);
+    if (settings !== undefined) {
+      setSiteName((settings?.siteName as string) ?? "");
+      setTagline((settings?.tagline as string) ?? "");
+      setContactEmail((settings?.contactEmail as string) ?? "");
+      setThemeDefault((settings?.themeDefault as string) ?? "system");
+    }
+  }
 
   const save = async () => {
     try {
@@ -245,12 +248,14 @@ function AiSettings() {
   const [retrievalEnabled, setRetrievalEnabled] = React.useState<boolean>(true);
   const [systemOverlay, setSystemOverlay] = React.useState<string>("");
 
-  React.useEffect(() => {
+  const [prevCfg, setPrevCfg] = React.useState<typeof cfg | undefined>(undefined);
+  if (cfg !== prevCfg) {
+    setPrevCfg(cfg);
     setModel(cfg?.model ?? "claude-sonnet-4-6");
     setTemperature(cfg?.temperature ?? 0.7);
     setRetrievalEnabled(cfg?.retrievalEnabled ?? true);
     setSystemOverlay(cfg?.systemOverlay ?? "");
-  }, [cfg]);
+  }
 
   const save = () => {
     const patch: Partial<AiConfig> = {

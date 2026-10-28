@@ -31,7 +31,7 @@ export function SiteFooter({
   columns: FooterColumn[];
   copyrightHolder?: string;
   tagline?: string;
-  socials?: Array<{ Icon: any; href?: string }>;
+  socials?: Array<{ Icon: React.ElementType; href?: string }>;
   belowBrand?: React.ReactNode;
 }) {
   return (

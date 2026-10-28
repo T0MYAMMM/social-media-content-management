@@ -34,6 +34,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useMounted } from "@/hooks/use-mounted";
 import type { User } from "../types/common";
 
 /**
@@ -46,8 +47,7 @@ export function NavUser({ user, homeHref }: { user: User; homeHref: string }) {
   const { isMobile } = useSidebar();
   const { signOut } = useAuthActions();
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
+  const mounted = useMounted();
 
   return (
     <SidebarMenu>

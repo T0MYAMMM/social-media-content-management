@@ -32,9 +32,12 @@ export function MediaPickerDialog({
   const media = useMedia();
   const [draft, setDraft] = React.useState<string[]>(selectedIds);
 
-  React.useEffect(() => {
+  // Re-seed the draft whenever the dialog opens (or the selection changes while open).
+  const [prevSeed, setPrevSeed] = React.useState({ open: false, selectedIds });
+  if (prevSeed.open !== open || prevSeed.selectedIds !== selectedIds) {
+    setPrevSeed({ open, selectedIds });
     if (open) setDraft(selectedIds);
-  }, [open, selectedIds]);
+  }
 
   const toggle = (id: string) => {
     setDraft((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));

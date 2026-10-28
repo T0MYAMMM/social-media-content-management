@@ -97,13 +97,12 @@ export function StudioView() {
     [items, selectedId],
   );
 
-  // Auto-select the first draft when nothing is selected.
-  React.useEffect(() => {
-    if (!selectedId && drafts.length > 0) setSelectedId(drafts[0].id);
-    if (selectedId && !items.some((i) => i.id === selectedId)) {
-      setSelectedId(drafts[0]?.id ?? null);
-    }
-  }, [drafts, items, selectedId]);
+  // Auto-select the first draft when nothing is selected (or the selection vanished).
+  if (!selectedId && drafts.length > 0) {
+    setSelectedId(drafts[0].id);
+  } else if (selectedId && !items.some((i) => i.id === selectedId)) {
+    setSelectedId(drafts[0]?.id ?? null);
+  }
 
   const mediaById = React.useMemo(
     () => new Map(media.map((m) => [m.id, m])),
