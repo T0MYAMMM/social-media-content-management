@@ -9,8 +9,14 @@ export const STAGES: { key: Stage; label: string }[] = [
   { key: "published", label: "Published" },
 ];
 
+// publishing / failed are transient release states; they live in the Scheduled column.
+const EXTRA_LABELS: Partial<Record<Stage, string>> = { publishing: "Publishing", failed: "Failed" };
+
 export const stageLabel = (s: Stage): string =>
-  STAGES.find((x) => x.key === s)?.label ?? s;
+  STAGES.find((x) => x.key === s)?.label ?? EXTRA_LABELS[s] ?? s;
+
+/** The Pipeline column an item sits in. */
+export const columnOf = (s: Stage): Stage => (s === "publishing" || s === "failed" ? "scheduled" : s);
 
 export const PLATFORMS: { key: Platform; label: string; icon: LucideIcon }[] = [
   { key: "instagram", label: "Instagram", icon: Instagram },
@@ -34,5 +40,7 @@ export const stageTint: Record<Stage, string> = {
   ideation: "bg-muted text-muted-foreground border-border/60",
   production: "bg-accent text-accent-foreground border-border/60",
   scheduled: "bg-brand/15 text-brand border-brand/30",
+  publishing: "bg-brand/15 text-brand border-brand/30 animate-pulse",
   published: "bg-primary/15 text-primary border-primary/30",
+  failed: "bg-destructive/10 text-destructive border-destructive/30",
 };

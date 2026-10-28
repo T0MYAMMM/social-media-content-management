@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import {
-  CalendarClock,
   FileText,
   ImagePlus,
   PenLine,
@@ -13,7 +12,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  fmtDate,
   nid,
   useItems,
   useMedia,
@@ -28,11 +26,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -49,7 +42,9 @@ import {
   parseBodyBlocks,
 } from "./bodyBlocks";
 import { MediaPickerDialog } from "./MediaPickerDialog";
+import { PublishPanel } from "./PublishPanel";
 import { SlidesEditor } from "./SlidesEditor";
+import { StatusChip } from "../pipeline/StatusChip";
 
 const FORMATS: Format[] = ["post", "reel", "carousel", "story", "thread"];
 const STORY_FORMATS = new Set<Format>(["carousel", "story", "thread"]);
@@ -91,7 +86,7 @@ export function StudioView() {
   const drafts = React.useMemo(
     () =>
       items
-        .filter((i) => i.stage === "ideation" || i.stage === "production")
+        .filter((i) => i.stage !== "published")
         .sort((a, b) => b.createdAt - a.createdAt),
     [items],
   );
@@ -159,7 +154,7 @@ export function StudioView() {
             mediaById={mediaById}
             onSave={(item, msg) => {
               dispatch({ type: "item.upsert", item });
-              toast.success(msg);
+              if (msg) toast.success(msg);
             }}
             onSetStage={(id, stage, msg) => {
               dispatch({ type: "item.setStage", id, stage });
@@ -230,7 +225,11 @@ function DraftRail({
                     <Badge variant="secondary" className="text-[10px] capitalize">
                       {d.format}
                     </Badge>
-                    <span className="text-[10px] capitalize text-muted-foreground">{d.stage}</span>
+                    {d.stage === "ideation" || d.stage === "production" ? (
+                      <span className="text-[10px] capitalize text-muted-foreground">{d.stage}</span>
+                    ) : (
+                      <StatusChip stage={d.stage} className="px-1.5 py-0 text-[10px]" />
+                    )}
                   </div>
                 </button>
               );
@@ -255,8 +254,6 @@ function Editor({
 }) {
   const [draft, setDraft] = React.useState<Draft>(() => draftFromItem(item));
   const [pickerOpen, setPickerOpen] = React.useState(false);
-  const [scheduleAt, setScheduleAt] = React.useState("");
-  const [schedOpen, setSchedOpen] = React.useState(false);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -287,6 +284,8 @@ function Editor({
   });
 
   const overLimit = draft.caption.length > CAPTION_LIMIT;
+  // Content is frozen while the publisher is working on it, and after it is live.
+  const locked = item.stage === "publishing";
 
   return (
     <div className="rounded-lg border border-border/60 bg-card">
@@ -463,62 +462,30 @@ function Editor({
 
       <Separator />
 
+      {/* Release: schedule / publish now / status */}
+      <PublishPanel item={item} saveFirst={() => onSave(buildItem(), "")} />
+
+      <Separator />
+
       {/* Footer actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="text-[11px] text-muted-foreground">
-          {item.scheduledAt
-            ? `Scheduled for ${fmtDate(item.scheduledAt)}`
-            : `Stage: ${item.stage}`}
-        </p>
+        <p className="text-[11px] capitalize text-muted-foreground">Stage: {item.stage}</p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={() => onSave(buildItem(), "Draft saved")}>
+          <Button variant="outline" disabled={locked} onClick={() => onSave(buildItem(), "Draft saved")}>
             <Save />
             Save draft
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              onSave(buildItem({ stage: "production" }), "Moved to Production");
-            }}
-          >
-            <Send />
-            Move to Production
-          </Button>
-
-          <Popover open={schedOpen} onOpenChange={setSchedOpen}>
-            <PopoverTrigger asChild>
-              <Button className="bg-brand text-brand-foreground hover:bg-brand/90">
-                <CalendarClock />
-                Schedule…
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 space-y-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-schedule">Publish at</Label>
-                <Input
-                  id="studio-schedule"
-                  type="datetime-local"
-                  value={scheduleAt}
-                  onChange={(e) => setScheduleAt(e.target.value)}
-                />
-              </div>
-              <Button
-                className="w-full bg-brand text-brand-foreground hover:bg-brand/90"
-                disabled={!scheduleAt}
-                onClick={() => {
-                  const ts = new Date(scheduleAt).getTime();
-                  if (Number.isNaN(ts)) {
-                    toast.error("Pick a valid date and time");
-                    return;
-                  }
-                  onSave(buildItem({ stage: "scheduled", scheduledAt: ts }), "Scheduled");
-                  setSchedOpen(false);
-                }}
-              >
-                Confirm schedule
-              </Button>
-            </PopoverContent>
-          </Popover>
+          {(item.stage === "ideation" || item.stage === "production") && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                onSave(buildItem({ stage: "production" }), "Moved to Production");
+              }}
+            >
+              <Send />
+              Move to Production
+            </Button>
+          )}
         </div>
       </div>
 

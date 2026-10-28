@@ -97,7 +97,8 @@ function Provider({ children }: { children: React.ReactNode }) {
       const fail = (e: unknown) => console.error(`[store] ${action.type} failed`, e);
       switch (action.type) {
         case "account.upsert": {
-          const { id, ...d } = action.account;
+          // Strip read-only server fields (token state comes from the redacted query).
+          const { id, hasToken: _h, tokenExpiresAt: _e, platformUserId: _p, ...d } = action.account;
           void (knownIds.accounts.has(id)
             ? mAccountUpsert({ id: id as Id<"socialAccounts">, ...d })
             : mAccountUpsert(d)
@@ -125,7 +126,17 @@ function Provider({ children }: { children: React.ReactNode }) {
           void mIdeaStatus({ id: action.id as Id<"contentIdeas">, status: action.status }).catch(fail);
           break;
         case "item.upsert": {
-          const { id, createdAt: _c, ...d } = action.item;
+          // Release fields are owned by the server's release machine.
+          const {
+            id,
+            createdAt: _c,
+            permalink: _pl,
+            lastError: _le,
+            attempts: _at,
+            nextAttemptAt: _na,
+            publishingStartedAt: _ps,
+            ...d
+          } = action.item;
           void (knownIds.items.has(id)
             ? mItemUpsert({ id: id as Id<"contentItems">, ...d })
             : mItemUpsert(d)

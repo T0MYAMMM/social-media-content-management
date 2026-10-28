@@ -22,7 +22,8 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { platformMeta, stageLabel, stageTint } from "../pipeline/shared";
+import { platformMeta, stageTint } from "../pipeline/shared";
+import { StatusChip } from "../pipeline/StatusChip";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = [
@@ -33,7 +34,12 @@ const MONTHS = [
 // The timestamp a scheduled/published item lands on, if any.
 function itemTs(item: ContentItem): number | null {
   if (item.stage === "published" && item.publishedAt) return item.publishedAt;
-  if (item.stage === "scheduled" && item.scheduledAt) return item.scheduledAt;
+  if (
+    (item.stage === "scheduled" || item.stage === "publishing" || item.stage === "failed") &&
+    item.scheduledAt
+  ) {
+    return item.scheduledAt;
+  }
   return null;
 }
 
@@ -67,13 +73,7 @@ function PlatformDot({ platform }: { platform: ContentItem["platform"] }) {
   return <Icon className="size-3 shrink-0" aria-label={label} />;
 }
 
-function StageBadge({ stage }: { stage: Stage }) {
-  return (
-    <Badge variant="outline" className={cn("font-normal capitalize", stageTint[stage])}>
-      {stageLabel(stage)}
-    </Badge>
-  );
-}
+const StageBadge = ({ stage }: { stage: Stage }) => <StatusChip stage={stage} />;
 
 /* -------------------------------------------------------------------------- */
 
@@ -297,6 +297,19 @@ export function CalendarView() {
                   </div>
                   {it.caption && (
                     <p className="mt-2 line-clamp-3 text-xs text-muted-foreground">{it.caption}</p>
+                  )}
+                  {it.stage === "failed" && it.lastError && (
+                    <p className="mt-2 text-xs text-destructive">{it.lastError}</p>
+                  )}
+                  {it.stage === "published" && it.permalink && (
+                    <a
+                      href={it.permalink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-block text-xs text-brand underline-offset-2 hover:underline"
+                    >
+                      View post
+                    </a>
                   )}
                 </div>
               ))}

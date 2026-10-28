@@ -58,7 +58,7 @@ export function PulseView() {
   const drafts = items.filter((i) => i.stage === "ideation" || i.stage === "production").length;
   const now = Date.now();
   const scheduledThisWeek = items.filter(
-    (i) => i.stage === "scheduled" && i.scheduledAt && i.scheduledAt >= now && i.scheduledAt <= now + WEEK_MS,
+    (i) => (i.stage === "scheduled" || i.stage === "publishing") && i.scheduledAt && i.scheduledAt >= now && i.scheduledAt <= now + WEEK_MS,
   ).length;
   const unread = interactions.filter((i) => i.status === "unread");
   const totalFollowers = accounts.reduce((a, acc) => a + acc.followers, 0);

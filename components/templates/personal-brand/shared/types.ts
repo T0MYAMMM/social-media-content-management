@@ -3,7 +3,9 @@
 
 export type Platform = "instagram" | "threads";
 export type Format = "post" | "reel" | "carousel" | "story" | "thread";
-export type Stage = "ideation" | "production" | "scheduled" | "published";
+// Release machine: ideation|production (drafts) -> scheduled -> publishing ->
+// published | failed. publishing/failed are set by the server only.
+export type Stage = "ideation" | "production" | "scheduled" | "publishing" | "published" | "failed";
 
 export type SocialAccount = {
   id: string;
@@ -15,6 +17,10 @@ export type SocialAccount = {
   following: number;
   connected: boolean;
   lastSyncedAt?: number;
+  // Read-only, from the redacted accounts query. The token itself never reaches the client.
+  platformUserId?: string;
+  hasToken?: boolean;
+  tokenExpiresAt?: number;
 };
 
 export type IdeaStatus = "spark" | "exploring" | "approved" | "archived";
@@ -44,7 +50,13 @@ export type ContentItem = {
   stage: Stage;
   scheduledAt?: number;
   publishedAt?: number;
-  externalId?: string;
+  externalId?: string; // IG/Threads post id once published
+  permalink?: string;
+  // Release machine bookkeeping (read-only on the client).
+  lastError?: string;
+  attempts?: number;
+  nextAttemptAt?: number;
+  publishingStartedAt?: number;
   createdAt: number;
 };
 

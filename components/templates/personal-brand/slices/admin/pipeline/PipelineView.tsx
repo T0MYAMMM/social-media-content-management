@@ -21,6 +21,8 @@ import {
   CalendarClock,
   Send,
   Lightbulb,
+  Loader2,
+  AlertTriangle,
   MoreHorizontal,
   Trash2,
   ArrowRight,
@@ -42,13 +44,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { STAGES, stageLabel, platformMeta, formatTint } from "./shared";
+import { STAGES, stageLabel, platformMeta, formatTint, columnOf } from "./shared";
+import { StatusChip } from "./StatusChip";
 
 const stageIcon: Record<Stage, React.ComponentType<{ className?: string }>> = {
   ideation: Lightbulb,
   production: Layers,
   scheduled: CalendarClock,
+  publishing: Loader2,
   published: Send,
+  failed: AlertTriangle,
 };
 
 type PlatformFilter = "all" | Platform;
@@ -108,8 +113,8 @@ function CardInner({
   handleProps?: React.HTMLAttributes<HTMLButtonElement>;
 }) {
   const when =
-    item.stage === "scheduled" && item.scheduledAt
-      ? `Scheduled ${fmtDate(item.scheduledAt)}`
+    (item.stage === "scheduled" || item.stage === "failed") && item.scheduledAt
+      ? `${item.stage === "failed" ? "Was scheduled" : "Scheduled"} ${fmtDate(item.scheduledAt)}`
       : item.stage === "published" && item.publishedAt
         ? `Published ${fmtDate(item.publishedAt)}`
         : null;
@@ -130,7 +135,18 @@ function CardInner({
             <Badge variant="secondary" className="font-normal capitalize">
               {item.format}
             </Badge>
+            {(item.stage === "publishing" || item.stage === "failed") && <StatusChip stage={item.stage} />}
           </div>
+          {item.stage === "failed" && item.lastError && (
+            <p className="mt-2 line-clamp-2 text-[11px] text-destructive" title={item.lastError}>
+              {item.lastError}
+            </p>
+          )}
+          {item.stage === "scheduled" && item.lastError && (
+            <p className="mt-2 line-clamp-2 text-[11px] text-muted-foreground" title={item.lastError}>
+              Retrying — {item.lastError}
+            </p>
+          )}
           {when && (
             <p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
               <CalendarClock className="size-3" />
@@ -152,14 +168,18 @@ function CardInner({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuLabel>Move to</DropdownMenuLabel>
-              {STAGES.filter((s) => s.key !== item.stage).map((s) => (
+              {STAGES.filter((s) => s.key !== item.stage && item.stage !== "publishing").map((s) => (
                 <DropdownMenuItem key={s.key} onSelect={() => onMove(item.id, s.key)}>
                   <ArrowRight className="size-4" />
                   {s.label}
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => onDelete(item.id)}>
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={item.stage === "publishing"}
+                onSelect={() => onDelete(item.id)}
+              >
                 <Trash2 className="size-4" />
                 Delete
               </DropdownMenuItem>
@@ -191,6 +211,7 @@ function DraggableCard({
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: item.id,
     data: { stage: item.stage },
+    disabled: item.stage === "publishing", // owned by the publisher while in flight
   });
 
   return (
@@ -284,16 +305,26 @@ export function PipelineView() {
       ideation: [],
       production: [],
       scheduled: [],
+      publishing: [],
       published: [],
+      failed: [],
     };
-    for (const it of visible) map[it.stage].push(it);
+    for (const it of visible) map[columnOf(it.stage)].push(it);
     return map;
   }, [visible]);
 
   const move = React.useCallback(
     (id: string, stage: Stage) => {
       const item = items.find((i) => i.id === id);
-      if (!item || item.stage === stage) return;
+      if (!item || item.stage === stage || columnOf(item.stage) === stage) return;
+      if (item.stage === "publishing") {
+        toast.error("This item is publishing right now.");
+        return;
+      }
+      if (stage === "scheduled" && !item.scheduledAt) {
+        toast.error("Pick a publish time first — open the item in Studio and use Schedule.");
+        return;
+      }
       dispatch({ type: "item.setStage", id, stage });
       toast.success(`Moved “${item.title}” to ${stageLabel(stage)}`);
     },

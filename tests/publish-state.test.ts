@@ -141,5 +141,8 @@ describe("scheduling transitions", () => {
     expect(canSetStageManually({ stage: "production" }, "scheduled").ok).toBe(false); // no time yet
     expect(canSetStageManually({ stage: "production", scheduledAt: NOW }, "scheduled").ok).toBe(true);
     expect(canSetStageManually({ stage: "scheduled" }, "production").ok).toBe(true);
+    // a post that is really live must not be re-queued (would double-post)
+    expect(canSetStageManually({ stage: "published", externalId: "M1", scheduledAt: NOW }, "scheduled").ok).toBe(false);
+    expect(canSetStageManually({ stage: "published", scheduledAt: NOW }, "production").ok).toBe(true);
   });
 });

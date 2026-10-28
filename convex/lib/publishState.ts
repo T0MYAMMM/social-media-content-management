@@ -22,6 +22,7 @@ export type PublishableItem = {
   attempts?: number;
   nextAttemptAt?: number;
   publishingStartedAt?: number;
+  externalId?: string;
 };
 
 /** Fields the machine may write. `undefined` means "clear the field". */
@@ -177,6 +178,10 @@ export function canSetStageManually(
   target: ItemStage,
 ): { ok: true } | { ok: false; reason: string } {
   if (item.stage === "publishing") return { ok: false, reason: "This item is publishing right now." };
+  if (item.stage === "published" && item.externalId && target !== "published") {
+    // Moving a really-posted item back would let it be published twice.
+    return { ok: false, reason: "This post is already live on the platform — duplicate it to post again." };
+  }
   if (target === "publishing" || target === "failed") {
     return { ok: false, reason: "That status is set automatically while publishing." };
   }

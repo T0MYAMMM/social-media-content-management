@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
+import { useAction } from "convex/react";
 import {
   Instagram,
   AtSign,
@@ -12,7 +13,16 @@ import {
   CheckCircle2,
   Plug,
   ShieldCheck,
+  Loader2,
+  Link2,
+  Unlink,
+  AlertTriangle,
 } from "lucide-react";
+
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { tokenStatus, type TokenStatus } from "@/convex/lib/accountTokens";
+import { useMetaConnect } from "@/components/templates/_shared/hooks/use-meta-connect";
 
 import {
   useAccounts,
@@ -26,7 +36,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
@@ -74,18 +83,71 @@ const fmtCount = (n: number) =>
 /* Account card                                                               */
 /* -------------------------------------------------------------------------- */
 
+const fmtExpiry = (ts: number) =>
+  new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+function ConnectionBadge({ status, expiresAt, now }: { status: TokenStatus; expiresAt?: number; now: number }) {
+  switch (status) {
+    case "active":
+      return (
+        <Badge variant="outline" className="gap-1 font-normal text-green-600 dark:text-green-400">
+          <CheckCircle2 className="size-3" />
+          Connected
+        </Badge>
+      );
+    case "expiring": {
+      const days = Math.max(1, Math.ceil(((expiresAt ?? 0) - now) / 86_400_000));
+      return (
+        <Badge variant="outline" className="gap-1 font-normal text-amber-600 dark:text-amber-400">
+          <AlertTriangle className="size-3" />
+          Expires in {days} {days === 1 ? "day" : "days"}
+        </Badge>
+      );
+    }
+    case "expired":
+      return (
+        <Badge variant="outline" className="gap-1 border-destructive/40 font-normal text-destructive">
+          <AlertTriangle className="size-3" />
+          Token expired
+        </Badge>
+      );
+    case "no_token":
+      return (
+        <Badge variant="secondary" className="font-normal">
+          Not authorised
+        </Badge>
+      );
+    default:
+      return (
+        <Badge variant="secondary" className="font-normal">
+          Disconnected
+        </Badge>
+      );
+  }
+}
+
 function AccountCard({
   account,
-  onToggle,
+  onConnect,
+  onDisconnect,
   onSync,
   onDelete,
+  busy,
 }: {
   account: SocialAccount;
-  onToggle: (connected: boolean) => void;
+  onConnect: () => void;
+  onDisconnect: () => void;
   onSync: () => void;
   onDelete: () => void;
+  busy: "connect" | "sync" | null;
 }) {
   const { label, icon: Icon } = platformMeta[account.platform];
+  const [now] = React.useState(() => Date.now());
+  const status = tokenStatus(
+    { connected: account.connected, hasToken: !!account.hasToken, tokenExpiresAt: account.tokenExpiresAt },
+    now,
+  );
+  const live = status === "active" || status === "expiring";
   return (
     <div className="rounded-lg border border-border/60 bg-card p-4 transition hover:border-border">
       <div className="flex items-start gap-3">
@@ -101,16 +163,7 @@ function AccountCard({
               <Icon className="size-3" />
               {label}
             </Badge>
-            {account.connected ? (
-              <Badge variant="outline" className="gap-1 font-normal text-green-600 dark:text-green-400">
-                <CheckCircle2 className="size-3" />
-                Connected
-              </Badge>
-            ) : (
-              <Badge variant="secondary" className="font-normal">
-                Disconnected
-              </Badge>
-            )}
+            <ConnectionBadge status={status} expiresAt={account.tokenExpiresAt} now={now} />
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">@{account.handle.replace(/^@/, "")}</p>
 
@@ -125,25 +178,47 @@ function AccountCard({
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">
             {account.lastSyncedAt ? `Synced ${rel(account.lastSyncedAt)}` : "Never synced"}
+            {account.tokenExpiresAt && live ? ` · Access valid until ${fmtExpiry(account.tokenExpiresAt)}` : ""}
           </p>
+          {status === "no_token" && (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Connect with {account.platform === "instagram" ? "Meta" : "Threads"} to enable syncing and publishing.
+            </p>
+          )}
+          {status === "expired" && (
+            <p className="mt-1 text-[11px] text-destructive">Scheduled posts will fail until you reconnect.</p>
+          )}
         </div>
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
-        <div className="flex items-center gap-2">
-          <Switch
-            id={`conn-${account.id}`}
-            checked={account.connected}
-            onCheckedChange={onToggle}
-            aria-label="Toggle connection"
-          />
-          <Label htmlFor={`conn-${account.id}`} className="text-xs text-muted-foreground">
-            {account.connected ? "Connected" : "Connect"}
-          </Label>
+        <div className="flex items-center gap-1">
+          <Button
+            variant={live ? "ghost" : "default"}
+            size="sm"
+            className={cn("h-7 gap-1.5 text-xs", !live && "bg-brand text-brand-foreground hover:bg-brand/90")}
+            disabled={busy !== null}
+            onClick={onConnect}
+          >
+            {busy === "connect" ? <Loader2 className="size-3.5 animate-spin" /> : <Link2 className="size-3.5" />}
+            {live ? "Reconnect" : status === "disconnected" ? "Connect" : "Authorise"}
+          </Button>
+          {account.connected && (
+            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={onDisconnect}>
+              <Unlink className="size-3.5" />
+              Disconnect
+            </Button>
+          )}
         </div>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={onSync}>
-            <RefreshCw className="size-3.5" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1.5 text-xs"
+            disabled={busy !== null || status === "disconnected" || status === "expired"}
+            onClick={onSync}
+          >
+            <RefreshCw className={cn("size-3.5", busy === "sync" && "animate-spin")} />
             Sync now
           </Button>
           <Button
@@ -278,13 +353,39 @@ export function AccountsView() {
     { platform: "threads", rows: accounts.filter((a) => a.platform === "threads") },
   ];
 
-  const toggle = (a: SocialAccount, connected: boolean) => {
-    dispatch({ type: "account.setConnected", id: a.id, connected });
-    toast(connected ? `Connected @${a.handle.replace(/^@/, "")}` : `Disconnected @${a.handle.replace(/^@/, "")}`);
+  const startConnect = useMetaConnect();
+  const syncInstagram = useAction(api.features.integrations.instagram.syncInstagram);
+  const syncThreads = useAction(api.features.integrations.threads.syncThreads);
+  const [busy, setBusy] = React.useState<{ id: string; kind: "connect" | "sync" } | null>(null);
+
+  const disconnect = (a: SocialAccount) => {
+    dispatch({ type: "account.setConnected", id: a.id, connected: false });
+    toast(`Disconnected @${a.handle.replace(/^@/, "")}`);
   };
 
-  const sync = () => {
-    toast("Syncing… (connect Meta in Integrations to pull live data)");
+  // Start OAuth: the callback route (app/dashboard/admin/oauth/callback) finishes it.
+  const connect = async (a: SocialAccount) => {
+    setBusy({ id: a.id, kind: "connect" });
+    try {
+      await startConnect(a.platform, a.id);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const sync = async (a: SocialAccount) => {
+    setBusy({ id: a.id, kind: "sync" });
+    try {
+      const accountId = a.id as Id<"socialAccounts">;
+      const res =
+        a.platform === "instagram" ? await syncInstagram({ accountId }) : await syncThreads({ accountId });
+      if (res.ok) toast.success(`Synced @${a.handle.replace(/^@/, "")} — analytics updated`);
+      else toast.error(res.notice);
+    } catch {
+      toast.error("Sync failed. Please try again.");
+    } finally {
+      setBusy(null);
+    }
   };
 
   return (
@@ -304,11 +405,13 @@ export function AccountsView() {
         <CardContent className="flex items-start gap-3 py-4">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand" />
           <div className="space-y-1">
-            <p className="text-sm font-medium">Live connections happen through Meta</p>
+            <p className="text-sm font-medium">Connect an account to publish and sync</p>
             <p className="text-xs text-muted-foreground">
-              Real account linking runs via the Meta OAuth flow in the{" "}
-              <span className="font-medium text-foreground">Integrations</span> admin panel (key-guarded). Accounts
-              added here are tracked locally until you authorize live access.
+              Add the profile, then press <span className="font-medium text-foreground">Connect</span> to authorise
+              Cadence through Meta (Instagram) or Threads. Once connected, scheduled content is published
+              automatically and <span className="font-medium text-foreground">Sync now</span> pulls analytics. The app
+              keys are set on the Convex deployment — see{" "}
+              <span className="font-medium text-foreground">Admin Panel → Integrations</span>.
             </p>
           </div>
         </CardContent>
@@ -345,8 +448,10 @@ export function AccountsView() {
                       <AccountCard
                         key={a.id}
                         account={a}
-                        onToggle={(c) => toggle(a, c)}
-                        onSync={sync}
+                        busy={busy?.id === a.id ? busy.kind : null}
+                        onConnect={() => void connect(a)}
+                        onDisconnect={() => disconnect(a)}
+                        onSync={() => void sync(a)}
                         onDelete={() => setPendingDelete(a)}
                       />
                     ))}

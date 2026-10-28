@@ -119,6 +119,7 @@ export const setStage = mutation({
     if (!allowed.ok) throw new ConvexError(allowed.reason);
     // Manually marking something published (it went out some other way).
     const patch: Partial<Doc<"contentItems">> = { stage, lastError: undefined, nextAttemptAt: undefined };
+    if (stage === "scheduled") patch.attempts = 0;
     if (stage === "published" && !item.publishedAt) patch.publishedAt = Date.now();
     await ctx.db.patch(id, patch);
   },

@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
+import { tokenStatus, type TokenStatus } from "@/convex/lib/accountTokens";
+import { useMetaConnect } from "../../../hooks/use-meta-connect";
 import {
   Card,
   CardContent,
@@ -56,16 +58,16 @@ const CARDS: CardDef[] = [
     key: "instagram",
     name: "Instagram",
     icon: Instagram,
-    description: "Sync followers, insights, posts & comments via the Meta Graph API.",
-    envKeys: ["META_APP_ID", "META_APP_SECRET", "IG_ACCESS_TOKEN"],
+    description: "Publish scheduled posts and sync followers, insights & post metrics via the Meta Graph API.",
+    envKeys: ["META_APP_ID", "META_APP_SECRET"],
     action: "sync",
   },
   {
     key: "threads",
     name: "Threads",
     icon: MessageCircle,
-    description: "Sync threads, replies & insights via the Threads API.",
-    envKeys: ["THREADS_APP_ID", "THREADS_APP_SECRET", "THREADS_ACCESS_TOKEN"],
+    description: "Publish scheduled threads and sync insights via the Threads API.",
+    envKeys: ["THREADS_APP_ID", "THREADS_APP_SECRET"],
     action: "sync",
   },
   {
@@ -110,6 +112,17 @@ const CARDS: CardDef[] = [
   },
 ];
 
+const STATUS_TEXT: Record<TokenStatus, string> = {
+  disconnected: "No account connected",
+  no_token: "Account added — authorise it to publish",
+  active: "Account connected",
+  expiring: "Token expiring soon — reconnect",
+  expired: "Token expired — reconnect",
+};
+
+const fmtDate = (ts: number) =>
+  new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
 export function IntegrationsView() {
   const [status, setStatus] = React.useState<Status | null>(null);
   const [busy, setBusy] = React.useState<StatusKey | null>(null);
@@ -118,6 +131,7 @@ export function IntegrationsView() {
   const syncInstagram = useAction(api.features.integrations.instagram.syncInstagram);
   const syncThreads = useAction(api.features.integrations.threads.syncThreads);
   const accounts = useQuery(api.accounts.list);
+  const startConnect = useMetaConnect();
 
   React.useEffect(() => {
     let active = true;
@@ -136,6 +150,32 @@ export function IntegrationsView() {
   const configuredCount = status
     ? Object.values(status).filter(Boolean).length
     : 0;
+
+  // Connection state per Meta platform, from the redacted accounts query.
+  const connectionOf = (key: StatusKey) => {
+    const account = (accounts ?? []).find((a) => a.platform === key);
+    if (!account) return null;
+    const state = tokenStatus({
+      connected: account.connected,
+      hasToken: account.hasToken,
+      tokenExpiresAt: account.tokenExpiresAt,
+    });
+    return { account, state };
+  };
+
+  const connect = async (card: CardDef) => {
+    const conn = connectionOf(card.key);
+    if (!conn) {
+      toast.error(`Add a ${card.name} account on the Accounts page first, then connect it here.`);
+      return;
+    }
+    setBusy(card.key);
+    try {
+      await startConnect(card.key as "instagram" | "threads", conn.account._id);
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const handle = async (card: CardDef) => {
     if (card.action === "none") return;
@@ -211,6 +251,30 @@ export function IntegrationsView() {
                     </code>
                   ))}
                 </div>
+                {(card.key === "instagram" || card.key === "threads") && (() => {
+                  const conn = connectionOf(card.key);
+                  const state: TokenStatus = conn?.state ?? "disconnected";
+                  return (
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground">
+                        {STATUS_TEXT[state]}
+                        {conn?.account.tokenExpiresAt && (state === "active" || state === "expiring")
+                          ? ` · valid until ${fmtDate(conn.account.tokenExpiresAt)}`
+                          : ""}
+                      </p>
+                      <Button
+                        size="sm"
+                        variant={state === "active" ? "outline" : "default"}
+                        className={state === "active" ? "gap-1.5" : "gap-1.5 bg-brand text-brand-foreground"}
+                        disabled={busy === card.key || !configured}
+                        onClick={() => connect(card)}
+                      >
+                        <Cable className="size-3.5" />
+                        {state === "active" || state === "expiring" || state === "expired" ? "Reconnect" : "Connect"}
+                      </Button>
+                    </div>
+                  );
+                })()}
                 {card.action !== "none" && (
                   <Button
                     size="sm"

@@ -74,7 +74,9 @@ export const OWNER_USER: User = {
 export function buildAdminPrimaryNav(state: State): AdminNavItem[] {
   const sparks = state.ideas.filter((i) => i.status === "spark" || i.status === "exploring").length;
   const inProduction = state.items.filter((i) => i.stage === "production").length;
-  const scheduled = state.items.filter((i) => i.stage === "scheduled").length;
+  const scheduled = state.items.filter(
+    (i) => i.stage === "scheduled" || i.stage === "publishing" || i.stage === "failed",
+  ).length;
   const unread = state.interactions.filter((i) => i.status === "unread").length;
   return [
     { id: "pulse", label: "Pulse", href: ADMIN_BASE, icon: LayoutDashboard, count: null },
