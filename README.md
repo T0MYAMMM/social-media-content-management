@@ -51,8 +51,9 @@ gracefully and shows a "not configured" notice instead of crashing.
 | `ANTHROPIC_API_KEY` | Copilot chat + AI idea generation |
 | `OPENAI_API_KEY` | RAG retrieval (embeddings, `text-embedding-3-small` @ 1024-dim). Preferred when both are set |
 | `VOYAGE_API_KEY` | RAG retrieval fallback (embeddings, `voyage-3`, 1024-dim) — used only if `OPENAI_API_KEY` is unset |
-| `META_APP_ID` / `META_APP_SECRET` / `IG_ACCESS_TOKEN` | Instagram Graph sync |
-| `THREADS_APP_ID` / `THREADS_APP_SECRET` / `THREADS_ACCESS_TOKEN` | Threads sync |
+| `META_APP_ID` / `META_APP_SECRET` | Instagram: OAuth connect, publishing, sync (see "Publishing" below) |
+| `THREADS_APP_ID` / `THREADS_APP_SECRET` | Threads: OAuth connect, publishing, sync (a separate Meta app) |
+| `IG_ACCESS_TOKEN` / `IG_USER_ID` / `THREADS_ACCESS_TOKEN` | Legacy fallback only, used when an account has no OAuth token |
 | `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_PHOTOS_ACCESS_TOKEN` | Google Photos / Drive picker |
 | `UNSPLASH_ACCESS_KEY` | Live Unsplash search in the media picker |
 
@@ -61,13 +62,60 @@ Set one with: `npx convex env set ANTHROPIC_API_KEY sk-...`
 Then in the console: **Admin Panel → Integrations** shows what's connected, and **Copilot →
 Reindex knowledge** builds the RAG index over your content.
 
+## Publishing to Instagram & Threads
+
+Scheduled content is published automatically. A Convex cron (`convex/crons.ts`) runs every
+5 minutes and publishes everything that is due.
+
+Content status: `draft (ideation/production) → scheduled → publishing → published | failed`.
+Failures that look temporary (rate limit, platform 5xx, container not ready) retry with backoff
+(5 min, then 15 min) up to 3 attempts; anything else (expired token, rejected media) fails at once
+with the reason shown on the item and a **Retry** button. A publish whose outcome is unknown (network
+error on the final publish call, or a run that died mid-flight) is marked failed instead of being
+retried, so a post can never go out twice. Claiming an item is one atomic mutation, so overlapping
+cron runs cannot double-post.
+
+Supported: Instagram single image and carousel (2-10 images); Threads text or one image.
+Reels and stories are not published yet. Media must be reachable at a public URL (gallery uploads
+and Unsplash/URL assets are).
+
+### What the owner must configure to go live
+
+1. **Instagram** needs an Instagram Business or Creator account linked to a Facebook Page.
+   Create a Meta app (type Business) and add the *Facebook Login* product.
+2. **Instagram permissions** (request in App Review for Live mode; in Development mode they work for app
+   roles): `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights`,
+   `instagram_manage_comments`, `pages_show_list`, `pages_read_engagement`
+   (+ `business_management` if the Page lives in a Business portfolio).
+3. **Threads** is a separate app: create a Meta app with the *Threads API* use case. Permissions:
+   `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_read_replies`.
+   Add the account as a Threads tester while the app is in Development mode.
+4. **Redirect URI** to whitelist in *both* apps (Facebook Login > Valid OAuth Redirect URIs, and the Threads
+   app's redirect callback URLs), exactly:
+   `https://<your-domain>/dashboard/admin/oauth/callback`
+   (local dev: `http://localhost:3200/dashboard/admin/oauth/callback`; Meta requires HTTPS for Live apps).
+5. **Convex env** (never `NEXT_PUBLIC_`):
+   `npx convex env set META_APP_ID ...`, `META_APP_SECRET`, `THREADS_APP_ID`, `THREADS_APP_SECRET`.
+6. In the console: **Accounts** -> add the profile -> **Connect**. The long-lived token (about 60 days) is stored
+   on the account record server-side and is never returned to the browser (public queries and backups are
+   redacted). Accounts show "Expires in N days" / "Token expired"; press **Reconnect** before it lapses.
+7. Deploy (`npx convex dev` / `convex deploy`) so the schema change and the cron are registered.
+
+Then open an item in **Studio**, attach media, pick a time under **Release** (the timezone is shown next to
+the picker) and **Schedule**, or **Publish now**. **Sync now** on an account writes real analytics
+snapshots and post metrics (idempotent per account/day and per post).
+
+Tests: `npm test` (vitest; publish helpers with mocked `fetch`, status machine, token redaction).
+
 ## Architecture notes
 
 - Server-authoritative data in Convex; the frontend store (`components/templates/.../shared/store.tsx`)
   maps each Convex row 1:1 and routes dispatched actions to mutations.
 - RAG: `convex/features/copilot/*` (embeddings → indexer → retrieve → chat) over the
   `ragChunks` vector index in `convex/schema.ts`.
-- Integrations: `convex/features/integrations/*` — all key-guarded.
+- Integrations: `convex/features/integrations/*` — all key-guarded. Platform HTTP code lives in plain
+  helpers (`convex/lib/instagramApi.ts`, `threadsApi.ts`, `metaOAuth.ts`, `metaGraph.ts`) that take `fetch`
+  as a parameter; the release status machine is `convex/lib/publishState.ts`.
 - Convex `_generated/` is committed and hand-maintained for offline typecheck; `npx convex dev`
   regenerates it identically.
 
