@@ -3,8 +3,9 @@
 
 import {
   FB_OAUTH_DIALOG,
-  GRAPH_BASE,
-  THREADS_BASE,
+  graphBase,
+  threadsBase,
+  threadsOrigin,
   THREADS_OAUTH_DIALOG,
   MetaApiError,
   formPost,
@@ -79,14 +80,14 @@ export async function connectInstagram(
 ): Promise<ConnectResult> {
   const short = await graphCall<TokenResponse>(
     fetchFn,
-    `${GRAPH_BASE}/oauth/access_token`,
+    `${graphBase()}/oauth/access_token`,
     formPost({ client_id: p.appId, client_secret: p.appSecret, redirect_uri: p.redirectUri, code: p.code }),
   );
   if (!short.access_token) throw new MetaApiError("invalid", "Meta did not return an access token");
 
   const long = await graphCall<TokenResponse>(
     fetchFn,
-    `${GRAPH_BASE}/oauth/access_token`,
+    `${graphBase()}/oauth/access_token`,
     formPost({
       grant_type: "fb_exchange_token",
       client_id: p.appId,
@@ -102,7 +103,7 @@ export async function connectInstagram(
   });
   const pages = await graphCall<{
     data?: { instagram_business_account?: { id: string; username?: string } }[];
-  }>(fetchFn, `${GRAPH_BASE}/me/accounts?${q.toString()}`, undefined);
+  }>(fetchFn, `${graphBase()}/me/accounts?${q.toString()}`, undefined);
 
   const linked = (pages.data ?? [])
     .map((pg) => pg.instagram_business_account)
@@ -132,7 +133,7 @@ export async function connectThreads(
 ): Promise<ConnectResult> {
   const short = await graphCall<TokenResponse>(
     fetchFn,
-    "https://graph.threads.net/oauth/access_token",
+    `${threadsOrigin()}/oauth/access_token`,
     formPost({
       client_id: p.appId,
       client_secret: p.appSecret,
@@ -150,13 +151,13 @@ export async function connectThreads(
     client_secret: p.appSecret,
     access_token: short.access_token,
   });
-  const long = await graphCall<TokenResponse>(fetchFn, `${THREADS_BASE}/access_token?${q.toString()}`, undefined);
+  const long = await graphCall<TokenResponse>(fetchFn, `${threadsBase()}/access_token?${q.toString()}`, undefined);
   if (!long.access_token) throw new MetaApiError("invalid", "Threads did not return a long-lived token");
 
   const t = new URLSearchParams({ fields: "id,username", access_token: long.access_token });
   const me = await graphCall<{ id?: string; username?: string }>(
     fetchFn,
-    `${THREADS_BASE}/me?${t.toString()}`,
+    `${threadsBase()}/me?${t.toString()}`,
     undefined,
   );
 

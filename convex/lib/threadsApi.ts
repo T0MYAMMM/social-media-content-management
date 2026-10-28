@@ -7,7 +7,7 @@
 //   3. POST /{threads-user-id}/threads_publish  (creation_id)    -> thread id
 
 import {
-  THREADS_BASE,
+  threadsBase,
   MetaApiError,
   formPost,
   graphCall,
@@ -43,7 +43,7 @@ export async function publishToThreads(
   const image = input.imageUrls[0];
   const created = await graphCall<{ id?: string }>(
     fetchFn,
-    `${THREADS_BASE}/${creds.userId}/threads`,
+    `${threadsBase()}/${creds.userId}/threads`,
     formPost({
       media_type: image ? "IMAGE" : "TEXT",
       text: text || undefined,
@@ -53,18 +53,18 @@ export async function publishToThreads(
   );
   if (!created.id) throw new MetaApiError("invalid", "Threads did not return a container id");
 
-  await waitForContainer(fetchFn, THREADS_BASE, created.id, creds.token, "status,error_message", poll);
+  await waitForContainer(fetchFn, threadsBase(), created.id, creds.token, "status,error_message", poll);
 
   // Point of no return — see publishToInstagram.
   const published = await graphCall<{ id?: string }>(
     fetchFn,
-    `${THREADS_BASE}/${creds.userId}/threads_publish`,
+    `${threadsBase()}/${creds.userId}/threads_publish`,
     formPost({ creation_id: created.id, access_token: creds.token }),
     { mutating: true },
   );
   if (!published.id) throw new MetaApiError("ambiguous", "Threads did not confirm the published thread id");
 
-  return { id: published.id, permalink: await fetchPermalink(fetchFn, THREADS_BASE, published.id, creds.token) };
+  return { id: published.id, permalink: await fetchPermalink(fetchFn, threadsBase(), published.id, creds.token) };
 }
 
 // ---------------------------------------------------------------------------
@@ -102,7 +102,7 @@ export async function fetchThreadsSync(
   const t = encodeURIComponent(creds.token);
   const me = await graphCall<{ username?: string; threads_profile_picture_url?: string }>(
     fetchFn,
-    `${THREADS_BASE}/${creds.userId}?fields=id,username,threads_profile_picture_url&access_token=${t}`,
+    `${threadsBase()}/${creds.userId}?fields=id,username,threads_profile_picture_url&access_token=${t}`,
     undefined,
   );
 
@@ -110,7 +110,7 @@ export async function fetchThreadsSync(
   try {
     const res = await graphCall<{ data?: InsightRow[] }>(
       fetchFn,
-      `${THREADS_BASE}/${creds.userId}/threads_insights?metric=followers_count,views&access_token=${t}`,
+      `${threadsBase()}/${creds.userId}/threads_insights?metric=followers_count,views&access_token=${t}`,
       undefined,
     );
     accountRows = res.data ?? [];
@@ -122,7 +122,7 @@ export async function fetchThreadsSync(
     data?: { id: string; text?: string; permalink?: string; timestamp?: string }[];
   }>(
     fetchFn,
-    `${THREADS_BASE}/${creds.userId}/threads?fields=id,text,permalink,timestamp,media_type&limit=${opts.limit ?? 25}&access_token=${t}`,
+    `${threadsBase()}/${creds.userId}/threads?fields=id,text,permalink,timestamp,media_type&limit=${opts.limit ?? 25}&access_token=${t}`,
     undefined,
   );
 
@@ -132,7 +132,7 @@ export async function fetchThreadsSync(
     try {
       const ins = await graphCall<{ data?: InsightRow[] }>(
         fetchFn,
-        `${THREADS_BASE}/${th.id}/insights?metric=views,likes,replies,reposts,quotes&access_token=${t}`,
+        `${threadsBase()}/${th.id}/insights?metric=views,likes,replies,reposts,quotes&access_token=${t}`,
         undefined,
       );
       rows = ins.data ?? [];

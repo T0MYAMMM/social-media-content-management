@@ -113,6 +113,8 @@ Then open an item in **Studio**, attach media, pick a time under **Release** (th
 the picker) and **Schedule**, or **Publish now**. **Sync now** on an account writes real analytics
 snapshots and post metrics (idempotent per account/day and per post).
 
+`META_GRAPH_BASE_URL` and `THREADS_GRAPH_BASE_URL` (Convex env, optional) override the Graph API hosts for sandbox/testing; see `scripts/dev/fake-meta.mjs`.
+
 Tests: `npm test` (vitest; publish helpers with mocked `fetch`, status machine, token redaction).
 
 ## Architecture notes

@@ -4,10 +4,29 @@
 
 /** Graph API version used for Instagram + OAuth calls. Bump in one place. */
 export const GRAPH_VERSION = "v23.0";
-export const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
+export const DEFAULT_GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
+export const DEFAULT_THREADS_BASE = "https://graph.threads.net/v1.0";
 export const FB_OAUTH_DIALOG = `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`;
-export const THREADS_BASE = "https://graph.threads.net/v1.0";
 export const THREADS_OAUTH_DIALOG = "https://threads.net/oauth/authorize";
+
+function baseFromEnv(name: string, fallback: string): string {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  if (!/^https?:\/\/[^\s]+$/i.test(raw)) throw new Error(`${name} must be an http(s) URL.`);
+  return raw.replace(/\/+$/, "");
+}
+
+/**
+ * Graph API base (including version). Override with META_GRAPH_BASE_URL to point
+ * at a sandbox / scripts/dev/fake-meta.mjs. Read per call so env changes apply at once.
+ */
+export const graphBase = (): string => baseFromEnv("META_GRAPH_BASE_URL", DEFAULT_GRAPH_BASE);
+
+/** Threads API base (including version). Override with THREADS_GRAPH_BASE_URL. */
+export const threadsBase = (): string => baseFromEnv("THREADS_GRAPH_BASE_URL", DEFAULT_THREADS_BASE);
+
+/** Threads host without the version path: the OAuth token endpoint lives there. */
+export const threadsOrigin = (): string => new URL(threadsBase()).origin;
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 

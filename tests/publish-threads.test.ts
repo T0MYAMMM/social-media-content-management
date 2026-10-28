@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { graphBase, threadsBase, threadsOrigin } from "../convex/lib/metaGraph";
 import { publishToThreads } from "../convex/lib/threadsApi";
 import { mockFetch, noSleep, path } from "./helpers";
 
@@ -67,5 +68,39 @@ describe("publishToThreads", () => {
     const multi = await publishToThreads({ fetch: fetchFn, poll }, creds, { caption: "x", imageUrls: ["a", "b"] }).catch((e) => e);
     expect(multi.kind).toBe("invalid");
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("configurable base URLs", () => {
+  const OLD = { ...process.env };
+  afterEach(() => {
+    process.env = { ...OLD };
+  });
+
+  it("defaults to the real hosts and honours META_GRAPH_BASE_URL / THREADS_GRAPH_BASE_URL", () => {
+    delete process.env.META_GRAPH_BASE_URL;
+    delete process.env.THREADS_GRAPH_BASE_URL;
+    expect(graphBase()).toBe("https://graph.facebook.com/v23.0");
+    expect(threadsBase()).toBe("https://graph.threads.net/v1.0");
+    expect(threadsOrigin()).toBe("https://graph.threads.net");
+    process.env.META_GRAPH_BASE_URL = "http://127.0.0.1:4010/v23.0/";
+    process.env.THREADS_GRAPH_BASE_URL = "http://127.0.0.1:4010/v1.0";
+    expect(graphBase()).toBe("http://127.0.0.1:4010/v23.0");
+    expect(threadsBase()).toBe("http://127.0.0.1:4010/v1.0");
+    expect(threadsOrigin()).toBe("http://127.0.0.1:4010");
+  });
+
+  it("rejects non-http values and the publish helpers use the override", async () => {
+    process.env.THREADS_GRAPH_BASE_URL = "ftp://nope";
+    expect(() => threadsBase()).toThrow(/http\(s\)/);
+    process.env.THREADS_GRAPH_BASE_URL = "http://sandbox.local/v1.0";
+    const { fetchFn, calls } = mockFetch([
+      { match: (c) => c.method === "POST" && path(c).endsWith("/threads"), replies: [{ body: { id: "c1" } }] },
+      { match: (c) => path(c) === "/v1.0/c1", replies: [{ body: { status: "FINISHED" } }] },
+      { match: (c) => path(c).endsWith("/threads_publish"), replies: [{ body: { id: "t1" } }] },
+      { match: (c) => path(c) === "/v1.0/t1", replies: [{ body: { permalink: "https://x/t1" } }] },
+    ]);
+    await publishToThreads({ fetch: fetchFn, poll: { sleep: noSleep } }, { token: "t", userId: "u" }, { caption: "hi", imageUrls: [] });
+    expect(calls.every((c) => c.url.startsWith("http://sandbox.local/v1.0/"))).toBe(true);
   });
 });

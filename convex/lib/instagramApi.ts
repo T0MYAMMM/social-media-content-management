@@ -9,7 +9,7 @@
 // CAROUSEL container with children=id1,id2,... and the caption.
 
 import {
-  GRAPH_BASE,
+  graphBase,
   MetaApiError,
   formPost,
   graphCall,
@@ -36,7 +36,7 @@ async function createContainer(
 ): Promise<string> {
   const res = await graphCall<{ id?: string }>(
     fetchFn,
-    `${GRAPH_BASE}/${creds.userId}/media`,
+    `${graphBase()}/${creds.userId}/media`,
     formPost({ ...params, access_token: creds.token }),
   );
   if (!res.id) throw new MetaApiError("invalid", "Instagram did not return a media container id");
@@ -71,7 +71,7 @@ export async function publishToInstagram(
     const children: string[] = [];
     for (const url of imageUrls) {
       const child = await createContainer(fetchFn, creds, { image_url: url, is_carousel_item: "true" });
-      await waitForContainer(fetchFn, GRAPH_BASE, child, creds.token, STATUS_FIELDS, poll);
+      await waitForContainer(fetchFn, graphBase(), child, creds.token, STATUS_FIELDS, poll);
       children.push(child);
     }
     containerId = await createContainer(fetchFn, creds, {
@@ -81,19 +81,19 @@ export async function publishToInstagram(
     });
   }
 
-  await waitForContainer(fetchFn, GRAPH_BASE, containerId, creds.token, STATUS_FIELDS, poll);
+  await waitForContainer(fetchFn, graphBase(), containerId, creds.token, STATUS_FIELDS, poll);
 
   // The publish call is the point of no return: a network error or 5xx here is
   // reported as `ambiguous` (never auto-retried) so we cannot double-post.
   const published = await graphCall<{ id?: string }>(
     fetchFn,
-    `${GRAPH_BASE}/${creds.userId}/media_publish`,
+    `${graphBase()}/${creds.userId}/media_publish`,
     formPost({ creation_id: containerId, access_token: creds.token }),
     { mutating: true },
   );
   if (!published.id) throw new MetaApiError("ambiguous", "Instagram did not confirm the published media id");
 
-  return { id: published.id, permalink: await fetchPermalink(fetchFn, GRAPH_BASE, published.id, creds.token) };
+  return { id: published.id, permalink: await fetchPermalink(fetchFn, graphBase(), published.id, creds.token) };
 }
 
 /** Best-effort permalink lookup; never fails the publish. */
@@ -156,7 +156,7 @@ export async function fetchInstagramSync(
     profile_picture_url?: string;
   }>(
     fetchFn,
-    `${GRAPH_BASE}/${creds.userId}?fields=followers_count,follows_count,media_count,username,profile_picture_url&access_token=${t}`,
+    `${graphBase()}/${creds.userId}?fields=followers_count,follows_count,media_count,username,profile_picture_url&access_token=${t}`,
     undefined,
   );
 
@@ -165,7 +165,7 @@ export async function fetchInstagramSync(
   try {
     const res = await graphCall<{ data?: InsightRow[] }>(
       fetchFn,
-      `${GRAPH_BASE}/${creds.userId}/insights?metric=reach,views,profile_views&period=day&metric_type=total_value&access_token=${t}`,
+      `${graphBase()}/${creds.userId}/insights?metric=reach,views,profile_views&period=day&metric_type=total_value&access_token=${t}`,
       undefined,
     );
     insightRows = res.data ?? [];
@@ -186,7 +186,7 @@ export async function fetchInstagramSync(
     }[];
   }>(
     fetchFn,
-    `${GRAPH_BASE}/${creds.userId}/media?fields=id,caption,media_url,thumbnail_url,like_count,comments_count,timestamp,permalink&limit=${opts.mediaLimit ?? 25}&access_token=${t}`,
+    `${graphBase()}/${creds.userId}/media?fields=id,caption,media_url,thumbnail_url,like_count,comments_count,timestamp,permalink&limit=${opts.mediaLimit ?? 25}&access_token=${t}`,
     undefined,
   );
 
@@ -196,7 +196,7 @@ export async function fetchInstagramSync(
     try {
       const ins = await graphCall<{ data?: InsightRow[] }>(
         fetchFn,
-        `${GRAPH_BASE}/${m.id}/insights?metric=reach,saved,shares&access_token=${t}`,
+        `${graphBase()}/${m.id}/insights?metric=reach,saved,shares&access_token=${t}`,
         undefined,
       );
       rows = ins.data ?? [];
