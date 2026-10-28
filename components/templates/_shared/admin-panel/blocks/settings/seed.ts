@@ -2,11 +2,11 @@ import { TONES } from "../../ui/tones";
 import type { ApiKey, Integration, WorkspaceIdentity } from "./types";
 
 export const DEFAULT_IDENTITY: WorkspaceIdentity = {
-  name: "Konsultan OS — Lumen",
-  slug: "konsultan-lumen",
+  name: "Konsultan OS — Cadence",
+  slug: "konsultan-cadence",
   timezone: "Asia/Jakarta",
   language: "id",
-  contactEmail: "ops@lumen.dev",
+  contactEmail: "ops@cadence.dev",
 };
 
 export const TIMEZONES = [
@@ -73,7 +73,7 @@ export const INTEGRATIONS: Integration[] = [
     label: "GitHub",
     category: "vcs",
     status: "connected",
-    detail: "lumen-dev/konsultan-site",
+    detail: "cadence-dev/konsultan-site",
     docsUrl: "https://docs.github.com/en/apps",
   },
   {

@@ -97,7 +97,7 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
             <div className="space-y-4">
               <Head title="Welcome to Cadence" sub="Let's set up your workspace. You can change all of this later." />
               <Field label="Workspace / brand name">
-                <Input value={siteName} onChange={(e) => setSiteName(e.target.value)} placeholder="e.g. Lumen Studio" />
+                <Input value={siteName} onChange={(e) => setSiteName(e.target.value)} placeholder="e.g. Cadence" />
               </Field>
               <Field label="Your name">
                 <Input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Owner name" />

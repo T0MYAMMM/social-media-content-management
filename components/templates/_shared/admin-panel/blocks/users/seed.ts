@@ -62,7 +62,7 @@ export const SEED_USERS: UserRow[] = [
   {
     id: "u_1",
     name: "Maya Kusumawardani",
-    email: "maya@lumen.dev",
+    email: "maya@cadence.dev",
     initials: "MK",
     role: "owner",
     status: "active",

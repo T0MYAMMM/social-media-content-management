@@ -54,7 +54,7 @@ export const SEED_ENDPOINTS: WebhookEndpoint[] = [
   },
   {
     id: "wh_3",
-    url: "https://internal.lumen.dev/wh/audit",
+    url: "https://internal.cadence.dev/wh/audit",
     description: "Internal audit mirror",
     events: ["user.revoked", "page.unpublished"],
     status: "failing",
@@ -95,7 +95,7 @@ export const SAMPLE_PAYLOAD = `{
   "createdAt": "2026-05-21T07:14:00Z",
   "data": {
     "postId": "post_42",
-    "title": "Case study: Lumen rebrand",
+    "title": "Case study: Cadence rebrand",
     "authorId": "u_3"
   }
 }`;
