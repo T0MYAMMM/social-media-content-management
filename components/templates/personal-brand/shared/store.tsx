@@ -40,6 +40,24 @@ const withId = <T,>(rows: ReadonlyArray<Record<string, unknown>> | undefined): T
 const oneWithId = <T,>(row: Record<string, unknown> | null | undefined): T | null =>
   row ? (toClient(row) as T) : null;
 
+/** A copy of `obj` without `keys` (used to drop read-only fields before an upsert). */
+function omit<T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Omit<T, K> {
+  const out = { ...obj };
+  for (const k of keys) delete out[k];
+  return out;
+}
+
+// Release fields on a content item are owned by the server's release machine.
+const ITEM_READ_ONLY = [
+  "createdAt",
+  "permalink",
+  "lastError",
+  "attempts",
+  "nextAttemptAt",
+  "publishingStartedAt",
+  "failureAmbiguous",
+] as const;
+
 function Provider({ children }: { children: React.ReactNode }) {
   const accounts = useQuery(api.accounts.list, {});
   const ideas = useQuery(api.ideas.list, {});
@@ -134,17 +152,7 @@ function Provider({ children }: { children: React.ReactNode }) {
           void mIdeaStatus({ id: action.id as Id<"contentIdeas">, status: action.status }).catch(fail);
           break;
         case "item.upsert": {
-          // Release fields are owned by the server's release machine.
-          const {
-            id,
-            createdAt: _c,
-            permalink: _pl,
-            lastError: _le,
-            attempts: _at,
-            nextAttemptAt: _na,
-            publishingStartedAt: _ps,
-            ...d
-          } = action.item;
+          const { id, ...d } = omit(action.item, ITEM_READ_ONLY);
           void (knownIds.items.has(id)
             ? mItemUpsert({ id: id as Id<"contentItems">, ...d })
             : mItemUpsert(d)

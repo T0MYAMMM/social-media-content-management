@@ -57,6 +57,9 @@ export type ContentItem = {
   attempts?: number;
   nextAttemptAt?: number;
   publishingStartedAt?: number;
+  // Failed in a way that may already be live (unknown outcome, or posted but
+  // not recorded). Re-publishing needs explicit confirmation.
+  failureAmbiguous?: boolean;
   createdAt: number;
 };
 
