@@ -8,6 +8,7 @@ import { CalendarClock, ExternalLink, Loader2, RotateCcw, Send, Undo2 } from "lu
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { errorMessage } from "@/components/templates/personal-brand/shared/errors";
 import type { ContentItem } from "@/components/templates/personal-brand/shared/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,18 +18,13 @@ import { formatWhen, parseLocalInput, timezoneLabel, toLocalInputValue } from ".
 
 const MAX_ATTEMPTS = 3;
 
-function errorMessage(e: unknown): string {
-  if (e instanceof ConvexError && typeof e.data === "string") return e.data;
-  return "Something went wrong. Please try again.";
-}
-
 /**
  * Release controls for one content item: schedule (with the timezone spelled
  * out), publish now, unschedule, status chip, failure reason + Retry.
  * `saveFirst` persists the editor's unsaved changes before a release action so
- * the server publishes what is on screen.
+ * the server publishes what is on screen; if that save fails the action stops.
  */
-export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst: () => void }) {
+export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst: () => Promise<void> }) {
   const scheduleItem = useMutation(api.content.schedule);
   const unscheduleItem = useMutation(api.content.unschedule);
   const publishNow = useAction(api.content.publishNow);
@@ -62,11 +58,22 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
     }
   };
 
+  /** Persist the editor first. False (after telling the user why) when the save failed. */
+  const saveOrStop = async (verb: "published" | "scheduled"): Promise<boolean> => {
+    try {
+      await saveFirst();
+      return true;
+    } catch (e) {
+      toast.error(`Not ${verb}: your changes could not be saved`, { description: errorMessage(e) });
+      return false;
+    }
+  };
+
   const onSchedule = () =>
     run("schedule", async () => {
       const ts = parseLocalInput(when);
       if (ts === null) throw new ConvexError("Pick a valid date and time.");
-      saveFirst();
+      if (!(await saveOrStop("scheduled"))) return;
       await scheduleItem({ id, scheduledAt: ts });
       toast.success(`Scheduled for ${formatWhen(ts)}`);
     });
@@ -79,7 +86,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
 
   const onPublishNow = () =>
     run("publish", async () => {
-      saveFirst();
+      if (!(await saveOrStop("published"))) return;
       const res = await publishNow({ id });
       if (res.ok) toast.success("Published");
       else toast.error(res.notice);

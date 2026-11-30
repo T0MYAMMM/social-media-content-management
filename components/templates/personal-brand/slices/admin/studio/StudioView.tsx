@@ -79,7 +79,7 @@ function draftFromItem(item: ContentItem): Draft {
 
 /** Studio — a two-pane composer for turning drafts into platform-ready content. */
 export function StudioView() {
-  const { dispatch } = useStore();
+  const { dispatch, perform } = useStore();
   const items = useItems();
   const media = useMedia();
 
@@ -154,9 +154,10 @@ export function StudioView() {
             mediaById={mediaById}
             onSave={(item, msg) => {
               void dispatch({ type: "item.upsert", item }).then((ok) => {
-                if (ok && msg) toast.success(msg);
+                if (ok) toast.success(msg);
               });
             }}
+            saveNow={(item) => perform({ type: "item.upsert", item })}
           />
         ) : (
           <div className="flex min-h-[24rem] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 bg-card/40 text-center">
@@ -242,10 +243,13 @@ function Editor({
   item,
   mediaById,
   onSave,
+  saveNow,
 }: {
   item: ContentItem;
   mediaById: Map<string, ReturnType<typeof useMedia>[number]>;
   onSave: (item: ContentItem, msg: string) => void;
+  /** Save without toasts; rejects with the server error (used before a release action). */
+  saveNow: (item: ContentItem) => Promise<void>;
 }) {
   const [draft, setDraft] = React.useState<Draft>(() => draftFromItem(item));
   const [pickerOpen, setPickerOpen] = React.useState(false);
@@ -458,7 +462,7 @@ function Editor({
       <Separator />
 
       {/* Release: schedule / publish now / status */}
-      <PublishPanel item={item} saveFirst={() => onSave(buildItem(), "")} />
+      <PublishPanel item={item} saveFirst={() => saveNow(buildItem())} />
 
       <Separator />
 
