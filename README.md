@@ -39,8 +39,8 @@ npm run dev                           # http://localhost:3200 (port set in packa
 ```
 
 `npm run dev` listens on port 3200, so open `http://localhost:3200`. `SITE_URL` on the Convex
-deployment should be the same origin (`.env.example` still shows `http://localhost:3000`; change
-it to match), and the Meta/Threads redirect URI must use it too (see "Publishing" below).
+deployment should be the same origin (`http://localhost:3200`, as in `.env.example`), and the
+Meta/Threads redirect URI must use it too (see "Publishing" below).
 
 First run: open `/dashboard/admin`, **claim owner** (first signup = owner), then seed sample
 data from the setup banner (or run `npx convex run seed:run` for a full reset-and-seed).
@@ -59,7 +59,7 @@ gracefully and shows a "not configured" notice instead of crashing.
 | `THREADS_APP_ID` / `THREADS_APP_SECRET` | Threads: OAuth connect, publishing, sync (a separate Meta app) |
 | `TOKEN_ENCRYPTION_KEY` | Encrypts stored Instagram/Threads tokens at rest (AES-256-GCM). Generate with `openssl rand -base64 32` |
 | `IG_ACCESS_TOKEN` / `IG_USER_ID` / `THREADS_ACCESS_TOKEN` | Legacy fallback only, used when an account has no OAuth token |
-| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_PHOTOS_ACCESS_TOKEN` | Google Photos / Drive picker |
+| `GOOGLE_PHOTOS_ACCESS_TOKEN` / `GOOGLE_DRIVE_ACCESS_TOKEN` | Google Photos / Drive picker (Drive falls back to the Photos token). `GOOGLE_OAUTH_CLIENT_ID` only sets the Drive "configured" flag |
 | `UNSPLASH_ACCESS_KEY` | Not read by any code yet: the media picker shows a bundled curated Unsplash set |
 
 Set one with: `npx convex env set ANTHROPIC_API_KEY sk-...`
@@ -75,10 +75,18 @@ Scheduled content is published automatically. A Convex cron (`convex/crons.ts`) 
 Content status: `draft (ideation/production) → scheduled → publishing → published | failed`.
 Failures that look temporary (rate limit, platform 5xx, container not ready) retry with backoff
 (5 min, then 15 min) up to 3 attempts; anything else (expired token, rejected media) fails at once
-with the reason shown on the item and a **Retry** button. A publish whose outcome is unknown (network
-error or 5xx on the final publish call, or a run that died mid-flight) is marked failed instead of being
-retried, so a post can never go out twice. Claiming an item is one atomic mutation, so overlapping
-cron runs cannot double-post.
+with the reason shown on the item and a **Retry** button.
+
+Claiming an item is one atomic mutation, so two overlapping cron runs cannot both publish the same
+item. When Cadence cannot tell whether a post went out, the item is marked `failed` and flagged as
+"may already be live" (`failureAmbiguous` on the item). That happens on a network error or 5xx on
+the final publish call, an unexpected error after the platform calls started, a run that died and
+left the item in `publishing` for more than 15 minutes, or a post the platform accepted but Cadence
+could not record (the post id and permalink are kept on the item). The cron never picks up a flagged
+item. In the console it can be marked published, or published again or rescheduled only after an
+explicit confirmation; other moves are refused. This stops Cadence from re-posting on its own. It
+does not detect a duplicate if someone confirms a re-publish of a post that did go out, so check the
+account on the platform before confirming.
 
 Supported: Instagram single image and carousel (2-10 images); Threads text or one image.
 Reels and stories are not published yet. Media must be reachable at a public URL (gallery uploads
@@ -90,8 +98,9 @@ and Unsplash/URL assets are).
    Create a Meta app (type Business) and add the *Facebook Login* product.
 2. **Instagram permissions** (request in App Review for Live mode; in Development mode they work for app
    roles): `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights`,
-   `instagram_manage_comments`, `pages_show_list`, `pages_read_engagement`
-   (+ `business_management` if the Page lives in a Business portfolio).
+   `instagram_manage_comments`, `pages_show_list`, `pages_read_engagement`. These are the scopes
+   Connect requests (`IG_SCOPES` in `convex/lib/metaOAuth.ts`); Cadence does not request
+   `business_management`.
 3. **Threads** is a separate app: create a Meta app with the *Threads API* use case. Permissions:
    `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_read_replies`.
    Add the account as a Threads tester while the app is in Development mode.
@@ -117,6 +126,13 @@ Then open an item in **Studio**, attach media, pick a time under **Release** (th
 the picker) and **Schedule**, or **Publish now**. **Sync now** on an account writes real analytics
 snapshots and post metrics (idempotent per account/day and per post).
 
+Sync errors: on an insights read, only Graph error code 100 (the object has no insights for those
+metrics) is treated as "no data" and recorded as zero for that object. Any other error (expired or
+revoked token, rate limit, missing permission, platform error) stops the sync before anything is
+written, so stored metrics are kept, and Sync now reports "Instagram sync failed: ..." or "Threads
+sync failed: ...". A missing insights permission such as `instagram_manage_insights` therefore shows
+up as a sync error, not as zero metrics.
+
 `META_GRAPH_BASE_URL` and `THREADS_GRAPH_BASE_URL` (Convex env, optional) override the Graph API hosts for sandbox/testing; see `scripts/dev/fake-meta.mjs`.
 
 ### Testing publishing without a Meta app
@@ -131,14 +147,17 @@ npx convex env set META_GRAPH_BASE_URL    http://127.0.0.1:4010/v23.0
 npx convex env set THREADS_GRAPH_BASE_URL http://127.0.0.1:4010/v1.0
 ```
 
-Failure switch: `FAKE_META_FAIL=container|publish|ratelimit node scripts/dev/fake-meta.mjs`, or at runtime
-`curl -X POST 'http://127.0.0.1:4010/__fail?mode=publish'` (`mode=none` clears). `container` = media container
-ends in ERROR, `publish` = publish call rejected (HTTP 400), `ratelimit` = Graph error 4 on container creation
-(retryable, exercises the backoff). `GET /__state` lists what was "published". Remove the two env vars to go
-back to the real hosts. Other env: `FAKE_META_PORT`, `FAKE_META_HOST`, `FAKE_META_POLLS` (IN_PROGRESS polls
-before FINISHED, default 1).
+Failure switch: `FAKE_META_FAIL=container|publish|ratelimit|ambiguous node scripts/dev/fake-meta.mjs`, or at
+runtime `curl -X POST 'http://127.0.0.1:4010/__fail?mode=publish'` (`mode=none` clears). `container` = media
+container ends in ERROR, `publish` = publish call rejected (HTTP 400), `ratelimit` = Graph error 4 on container
+creation (retryable, exercises the backoff), `ambiguous` = `media_publish` / `threads_publish` records the post
+and then answers HTTP 500, so the item is flagged "may already be live" and is not retried. `GET /__state`
+lists what was "published". Remove the two env vars to go back to the real hosts. Other env:
+`FAKE_META_PORT`, `FAKE_META_HOST`, `FAKE_META_POLLS` (IN_PROGRESS polls before FINISHED, default 1),
+`FAKE_META_IG_VERSION` / `FAKE_META_THREADS_VERSION` (path versions, default `v23.0` / `v1.0`).
 
-Tests: `npm test` (vitest; publish helpers with mocked `fetch`, status machine, token redaction).
+Tests: `npm test` (vitest; publish helpers with mocked `fetch`, status machine, publish-outcome
+classification, sync error handling, token encryption and redaction, the fake-meta emulator).
 
 ## Architecture notes
 

@@ -8,6 +8,9 @@ template — fixes here flow to everyone who deploys it.
 - **shadcn/ui primitives only** — no raw `<dialog>`, `<input type="date|file">`, etc.
 - **Auth is `@convex-dev/auth`** (Password). No Clerk.
 - **Convex queries hit an index** (`.withIndex(...)`) — never bare `.collect()`.
+- **Public Convex functions start with `await requireAdmin(ctx)`** (`convex/lib/auth.ts`)
+  unless they are public by design; the current exceptions are listed under
+  "Access rule" in [`docs/README.md`](docs/README.md).
 - Keep source files reasonably small; extract when a file gets large.
 - Don't break the **non-coder zero-touch flow** (deploy → `/admin` → claim → seed).
 
@@ -17,8 +20,12 @@ template — fixes here flow to everyone who deploys it.
 npm install --legacy-peer-deps
 cp .env.example .env.local        # set NEXT_PUBLIC_CONVEX_URL
 npx convex dev --once
-npm run dev
+npm run dev                       # http://localhost:3200
 ```
+
+To exercise publishing without a Meta app, run the local emulator
+(`node scripts/dev/fake-meta.mjs`); the README's "Testing publishing without a
+Meta app" section has the setup.
 
 ## Before you open a PR
 
