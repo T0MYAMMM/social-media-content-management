@@ -11,8 +11,10 @@
 import {
   graphBase,
   MetaApiError,
+  fetchInsightRows,
   formPost,
   graphCall,
+  insightValue,
   waitForContainer,
   type FetchLike,
   type PollOptions,
@@ -134,14 +136,11 @@ export type IgSyncData = {
   }[];
 };
 
-type InsightRow = { name: string; values?: { value: number }[]; total_value?: { value: number } };
-
-const insightValue = (rows: InsightRow[] | undefined, name: string): number => {
-  const row = rows?.find((r) => r.name === name);
-  return row?.total_value?.value ?? row?.values?.[row.values.length - 1]?.value ?? 0;
-};
-
-/** Read profile, day insights and recent media (with per-media insights, best effort). */
+/**
+ * Read profile, day insights and recent media with per-media insights. Insights
+ * a media/account does not have (#100) read as empty; any other error throws a
+ * MetaApiError so the caller writes nothing.
+ */
 export async function fetchInstagramSync(
   fetchFn: FetchLike,
   creds: IgCreds,
@@ -160,18 +159,10 @@ export async function fetchInstagramSync(
     undefined,
   );
 
-  // Insights are best-effort: a missing permission must not abort the sync.
-  let insightRows: InsightRow[] = [];
-  try {
-    const res = await graphCall<{ data?: InsightRow[] }>(
-      fetchFn,
-      `${graphBase()}/${creds.userId}/insights?metric=reach,views,profile_views&period=day&metric_type=total_value&access_token=${t}`,
-      undefined,
-    );
-    insightRows = res.data ?? [];
-  } catch {
-    insightRows = [];
-  }
+  const insightRows = await fetchInsightRows(
+    fetchFn,
+    `${graphBase()}/${creds.userId}/insights?metric=reach,views,profile_views&period=day&metric_type=total_value&access_token=${t}`,
+  );
 
   const mediaRes = await graphCall<{
     data?: {
@@ -192,17 +183,10 @@ export async function fetchInstagramSync(
 
   const media: IgSyncData["media"] = [];
   for (const m of mediaRes.data ?? []) {
-    let rows: InsightRow[] = [];
-    try {
-      const ins = await graphCall<{ data?: InsightRow[] }>(
-        fetchFn,
-        `${graphBase()}/${m.id}/insights?metric=reach,saved,shares&access_token=${t}`,
-        undefined,
-      );
-      rows = ins.data ?? [];
-    } catch {
-      rows = []; // e.g. media types that do not support insights
-    }
+    const rows = await fetchInsightRows(
+      fetchFn,
+      `${graphBase()}/${m.id}/insights?metric=reach,saved,shares&access_token=${t}`,
+    );
     media.push({
       id: m.id,
       caption: m.caption ?? "",

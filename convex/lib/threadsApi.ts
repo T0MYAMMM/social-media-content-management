@@ -9,8 +9,10 @@
 import {
   threadsBase,
   MetaApiError,
+  fetchInsightRows,
   formPost,
   graphCall,
+  insightValue,
   waitForContainer,
   type FetchLike,
   type PollOptions,
@@ -87,13 +89,10 @@ export type ThreadsSyncData = {
   }[];
 };
 
-type InsightRow = { name: string; values?: { value: number }[]; total_value?: { value: number } };
-const insightValue = (rows: InsightRow[] | undefined, name: string): number => {
-  const row = rows?.find((r) => r.name === name);
-  return row?.total_value?.value ?? row?.values?.[row.values.length - 1]?.value ?? 0;
-};
-
-/** Read profile, account insights and recent threads (with per-thread insights, best effort). */
+/**
+ * Read profile, account insights and recent threads with per-thread insights.
+ * Same error rules as fetchInstagramSync: only #100 reads as empty.
+ */
 export async function fetchThreadsSync(
   fetchFn: FetchLike,
   creds: ThreadsCreds,
@@ -106,17 +105,10 @@ export async function fetchThreadsSync(
     undefined,
   );
 
-  let accountRows: InsightRow[] = [];
-  try {
-    const res = await graphCall<{ data?: InsightRow[] }>(
-      fetchFn,
-      `${threadsBase()}/${creds.userId}/threads_insights?metric=followers_count,views&access_token=${t}`,
-      undefined,
-    );
-    accountRows = res.data ?? [];
-  } catch {
-    accountRows = [];
-  }
+  const accountRows = await fetchInsightRows(
+    fetchFn,
+    `${threadsBase()}/${creds.userId}/threads_insights?metric=followers_count,views&access_token=${t}`,
+  );
 
   const list = await graphCall<{
     data?: { id: string; text?: string; permalink?: string; timestamp?: string }[];
@@ -128,17 +120,10 @@ export async function fetchThreadsSync(
 
   const threads: ThreadsSyncData["threads"] = [];
   for (const th of list.data ?? []) {
-    let rows: InsightRow[] = [];
-    try {
-      const ins = await graphCall<{ data?: InsightRow[] }>(
-        fetchFn,
-        `${threadsBase()}/${th.id}/insights?metric=views,likes,replies,reposts,quotes&access_token=${t}`,
-        undefined,
-      );
-      rows = ins.data ?? [];
-    } catch {
-      rows = [];
-    }
+    const rows = await fetchInsightRows(
+      fetchFn,
+      `${threadsBase()}/${th.id}/insights?metric=views,likes,replies,reposts,quotes&access_token=${t}`,
+    );
     threads.push({
       id: th.id,
       text: th.text ?? "",

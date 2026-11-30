@@ -33,6 +33,8 @@ export const syncThreads = action({
     const cred = resolveCredentials(opened.account as AccountRow, process.env);
     if (!cred.ok) return { ok: false, notice: cred.reason };
 
+    // Any fetch error (auth, rate limit, ...) returns here, before saveSync /
+    // patchStats run, so stored metrics are never replaced by zeros.
     let data;
     try {
       data = await fetchThreadsSync(fetch, cred.creds);

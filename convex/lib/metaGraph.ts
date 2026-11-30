@@ -139,6 +139,42 @@ export async function graphCall<T>(
   return body as T;
 }
 
+// ---------------------------------------------------------------------------
+// Insights reads (sync)
+// ---------------------------------------------------------------------------
+
+export type InsightRow = { name: string; values?: { value: number }[]; total_value?: { value: number } };
+
+export const insightValue = (rows: InsightRow[] | undefined, name: string): number => {
+  const row = rows?.find((r) => r.name === name);
+  return row?.total_value?.value ?? row?.values?.[row.values.length - 1]?.value ?? 0;
+};
+
+/**
+ * Graph error code an insights edge answers with (HTTP 400, "(#100) ...") when
+ * the object has no insights for the requested metrics, e.g. a media type that
+ * does not support them. That is a real "no data", not a failed call.
+ */
+export const INSIGHTS_UNAVAILABLE_CODE = 100;
+
+export const isInsightsUnavailable = (err: unknown): boolean =>
+  err instanceof MetaApiError && err.kind === "invalid" && err.code === INSIGHTS_UNAVAILABLE_CODE;
+
+/**
+ * GET an insights edge. Only "insights unavailable" (#100) reads as empty; auth,
+ * rate-limit and every other error propagate as MetaApiError so the sync stops
+ * before writing anything (never overwrite stored metrics with zeros).
+ */
+export async function fetchInsightRows(fetchFn: FetchLike, url: string): Promise<InsightRow[]> {
+  try {
+    const res = await graphCall<{ data?: InsightRow[] }>(fetchFn, url, undefined);
+    return res.data ?? [];
+  } catch (err) {
+    if (isInsightsUnavailable(err)) return [];
+    throw err;
+  }
+}
+
 /** Form-encoded POST init (tokens go in the body, never the URL). */
 export function formPost(params: Record<string, string | undefined>): RequestInit {
   const body = new URLSearchParams();
