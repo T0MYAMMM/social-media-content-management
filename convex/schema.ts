@@ -84,6 +84,9 @@ export default defineSchema({
     attempts: v.optional(v.number()),
     nextAttemptAt: v.optional(v.number()), // retry backoff: not before this time
     publishingStartedAt: v.optional(v.number()),
+    // Failed in a way that may already be live (unknown outcome, or posted but
+    // not recorded). Never auto-retried; re-publishing needs explicit confirm.
+    failureAmbiguous: v.optional(v.boolean()),
     createdAt: v.number(),
   })
     .index("by_stage_scheduledAt", ["stage", "scheduledAt"])

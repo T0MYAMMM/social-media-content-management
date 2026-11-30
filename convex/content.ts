@@ -15,23 +15,28 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { PLATFORM, FORMAT, STAGE } from "./schema";
 import { requireAdmin } from "./lib/auth";
 import {
+  AMBIGUOUS_CONFIRM_NOTICE,
   canSetStageManually,
   claim,
   isDraft,
   isDue,
   isStalePublishing,
+  needsAmbiguousConfirm,
   onFailed,
   onInterrupted,
+  onPostedNotRecorded,
   onPublished,
   onScheduled,
   onUnscheduled,
+  platformLabel,
+  postedNotRecordedMessage,
   type PublishPatch,
 } from "./lib/publishState";
+import { classifyPublishFailure, type PublishFailure, type PublishPhase } from "./lib/publishOutcome";
 import { validateForPublish } from "./lib/publishValidate";
 import { resolveCredentials, type AccountRow } from "./lib/accountTokens";
-import { MetaApiError, redactSecrets } from "./lib/metaGraph";
 import { openAccountForUse } from "./lib/tokenCrypto";
-import { publishToInstagram } from "./lib/instagramApi";
+import { publishToInstagram, type PublishResult } from "./lib/instagramApi";
 import { publishToThreads } from "./lib/threadsApi";
 
 // Content pipeline + release machine. `stage` is the single status field:
@@ -119,7 +124,14 @@ export const setStage = mutation({
     const allowed = canSetStageManually(item, stage);
     if (!allowed.ok) throw new ConvexError(allowed.reason);
     // Manually marking something published (it went out some other way).
-    const patch: Partial<Doc<"contentItems">> = { stage, lastError: undefined, nextAttemptAt: undefined };
+    // canSetStageManually only lets an ambiguous failure go to `published`, so
+    // clearing the flag here is always the user's "yes, it is live".
+    const patch: Partial<Doc<"contentItems">> = {
+      stage,
+      lastError: undefined,
+      nextAttemptAt: undefined,
+      failureAmbiguous: undefined,
+    };
     if (stage === "scheduled") patch.attempts = 0;
     if (stage === "published" && !item.publishedAt) patch.publishedAt = Date.now();
     await ctx.db.patch(id, patch);
@@ -154,9 +166,13 @@ async function preflight(ctx: QueryCtx | MutationCtx, item: Doc<"contentItems">)
   });
 }
 
+/**
+ * Schedule (or reschedule) an item. `confirmAmbiguous: true` is required to
+ * reschedule an ambiguous failure (one that may already be live).
+ */
 export const schedule = mutation({
-  args: { id: v.id("contentItems"), scheduledAt: v.number() },
-  handler: async (ctx, { id, scheduledAt }) => {
+  args: { id: v.id("contentItems"), scheduledAt: v.number(), confirmAmbiguous: v.optional(v.boolean()) },
+  handler: async (ctx, { id, scheduledAt, confirmAmbiguous }) => {
     await requireAdmin(ctx);
     const item = await ctx.db.get(id);
     if (!item) throw new ConvexError("Item not found.");
@@ -164,7 +180,7 @@ export const schedule = mutation({
     const problem = await preflight(ctx, item);
     if (problem) throw new ConvexError(problem);
     try {
-      await ctx.db.patch(id, toPatch(onScheduled(item, scheduledAt)));
+      await ctx.db.patch(id, toPatch(onScheduled(item, scheduledAt, confirmAmbiguous ?? false)));
     } catch (e) {
       throw userError(e);
     }
@@ -207,17 +223,20 @@ export const listDueIds = internalQuery({
 /**
  * Atomic claim: reads the item and flips it to `publishing` in ONE mutation.
  * Convex serialises conflicting mutations, so of two concurrent runs exactly one
- * sees `scheduled` and wins; the other gets `false`.
+ * sees `scheduled` and wins; the other gets `claimed: false`. `needsConfirm`
+ * means the item is an ambiguous failure and the caller did not confirm.
  */
 export const claimOne = internalMutation({
-  args: { id: v.id("contentItems"), force: v.boolean(), now: v.number() },
-  handler: async (ctx, { id, force, now }): Promise<boolean> => {
+  args: { id: v.id("contentItems"), force: v.boolean(), now: v.number(), confirmAmbiguous: v.optional(v.boolean()) },
+  handler: async (ctx, { id, force, now, confirmAmbiguous }): Promise<{ claimed: boolean; needsConfirm: boolean }> => {
     const item = await ctx.db.get(id);
-    if (!item) return false;
-    const patch = claim(item, now, force);
-    if (!patch) return false;
+    if (!item) return { claimed: false, needsConfirm: false };
+    const confirmed = confirmAmbiguous ?? false;
+    if (needsAmbiguousConfirm(item, force, confirmed)) return { claimed: false, needsConfirm: true };
+    const patch = claim(item, now, force, confirmed);
+    if (!patch) return { claimed: false, needsConfirm: false };
     await ctx.db.patch(id, toPatch(patch));
-    return true;
+    return { claimed: true, needsConfirm: false };
   },
 });
 
@@ -245,11 +264,28 @@ export const completePublish = internalMutation({
 });
 
 export const failPublish = internalMutation({
-  args: { id: v.id("contentItems"), message: v.string(), retryable: v.boolean(), now: v.number() },
-  handler: async (ctx, { id, message, retryable, now }) => {
+  args: {
+    id: v.id("contentItems"),
+    message: v.string(),
+    retryable: v.boolean(),
+    ambiguous: v.optional(v.boolean()),
+    now: v.number(),
+  },
+  handler: async (ctx, { id, message, retryable, ambiguous, now }) => {
     const item = await ctx.db.get(id);
-    if (!item) return;
-    await ctx.db.patch(id, toPatch(onFailed(item, now, { message, retryable })));
+    // Never turn a recorded success back into a failure.
+    if (!item || item.stage === "published") return;
+    await ctx.db.patch(id, toPatch(onFailed(item, now, { message, retryable, ambiguous })));
+  },
+});
+
+/** The platform returned a post id but completePublish failed: keep the id, flag the item. */
+export const markPostedNotRecorded = internalMutation({
+  args: { id: v.id("contentItems"), externalId: v.string(), permalink: v.optional(v.string()) },
+  handler: async (ctx, { id, externalId, permalink }) => {
+    const item = await ctx.db.get(id);
+    if (!item || item.stage === "published") return;
+    await ctx.db.patch(id, toPatch(onPostedNotRecorded(item.platform, { externalId, permalink })));
   },
 });
 
@@ -271,27 +307,77 @@ export const recoverStale = internalMutation({
   },
 });
 
-type RunResult = { ok: true } | { ok: false; notice: string; skipped?: boolean };
+/**
+ * Result of a publish run. `needsConfirm` (with `skipped`) means the item is an
+ * ambiguous failure: call publishNow again with `confirmAmbiguous: true` once
+ * the user has checked the account.
+ */
+type RunResult = { ok: true } | { ok: false; notice: string; skipped?: boolean; needsConfirm?: boolean };
+
+/**
+ * Record a returned post id. Retries completePublish once; if that still fails,
+ * stores the id on the item as an ambiguous failure so it is never lost and
+ * never silently retried.
+ */
+async function recordPublished(
+  ctx: ActionCtx,
+  id: Id<"contentItems">,
+  platform: Doc<"contentItems">["platform"],
+  result: PublishResult,
+): Promise<RunResult> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await ctx.runMutation(internal.content.completePublish, {
+        id,
+        externalId: result.id,
+        permalink: result.permalink,
+        now: Date.now(),
+      });
+      return { ok: true };
+    } catch {
+      // fall through: retry once, then record it as posted-but-not-recorded
+    }
+  }
+  try {
+    await ctx.runMutation(internal.content.markPostedNotRecorded, {
+      id,
+      externalId: result.id,
+      permalink: result.permalink,
+    });
+  } catch {
+    // Last resort: the claim goes stale and recoverStale flags it ambiguous.
+    // Post ids are not secrets; logging one lets the owner reconcile by hand.
+    console.error(`content ${id}: posted on ${platform} as ${result.id} but could not be recorded`);
+  }
+  return { ok: false, notice: postedNotRecordedMessage(platform) };
+}
 
 /** Claim one item and publish it. Never throws: failures are recorded on the item. */
 async function runPublish(
   ctx: ActionCtx,
   id: Id<"contentItems">,
   force: boolean,
+  confirmAmbiguous = false,
 ): Promise<RunResult> {
   const now = Date.now();
-  const claimed = await ctx.runMutation(internal.content.claimOne, { id, force, now });
-  if (!claimed) return { ok: false, skipped: true, notice: "Nothing to publish — the item is not due or is already being published." };
+  const claimed = await ctx.runMutation(internal.content.claimOne, { id, force, now, confirmAmbiguous });
+  if (claimed.needsConfirm) return { ok: false, skipped: true, needsConfirm: true, notice: AMBIGUOUS_CONFIRM_NOTICE };
+  if (!claimed.claimed) return { ok: false, skipped: true, notice: "Nothing to publish — the item is not due or is already being published." };
 
-  const fail = async (message: string, retryable: boolean): Promise<RunResult> => {
-    await ctx.runMutation(internal.content.failPublish, { id, message, retryable, now: Date.now() });
+  const fail = async ({ message, retryable, ambiguous }: PublishFailure): Promise<RunResult> => {
+    await ctx.runMutation(internal.content.failPublish, { id, message, retryable, ambiguous, now: Date.now() });
     return { ok: false, notice: message };
   };
+  const plain = (message: string): PublishFailure => ({ message, retryable: false, ambiguous: false });
 
+  let phase: PublishPhase = "prepare";
+  let platform: Doc<"contentItems">["platform"] | undefined;
+  let result: PublishResult;
   try {
     const data = await ctx.runQuery(internal.content.getForPublish, { id });
-    if (!data) return await fail("Item no longer exists.", false);
+    if (!data) return await fail(plain("Item no longer exists."));
     const { item, account, imageUrls } = data;
+    platform = item.platform;
 
     const problem = validateForPublish({
       platform: item.platform,
@@ -300,44 +386,40 @@ async function runPublish(
       imageCount: imageUrls.length,
       attachedCount: item.mediaAssetIds.length,
     });
-    if (problem) return await fail(problem, false);
+    if (problem) return await fail(plain(problem));
     if (!account) {
-      const label = item.platform === "instagram" ? "Instagram" : "Threads";
-      return await fail(`No connected ${label} account — connect one from Accounts.`, false);
+      return await fail(plain(`No connected ${platformLabel(item.platform)} account — connect one from Accounts.`));
     }
     const opened = await openAccountForUse(account, process.env, (u) =>
       ctx.runMutation(internal.accounts.setSealedToken, { id: account._id, ...u }),
     );
-    if (!opened.ok) return await fail(opened.reason, false);
+    if (!opened.ok) return await fail(plain(opened.reason));
     const cred = resolveCredentials(opened.account as AccountRow, process.env);
-    if (!cred.ok) return await fail(cred.reason, false);
+    if (!cred.ok) return await fail(plain(cred.reason));
 
     const input = { caption: item.caption, imageUrls };
-    const result =
+    phase = "publish"; // from here on an unknown error may mean it went out
+    result =
       item.platform === "instagram"
         ? await publishToInstagram({ fetch }, cred.creds, input)
         : await publishToThreads({ fetch }, cred.creds, input);
-
-    await ctx.runMutation(internal.content.completePublish, {
-      id,
-      externalId: result.id,
-      permalink: result.permalink,
-      now: Date.now(),
-    });
-    return { ok: true };
   } catch (err) {
-    if (err instanceof MetaApiError) return await fail(err.message, err.retryable);
-    // Unknown failure: record it but do not auto-retry (we cannot tell whether it posted).
-    return await fail(redactSecrets(err instanceof Error ? err.message : "Unexpected publishing error."), false);
+    return await fail(classifyPublishFailure(phase, err, platform));
   }
+  // Outside the try: a recording failure must never be reported as a publish failure.
+  return await recordPublished(ctx, id, platform, result);
 }
 
-/** Publish one item immediately (also the "Retry" button: failed items restart at attempt 1). */
+/**
+ * Publish one item immediately (also the "Retry" button: failed items restart at
+ * attempt 1). An ambiguous failure (`failureAmbiguous` on the item) is refused
+ * with `needsConfirm: true` unless `confirmAmbiguous: true` is passed.
+ */
 export const publishNow = action({
-  args: { id: v.id("contentItems") },
-  handler: async (ctx, { id }): Promise<RunResult> => {
+  args: { id: v.id("contentItems"), confirmAmbiguous: v.optional(v.boolean()) },
+  handler: async (ctx, { id, confirmAmbiguous }): Promise<RunResult> => {
     await requireAdmin(ctx);
-    return await runPublish(ctx, id, true);
+    return await runPublish(ctx, id, true, confirmAmbiguous ?? false);
   },
 });
 

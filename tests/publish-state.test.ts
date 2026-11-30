@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  AMBIGUOUS_CONFIRM_NOTICE,
+  AMBIGUOUS_LOCKED_REASON,
   BACKOFF_MS,
   MAX_ATTEMPTS,
   STALE_PUBLISHING_MS,
@@ -7,8 +9,10 @@ import {
   claim,
   isDue,
   isStalePublishing,
+  needsAmbiguousConfirm,
   onFailed,
   onInterrupted,
+  onPostedNotRecorded,
   onPublished,
   onScheduled,
   onUnscheduled,
@@ -144,5 +148,64 @@ describe("scheduling transitions", () => {
     // a post that is really live must not be re-queued (would double-post)
     expect(canSetStageManually({ stage: "published", externalId: "M1", scheduledAt: NOW }, "scheduled").ok).toBe(false);
     expect(canSetStageManually({ stage: "published", scheduledAt: NOW }, "production").ok).toBe(true);
+  });
+});
+
+describe("ambiguous failures (may already be live)", () => {
+  const ambiguous = (over: Partial<PublishableItem> = {}): PublishableItem => ({
+    stage: "failed",
+    scheduledAt: NOW - 1000,
+    attempts: 1,
+    failureAmbiguous: true,
+    ...over,
+  });
+
+  it("ambiguous outcomes set the flag and are never retried", () => {
+    const err = onFailed({ stage: "publishing", attempts: 1 }, NOW, { message: "net", retryable: true, ambiguous: true });
+    expect(err).toMatchObject({ stage: "failed", failureAmbiguous: true, lastError: "net", nextAttemptAt: undefined });
+    expect(onInterrupted()).toMatchObject({ stage: "failed", failureAmbiguous: true });
+    // an ordinary failure does not set it
+    expect(onFailed({ stage: "publishing", attempts: 1 }, NOW, { message: "bad", retryable: false }).failureAmbiguous).toBeUndefined();
+  });
+
+  it("posted-but-not-recorded keeps the post id and permalink and says so plainly", () => {
+    const patch = onPostedNotRecorded("threads", { externalId: "T9", permalink: "https://t/9" });
+    expect(patch).toMatchObject({ stage: "failed", failureAmbiguous: true, externalId: "T9", permalink: "https://t/9" });
+    expect(patch.lastError).toBe("Posted on Threads but Cadence could not record it — check the account before retrying.");
+  });
+
+  it("the cron never picks an ambiguous item up, whatever its stage", () => {
+    expect(isDue(sched({ failureAmbiguous: true }), NOW)).toBe(false);
+    expect(claim(sched({ failureAmbiguous: true }), NOW)).toBeNull();
+    expect(claim(ambiguous(), NOW)).toBeNull();
+    expect(claim(ambiguous(), NOW, false, true)).toBeNull(); // confirm only applies to publish-now
+  });
+
+  it("Retry (publish now) needs an explicit confirm", () => {
+    expect(needsAmbiguousConfirm(ambiguous(), true, false)).toBe(true);
+    expect(claim(ambiguous(), NOW, true)).toBeNull();
+    expect(needsAmbiguousConfirm(ambiguous(), true, true)).toBe(false);
+    expect(needsAmbiguousConfirm({ stage: "failed" }, true, false)).toBe(false); // ordinary failure: no confirm
+  });
+
+  it("a confirmed re-claim clears the flag; success clears it too", () => {
+    const patch = claim(ambiguous(), NOW, true, true);
+    expect(patch).toMatchObject({ stage: "publishing", attempts: 1 });
+    expect(patch).toHaveProperty("failureAmbiguous", undefined);
+    expect(onPublished(NOW, { externalId: "M1" })).toHaveProperty("failureAmbiguous", undefined);
+  });
+
+  it("rescheduling needs confirm (which clears the flag)", () => {
+    expect(() => onScheduled(ambiguous(), NOW + 1)).toThrow(AMBIGUOUS_CONFIRM_NOTICE);
+    const patch = onScheduled(ambiguous(), NOW + 1, true);
+    expect(patch).toMatchObject({ stage: "scheduled", scheduledAt: NOW + 1 });
+    expect(patch).toHaveProperty("failureAmbiguous", undefined);
+  });
+
+  it("manual moves cannot re-queue or hide it; marking it published is allowed", () => {
+    expect(() => onUnscheduled(ambiguous())).toThrow(AMBIGUOUS_LOCKED_REASON);
+    expect(canSetStageManually(ambiguous(), "scheduled")).toEqual({ ok: false, reason: AMBIGUOUS_LOCKED_REASON });
+    expect(canSetStageManually(ambiguous(), "production").ok).toBe(false);
+    expect(canSetStageManually(ambiguous(), "published").ok).toBe(true);
   });
 });
