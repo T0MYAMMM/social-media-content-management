@@ -298,14 +298,20 @@ export function CalendarView() {
                   {it.caption && (
                     <p className="mt-2 line-clamp-3 text-xs text-muted-foreground">{it.caption}</p>
                   )}
+                  {it.stage === "failed" && it.failureAmbiguous && (
+                    <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+                      May already be live — check {platformMeta(it.platform).label}, then resolve it in Studio.
+                    </p>
+                  )}
                   {it.stage === "failed" && it.lastError && (
                     <p className="mt-2 text-xs text-destructive">{it.lastError}</p>
                   )}
-                  {it.stage === "published" && it.permalink && (
+                  {(it.stage === "published" || (it.stage === "failed" && it.failureAmbiguous)) && it.permalink && (
                     <a
                       href={it.permalink}
                       target="_blank"
                       rel="noreferrer"
+                      aria-label={`View post on ${platformMeta(it.platform).label} (opens in a new tab)`}
                       className="mt-2 inline-block text-xs text-brand underline-offset-2 hover:underline"
                     >
                       View post

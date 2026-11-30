@@ -26,6 +26,8 @@ import {
   MoreHorizontal,
   Trash2,
   ArrowRight,
+  CheckCircle2,
+  ExternalLink,
   GripVertical,
 } from "lucide-react";
 
@@ -43,7 +45,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { AMBIGUOUS_LOCKED_REASON } from "@/convex/lib/publishState";
 import { cn } from "@/lib/utils";
+import { AmbiguousConfirmDialog } from "./AmbiguousConfirmDialog";
 import { STAGES, stageLabel, platformMeta, formatTint, columnOf } from "./shared";
 import { StatusChip } from "./StatusChip";
 
@@ -112,6 +116,8 @@ function CardInner({
   dragging?: boolean;
   handleProps?: React.HTMLAttributes<HTMLButtonElement>;
 }) {
+  // A failure that may already be live: the only manual move is "mark published".
+  const ambiguous = item.stage === "failed" && Boolean(item.failureAmbiguous);
   const when =
     (item.stage === "scheduled" || item.stage === "failed") && item.scheduledAt
       ? `${item.stage === "failed" ? "Was scheduled" : "Scheduled"} ${fmtDate(item.scheduledAt)}`
@@ -137,10 +143,27 @@ function CardInner({
             </Badge>
             {(item.stage === "publishing" || item.stage === "failed") && <StatusChip stage={item.stage} />}
           </div>
+          {ambiguous && (
+            <p className="mt-2 flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="size-3" aria-hidden />
+              May already be live — check {platformMeta(item.platform).label}
+            </p>
+          )}
           {item.stage === "failed" && item.lastError && (
             <p className="mt-2 line-clamp-2 text-[11px] text-destructive" title={item.lastError}>
               {item.lastError}
             </p>
+          )}
+          {ambiguous && item.permalink && (
+            <a
+              href={item.permalink}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`View post on ${platformMeta(item.platform).label} (opens in a new tab)`}
+              className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-brand underline-offset-2 hover:underline"
+            >
+              View post <ExternalLink className="size-3" />
+            </a>
           )}
           {item.stage === "scheduled" && item.lastError && (
             <p className="mt-2 line-clamp-2 text-[11px] text-muted-foreground" title={item.lastError}>
@@ -167,13 +190,22 @@ function CardInner({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuLabel>Move to</DropdownMenuLabel>
-              {STAGES.filter((s) => s.key !== item.stage && item.stage !== "publishing").map((s) => (
-                <DropdownMenuItem key={s.key} onSelect={() => onMove(item.id, s.key)}>
-                  <ArrowRight className="size-4" />
-                  {s.label}
+              {ambiguous ? (
+                <DropdownMenuItem onSelect={() => onMove(item.id, "published")}>
+                  <CheckCircle2 className="size-4" />
+                  Mark published…
                 </DropdownMenuItem>
-              ))}
+              ) : (
+                <>
+                  <DropdownMenuLabel>Move to</DropdownMenuLabel>
+                  {STAGES.filter((s) => s.key !== item.stage && item.stage !== "publishing").map((s) => (
+                    <DropdownMenuItem key={s.key} onSelect={() => onMove(item.id, s.key)}>
+                      <ArrowRight className="size-4" />
+                      {s.label}
+                    </DropdownMenuItem>
+                  ))}
+                </>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
@@ -289,6 +321,9 @@ export function PipelineView() {
   const { dispatch, ready } = useStore();
   const [filter, setFilter] = React.useState<PlatformFilter>("all");
   const [activeId, setActiveId] = React.useState<string | null>(null);
+  // Ambiguous failure waiting for "yes, it is live". Kept after close so the dialog text doesn't flash.
+  const [markItem, setMarkItem] = React.useState<ContentItem | null>(null);
+  const [markOpen, setMarkOpen] = React.useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -321,6 +356,12 @@ export function PipelineView() {
         toast.error("This item is publishing right now.");
         return;
       }
+      if (item.failureAmbiguous && stage === "published") {
+        setMarkItem(item);
+        setMarkOpen(true);
+        return;
+      }
+      // Other moves of an ambiguous item are refused by the server; its reason is toasted by the store.
       if (stage === "scheduled" && !item.scheduledAt) {
         toast.error("Pick a publish time first — open the item in Studio and use Schedule.");
         return;
@@ -341,6 +382,15 @@ export function PipelineView() {
     },
     [items, dispatch],
   );
+
+  const markPublished = () => {
+    setMarkOpen(false);
+    if (!markItem) return;
+    const { id, title } = markItem;
+    void dispatch({ type: "item.setStage", id, stage: "published" }).then((ok) => {
+      if (ok) toast.success(`Marked “${title}” as published`);
+    });
+  };
 
   const onDragStart = (e: DragStartEvent) => setActiveId(String(e.active.id));
   const onDragEnd = (e: DragEndEvent) => {
@@ -425,6 +475,18 @@ export function PipelineView() {
           </DragOverlay>
         </DndContext>
       )}
+
+      <AmbiguousConfirmDialog
+        open={markOpen}
+        onOpenChange={setMarkOpen}
+        title="Mark as published?"
+        notice={markItem?.lastError ?? AMBIGUOUS_LOCKED_REASON}
+        consequence={`Only confirm if you can see the post on ${
+          markItem ? platformMeta(markItem.platform).label : "the platform"
+        }. Cadence will record it as published and stop treating it as failed.`}
+        confirmLabel="Mark published"
+        onConfirm={markPublished}
+      />
     </div>
   );
 }
