@@ -1,47 +1,111 @@
 # Changelog
 
-All notable changes to this template. Format loosely follows
-[Keep a Changelog](https://keepachangelog.com/).
+All notable changes to Cadence. Format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/).
 
-## [1.0.0] — 2026-06-03
+## [1.0.0] - 2026-12-01
 
-First stable release. The clone owner now manages versioning, updates, backups,
-team, and setup health entirely from the admin panel — no terminal.
+First Cadence release. Cadence started from the "Personal Brand OS" template
+(admin console, `/setup` health page, onboarding wizard, JSON backup/restore,
+build-time auth key setup); this entry covers the changes made on top of it.
+The template's own docs are kept, unmaintained, in `docs/_template-legacy/`.
 
 ### Added
-- **headless-core** (`lib/headless-core/`) + `version.json` manifest — single
-  source of version truth and the keystone for reuse across templates.
-- **`/setup` health page** — self-diagnosing checklist (Convex connected →
-  backend deployed → owner claimed → seeded → onboarded), each step linking to
-  its fix. Plain language for non-coders.
-- **In-app update channel** — admin sees current vs upstream version and can
-  rebuild with one click (`VERCEL_DEPLOY_HOOK_URL`).
-- **One-click backup / restore** — download a structured JSON snapshot of all
-  content (no credentials); restore replaces content with FK id remapping.
-- **Real owner + roles** — dashboard, nav-user dropdown, and Team settings show
-  the actual signed-in admin; roles derived (first account = owner, invited = editor).
-- Public **About / Contact** now read owner name, intro, and contact email from
-  `siteSettings`.
-- **Clone smoke-test** (`npm run smoke`) — verifies a clone can deploy; local,
-  no GitHub Actions cost.
-- Cross-template **core adoption** guide (`docs/_template-legacy/CORE-ADOPTION.md`) + `apply-core` tool.
 
-### Added (earlier in 0.x)
-- One-button **image picker** (gallery · upload · link · curated Unsplash) for every
-  image field — logo, favicon, post & portfolio covers.
-- **Site Settings** editor wired to Convex `siteSettings`; branding (name, tagline,
-  logo, favicon, colour) surfaces on the public site at runtime.
-- **Zero-touch auth** — JWT keys auto-provision at build (`scripts/setup-auth.mjs`);
-  optional `ADMIN_EMAIL` / `ADMIN_PASSWORD` auto-creates the owner.
-- **Onboarding wizard** (identity → branding → seed) + first-run empty-state.
-- **Demo / clone stages** — `NEXT_PUBLIC_DEMO` reveals a "Deploy your own" button.
-- `vercel.json` auto-runs `convex deploy` on clones (conditional on `CONVEX_DEPLOY_KEY`).
-- Production App Router: SSR metadata, true 404s, error/loading boundaries, splash loader.
-- Open-source docs: README, USER-GUIDE (ID), AI-SETUP, LICENSE, CONTRIBUTING.
+- **Instagram and Threads OAuth connect.** Accounts -> Connect opens the Meta
+  (Facebook Login) or Threads authorization dialog and completes at
+  `/dashboard/admin/oauth/callback`. The code is exchanged for a long-lived
+  token, which is stored on the account with its expiry and platform user id.
+  Redirect URIs other than the app's callback route are refused. Accounts show
+  "Expires in N days" / "Token expired", and disconnecting asks for
+  confirmation. Instagram and Threads use separate Meta apps
+  (`META_APP_ID` / `META_APP_SECRET`, `THREADS_APP_ID` / `THREADS_APP_SECRET`).
+- **Token encryption at rest.** With `TOKEN_ENCRYPTION_KEY` set, account tokens
+  are stored as AES-256-GCM ciphertext (`v1:<iv>:<ciphertext>`) and decrypted
+  only inside the publish and sync code. Without a key, tokens stay plaintext
+  and a one-time warning is logged. Plaintext tokens are encrypted the next time
+  they are used or when the account is reconnected. Public queries and backup
+  exports never include tokens.
+- **Scheduled publishing.** Studio's Release panel schedules an item (with the
+  timezone shown) or publishes it now. A Convex cron runs `content.publishDue`
+  every 5 minutes and publishes up to 5 due items per run. Supported: Instagram
+  single image and 2-10 image carousels, Threads text or text with one image.
+  A pre-flight check rejects reels, stories, missing media and over-long
+  captions before anything is sent. Pipeline, Calendar and Studio show status
+  chips.
+- **Retries with backoff.** Rate limits, platform 5xx, network errors before the
+  final publish call and media containers that are not ready in time return the
+  item to `scheduled` and retry after 5 minutes, then 15 minutes, for at most 3
+  attempts. Other errors (expired token, rejected media) fail at once with the
+  reason on the item and a Retry button.
+- **Handling of publishes that may already be live.** Claiming an item is one
+  atomic mutation, so overlapping cron runs cannot both publish it. When the
+  outcome is unknown (network error or 5xx on the final publish call, an
+  unexpected error after the platform calls started, a run that left the item in
+  `publishing` for more than 15 minutes, or a post the platform accepted but
+  Cadence could not record), the item is marked failed with `failureAmbiguous`
+  and any returned post id and permalink are kept. The cron never picks these
+  items up. Studio and Pipeline show a "may already be live" warning; publishing
+  again, rescheduling or marking the item published each need an explicit
+  confirmation, and other moves are refused.
+- **Account sync.** Sync now reads the profile, media and insights and writes
+  analytics snapshots and post metrics, idempotent per account and day and per
+  post.
+- **Copilot RAG.** The copilot answers from a vector index (`ragChunks`) built
+  from the user's content and brand profile, using OpenAI (`text-embedding-3-small`)
+  or Voyage (`voyage-3`) embeddings and Claude for chat and idea generation.
+  AI calls are rate-limited per user (chat, generate and reindex buckets, each
+  with a per-minute and per-hour limit), prompts and history are capped, and
+  retrieved content is passed to the model in a delimited reference block.
+- **fake-meta emulator** (`scripts/dev/fake-meta.mjs`). A local stand-in for
+  the Graph and Threads endpoints that publishing and Connect call, with
+  failure modes `container`, `publish`, `ratelimit` and `ambiguous` (the post is
+  recorded, then the publish call answers HTTP 500).
+- `META_GRAPH_BASE_URL` and `THREADS_GRAPH_BASE_URL` (Convex env) override the
+  Graph API hosts, for use with fake-meta.
+- Vitest test suite (`npm test`) and a CI workflow running typecheck, lint,
+  tests and `next build`.
 
 ### Changed
-- Keyless first-owner claim; signup auto-closes once an owner exists.
-- Header logo links to `/`; smoother motion + distinct active sidebar item.
+
+- Public Convex functions require a signed-in admin through the shared
+  `requireAdmin` helper. The exceptions that are public by design are listed in
+  `docs/README.md`.
+- Sync no longer writes zeros over stored metrics when an insights read fails.
+  Only Graph error code 100 (no insights for that object) is read as "no data";
+  authorization, rate-limit and other errors stop the sync before anything is
+  written. A missing insights permission now shows as a sync error.
+- Studio waits for the save to finish before publishing or scheduling, and
+  admin views show the server's error message when an action fails instead of
+  reporting success.
+- Renamed to Cadence; the dev server runs on port 3200.
+- ESLint moved to a flat config (`next lint` was removed in Next.js 16).
+- The template's upstream version check is turned off (it pointed at the
+  template's repository).
+
+### Fixed
+
+- Convex Auth no longer consumes the `code` parameter of the Meta OAuth
+  callback.
+- fake-meta ids no longer lose precision above 2^53.
+- Items claimed by an overlapping cron run are reported as skipped, not failed.
+- Studio and edit saves strip Convex system fields so they pass the upsert
+  validators.
+- The Pulse greeting is neutral when the brand name is unset; seeding leaves the
+  brand name empty instead of a placeholder.
+- The dashboard shell renders a single `main` landmark.
 
 ### Removed
-- Unsplash API key requirement — picker uses the bundled curated set by default.
+
+- Template code Cadence does not use: the `frontend/` slice library (including
+  the Notion editor), `packages/cli` slice-contract tooling,
+  `convex-templates/personal-brand-os` and the `_shared/crud` views.
+
+### Security
+
+- Upgraded `next` to 16.4.5 (moderate advisories including
+  GHSA-mfr8-8qww-v76h), after an earlier bump to 16.4.3. Also upgraded `convex`
+  to 1.48.0, `@convex-dev/auth` to 0.0.96 and `@auth/core` to 0.41.3.
+- Social account tokens are encrypted at rest (see Added) and never returned to
+  the browser.
