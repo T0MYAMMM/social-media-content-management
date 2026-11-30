@@ -35,8 +35,12 @@ Built on **Next.js 16 (App Router) · React 19 · Convex · Tailwind 4 · shadcn
 npm install --legacy-peer-deps
 cp .env.example .env.local            # set NEXT_PUBLIC_CONVEX_URL after the next step
 npx convex dev                        # logs in, provisions a Convex deployment, generates types
-npm run dev                           # http://localhost:3000
+npm run dev                           # http://localhost:3200 (port set in package.json)
 ```
+
+`npm run dev` listens on port 3200, so open `http://localhost:3200`. `SITE_URL` on the Convex
+deployment should be the same origin (`.env.example` still shows `http://localhost:3000`; change
+it to match), and the Meta/Threads redirect URI must use it too (see "Publishing" below).
 
 First run: open `/dashboard/admin`, **claim owner** (first signup = owner), then seed sample
 data from the setup banner (or run `npx convex run seed:run` for a full reset-and-seed).
@@ -56,7 +60,7 @@ gracefully and shows a "not configured" notice instead of crashing.
 | `TOKEN_ENCRYPTION_KEY` | Encrypts stored Instagram/Threads tokens at rest (AES-256-GCM). Generate with `openssl rand -base64 32` |
 | `IG_ACCESS_TOKEN` / `IG_USER_ID` / `THREADS_ACCESS_TOKEN` | Legacy fallback only, used when an account has no OAuth token |
 | `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_PHOTOS_ACCESS_TOKEN` | Google Photos / Drive picker |
-| `UNSPLASH_ACCESS_KEY` | Live Unsplash search in the media picker |
+| `UNSPLASH_ACCESS_KEY` | Not read by any code yet: the media picker shows a bundled curated Unsplash set |
 
 Set one with: `npx convex env set ANTHROPIC_API_KEY sk-...`
 
@@ -72,7 +76,7 @@ Content status: `draft (ideation/production) → scheduled → publishing → pu
 Failures that look temporary (rate limit, platform 5xx, container not ready) retry with backoff
 (5 min, then 15 min) up to 3 attempts; anything else (expired token, rejected media) fails at once
 with the reason shown on the item and a **Retry** button. A publish whose outcome is unknown (network
-error on the final publish call, or a run that died mid-flight) is marked failed instead of being
+error or 5xx on the final publish call, or a run that died mid-flight) is marked failed instead of being
 retried, so a post can never go out twice. Claiming an item is one atomic mutation, so overlapping
 cron runs cannot double-post.
 
@@ -160,16 +164,16 @@ CONVEX_AGENT_MODE=anonymous npx convex dev --typecheck disable
 
 # 2. One-time: provision auth signing keys on the local deployment
 #    (generates RS256 JWT keys the way @convex-dev/auth expects)
-node -e "import('jose').then(async j=>{const {execFileSync}=await import('node:child_process');const k=await j.generateKeyPair('RS256',{extractable:true});const pk=(await j.exportPKCS8(k.privateKey)).trimEnd().replace(/\n/g,' ');const jwks=JSON.stringify({keys:[{use:'sig',...await j.exportJWK(k.publicKey)}]});const e={...process.env,CONVEX_AGENT_MODE:'anonymous'};execFileSync('npx',['convex','env','set',`JWT_PRIVATE_KEY=${pk}`],{stdio:'inherit',env:e});execFileSync('npx',['convex','env','set',`JWKS=${jwks}`],{stdio:'inherit',env:e});execFileSync('npx',['convex','env','set','SITE_URL=http://localhost:3000'],{stdio:'inherit',env:e});})"
+node -e "import('jose').then(async j=>{const {execFileSync}=await import('node:child_process');const k=await j.generateKeyPair('RS256',{extractable:true});const pk=(await j.exportPKCS8(k.privateKey)).trimEnd().replace(/\n/g,' ');const jwks=JSON.stringify({keys:[{use:'sig',...await j.exportJWK(k.publicKey)}]});const e={...process.env,CONVEX_AGENT_MODE:'anonymous'};execFileSync('npx',['convex','env','set',`JWT_PRIVATE_KEY=${pk}`],{stdio:'inherit',env:e});execFileSync('npx',['convex','env','set',`JWKS=${jwks}`],{stdio:'inherit',env:e});execFileSync('npx',['convex','env','set','SITE_URL=http://localhost:3200'],{stdio:'inherit',env:e});})"
 
 # 3. Seed realistic sample data
 CONVEX_AGENT_MODE=anonymous npx convex run seed:run
 
 # 4. Start Next.js
-npm run dev   # http://localhost:3000
+npm run dev   # http://localhost:3200
 ```
 
-Open `http://localhost:3000/dashboard/admin` → sign up (the first account becomes
+Open `http://localhost:3200/dashboard/admin` → sign up (the first account becomes
 owner) → the onboarding wizard captures your brand profile → the console loads with
 sample data. To enable the AI copilot, set keys on the local deployment, e.g.:
 

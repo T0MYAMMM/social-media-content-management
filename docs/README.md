@@ -11,7 +11,9 @@ short map of how the pieces fit.
   console under `/dashboard/admin/*` (Pulse, Ideation, Studio, Pipeline,
   Calendar, Gallery, Analytics, Inbox, Accounts, Brand, Copilot, Settings).
   Views live in `components/templates/personal-brand/slices/admin/*` (the folder
-  name is a legacy path; it holds Cadence's views). `proxy.ts` handles auth routing.
+  name is a legacy path; it holds Cadence's views). `proxy.ts` is the Next 16
+  proxy (the former middleware) and is currently a pass-through stub with no
+  auth gate.
 - **Client store** — `components/templates/personal-brand/shared/store.tsx`
   maps Convex rows 1:1 and routes dispatched actions to Convex mutations.
 - **Convex backend** (`convex/`) — schema, queries and mutations per domain
@@ -24,19 +26,65 @@ short map of how the pieces fit.
   `promptContext`, `embeddingProvider`).
 - **Integrations** (`convex/features/integrations/*`) — all key-guarded; with no
   key set they return a "not configured" notice and the seeded sample data
-  keeps the app usable.
+  keeps the app usable. Instagram and Threads accounts are connected through
+  OAuth from the console (Accounts -> Connect); the token is stored on the
+  account record. Platform HTTP code is in plain helpers in `convex/lib/`
+  (`instagramApi.ts`, `threadsApi.ts`, `metaOAuth.ts`, `metaGraph.ts`) that take
+  `fetch` as a parameter.
+- **Release pipeline** — `convex/crons.ts` runs `content.publishDue` every
+  5 minutes. The status machine is `convex/lib/publishState.ts`, the pre-flight
+  checks are `convex/lib/publishValidate.ts`.
 
 ## Integrations status
 
-| Integration | Code | Needs |
-|-------------|------|-------|
-| Instagram (Meta Graph) | `instagram.ts`, `meta_oauth.ts` | `META_APP_ID`, `META_APP_SECRET`, `IG_ACCESS_TOKEN` |
-| Threads | `threads.ts` | `THREADS_APP_ID`, `THREADS_APP_SECRET`, `THREADS_ACCESS_TOKEN` |
-| Google Photos / Drive | `google_photos.ts`, `google_drive.ts` | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_PHOTOS_ACCESS_TOKEN` |
+| Integration | Code (under `convex/`) | Needs |
+|-------------|------------------------|-------|
+| Instagram (Meta Graph) | `features/integrations/meta_oauth.ts` (connect), `features/integrations/instagram.ts` (sync), `lib/instagramApi.ts`, `lib/metaOAuth.ts`, `lib/metaGraph.ts`; publishing in `content.ts` | `META_APP_ID`, `META_APP_SECRET`, plus an account connected from Accounts (OAuth token stored per account) |
+| Threads | `features/integrations/meta_oauth.ts` (connect), `features/integrations/threads.ts` (sync), `lib/threadsApi.ts`, `lib/metaOAuth.ts`, `lib/metaGraph.ts`; publishing in `content.ts` | `THREADS_APP_ID`, `THREADS_APP_SECRET` (a separate Meta app), plus a connected account |
+| Token storage | `lib/tokenCrypto.ts`, `lib/accountTokens.ts` | `TOKEN_ENCRYPTION_KEY` (AES-256-GCM; without it tokens are stored as plaintext and a warning is logged) |
+| Google Photos / Drive | `features/integrations/google_photos.ts`, `google_drive.ts` | Photos: `GOOGLE_PHOTOS_ACCESS_TOKEN`. Drive: `GOOGLE_DRIVE_ACCESS_TOKEN`, or the Photos token as fallback. `GOOGLE_OAUTH_CLIENT_ID` only drives the Drive "configured" flag |
 | Copilot / ideas | `features/copilot/*` | `ANTHROPIC_API_KEY` + `OPENAI_API_KEY` or `VOYAGE_API_KEY` |
-| Unsplash picker | image picker | `UNSPLASH_ACCESS_KEY` |
+| Unsplash picker | `components/image-picker` | Nothing is wired: the picker shows a bundled curated set. No code reads `UNSPLASH_ACCESS_KEY` |
 
-Admin Panel -> Integrations shows which of these are configured at runtime.
+`IG_ACCESS_TOKEN`, `IG_USER_ID` and `THREADS_ACCESS_TOKEN` are legacy fallbacks:
+`lib/accountTokens.ts` uses them only for an account that has no stored OAuth
+token. New setups should connect accounts through OAuth instead.
+
+Admin Panel -> Integrations shows which of these are configured at runtime
+(`features/integrations/status.ts`). Instagram and Threads show as configured
+when the app id and secret are set; the flag does not check
+`TOKEN_ENCRYPTION_KEY`, the legacy tokens or whether an account is connected.
+
+## Publishing today
+
+- **Instagram:** a single image post, or a carousel of 2-10 images
+  (caption up to 2200 characters).
+- **Threads:** text only, or text with one image (text up to 500 characters).
+- **Not published yet:** reels and stories. Scheduling one fails the pre-flight
+  check ("not supported yet"). Media must resolve to a public image URL.
+- The publisher uses the first connected account of the item's platform that has
+  a stored token (`content.getForPublish`).
+
+Status flow: `ideation | production -> scheduled -> publishing -> published | failed`.
+`publishDue` runs every 5 minutes, takes up to 5 due items per run, and claims
+each one with a single atomic mutation (`content.claimOne`), so overlapping runs
+cannot publish the same item twice.
+
+Failures and retries (`convex/lib/publishState.ts`, `convex/lib/metaGraph.ts`):
+
+- **Retried:** rate limit, platform 5xx, network error before anything was
+  created, or a media container not ready after about 60 seconds of polling
+  (20 polls, 3 s apart). The item goes back to `scheduled` and is retried after
+  5 minutes, then 15 minutes, for at most 3 attempts. After the 3rd failed
+  attempt it is `failed`.
+- **Not retried:** expired or revoked token, rejected media or caption, failed
+  pre-flight check, missing account, or an unknown error. The item is `failed`
+  at once with the reason on the item; **Retry** (publish now) restarts at
+  attempt 1.
+- **Unknown outcome, never retried:** a network error or 5xx on the final
+  publish call, or a `publishing` claim older than 15 minutes (a run that died).
+  The item is marked `failed` with a message to check the platform first, so a
+  post cannot go out twice.
 
 ## Run it
 
@@ -44,13 +92,20 @@ Admin Panel -> Integrations shows which of these are configured at runtime.
 npm install --legacy-peer-deps
 cp .env.example .env.local     # NEXT_PUBLIC_CONVEX_URL is filled by convex dev
 npx convex dev                 # provisions/links a Convex deployment
-npm run dev                    # http://localhost:3200
+npm run dev                    # http://localhost:3200 (port set in package.json)
 ```
 
+`npm run dev` listens on port 3200. Keep the origin consistent wherever it is
+configured: `SITE_URL` on the Convex deployment (`@convex-dev/auth` validates
+redirect targets against it), and the Meta/Threads redirect URI
+`http://localhost:3200/dashboard/admin/oauth/callback`. `.env.example` still
+shows `SITE_URL=http://localhost:3000`; change it to match the port you use.
+
 Scripts: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run smoke`.
-The first account to sign up at `/dashboard/admin` becomes owner (gated by
-`ADMIN_SIGNUP_KEY`). The README also documents running against an anonymous
-local Convex backend with no account.
+The first account to sign up at `/dashboard/admin` becomes owner; after that
+signups close. If `ADMIN_SIGNUP_KEY` is set on the Convex deployment, every
+signup must supply it instead. The README also documents running against an
+anonymous local Convex backend with no account.
 
 ## Environment variables
 
@@ -58,14 +113,39 @@ See [`.env.example`](../.env.example) for the annotated list. Summary:
 
 - **Next.js / Vercel:** `NEXT_PUBLIC_CONVEX_URL`, `CONVEX_DEPLOY_KEY`,
   `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, optional `NEXT_PUBLIC_DEMO`,
-  `NEXT_PUBLIC_CLONE_URL`.
-- **Convex deployment (set with `npx convex env set`):** auth (`JWKS`,
-  `JWT_PRIVATE_KEY`, `SITE_URL`, `ADMIN_SIGNUP_KEY`, optional `ADMIN_EMAIL` /
-  `ADMIN_PASSWORD`, optional OAuth `AUTH_*`), AI and integration keys from the
-  table above, and optional `VERCEL_DEPLOY_HOOK_URL`.
+  `NEXT_PUBLIC_CLONE_URL`. `scripts/setup-auth.mjs` also reads `SITE_URL`
+  (falling back to `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`) at build.
+- **Convex deployment (set with `npx convex env set`):**
+  - Auth: `JWKS`, `JWT_PRIVATE_KEY` and `SITE_URL` (auto-set at build by
+    `scripts/setup-auth.mjs` when `CONVEX_DEPLOY_KEY` is present),
+    `ADMIN_SIGNUP_KEY`, optional `ADMIN_EMAIL` / `ADMIN_PASSWORD` (auto-create
+    the owner). Only the Password provider is configured in `convex/auth.ts`;
+    the `AUTH_GITHUB_*` / `AUTH_GOOGLE_*` entries in `.env.example` are not
+    read by any code.
+  - AI: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `VOYAGE_API_KEY`.
+  - Instagram / Threads: `META_APP_ID`, `META_APP_SECRET`, `THREADS_APP_ID`,
+    `THREADS_APP_SECRET`, and `TOKEN_ENCRYPTION_KEY` (generate with
+    `openssl rand -base64 32`; losing or changing it makes stored tokens
+    unreadable, so the accounts must be reconnected).
+  - Sandbox only: `META_GRAPH_BASE_URL`, `THREADS_GRAPH_BASE_URL` (point the
+    Graph helpers at `scripts/dev/fake-meta.mjs`).
+  - Legacy fallback: `IG_ACCESS_TOKEN`, `IG_USER_ID`, `THREADS_ACCESS_TOKEN`.
+  - Google and images: `GOOGLE_PHOTOS_ACCESS_TOKEN`, `GOOGLE_DRIVE_ACCESS_TOKEN`,
+    `GOOGLE_OAUTH_CLIENT_ID` (see the table above).
+  - Optional `VERCEL_DEPLOY_HOOK_URL` (admin "Rebuild now" button).
+
+## Deploy
+
+`vercel.json` sets the build command to `npm run build:auto`. When
+`CONVEX_DEPLOY_KEY` is set it runs `scripts/setup-auth.mjs` and then
+`convex deploy --cmd 'next build'`; otherwise it runs a plain `next build`. The
+Convex deploy also registers the publish cron.
 
 ## Legacy
 
 [`_template-legacy/`](_template-legacy/) holds docs inherited from the
 "Personal Brand OS" template (Indonesian user guide, AI setup prompt, core
-adoption notes). They do not describe Cadence and are kept for reference only.
+adoption notes). **They do not describe Cadence.** Their features, paths,
+settings and deploy steps may not exist here, so do not follow them for setup or
+operations. They are kept for reference only; use this page and the top-level
+README instead.

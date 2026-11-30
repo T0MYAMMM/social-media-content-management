@@ -24,7 +24,7 @@ team, and setup health entirely from the admin panel — no terminal.
   `siteSettings`.
 - **Clone smoke-test** (`npm run smoke`) — verifies a clone can deploy; local,
   no GitHub Actions cost.
-- Cross-template **core adoption** guide (`docs/CORE-ADOPTION.md`) + `apply-core` tool.
+- Cross-template **core adoption** guide (`docs/_template-legacy/CORE-ADOPTION.md`) + `apply-core` tool.
 
 ### Added (earlier in 0.x)
 - One-button **image picker** (gallery · upload · link · curated Unsplash) for every

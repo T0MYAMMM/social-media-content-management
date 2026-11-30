@@ -25,6 +25,8 @@ npm run dev
 ```bash
 npx tsc --noEmit     # types must pass
 npm run build        # must compile
+npm run lint         # CI runs this
+npm test             # CI runs this (vitest)
 ```
 
 - Keep the diff focused; one concern per PR.
