@@ -80,16 +80,18 @@ export function GalleryView() {
         tags: [],
         createdAt: Date.now(),
       };
-      dispatch({ type: "media.create", asset });
-      toast.success("Media added to gallery");
+      void dispatch({ type: "media.create", asset }).then((ok) => {
+        if (ok) toast.success("Media added to gallery");
+      });
     },
     [dispatch],
   );
 
   const confirmDelete = React.useCallback(() => {
     if (!pendingDelete) return;
-    dispatch({ type: "media.delete", id: pendingDelete.id });
-    toast.success("Media deleted");
+    void dispatch({ type: "media.delete", id: pendingDelete.id }).then((ok) => {
+      if (ok) toast.success("Media deleted");
+    });
     if (active?.id === pendingDelete.id) setActive(null);
     setPendingDelete(null);
   }, [pendingDelete, dispatch, active]);

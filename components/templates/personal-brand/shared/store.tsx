@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import { useQuery, useMutation } from "convex/react";
+import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
+import { logError } from "@/lib/shared/error";
 import type { Id } from "@/convex/_generated/dataModel";
 import type {
   Action,
@@ -17,13 +19,24 @@ import type {
   SocialAccount,
   State,
 } from "./types";
+import { errorMessage } from "./errors";
 
 // Convex-backed store. `state` is assembled from live Convex queries; `dispatch`
 // routes each action to the matching Convex mutation. id mapping: frontend keys
 // by `id` (string), Convex by `_id`. On read we map `_id` -> `id`. On upsert we
 // pass `id` only when it's a known Convex id (existing row); a fresh nid inserts.
+//
+// `dispatch` never rejects: a server error is shown as a toast and it resolves
+// to false. `perform` rejects with the server error instead, for callers that
+// must stop on failure and report it themselves (e.g. save-before-publish).
 
-type Ctx = { state: State; dispatch: (a: Action) => void; ready: boolean; progress: number };
+type Ctx = {
+  state: State;
+  dispatch: (a: Action) => Promise<boolean>;
+  perform: (a: Action) => Promise<void>;
+  ready: boolean;
+  progress: number;
+};
 const StoreCtx = React.createContext<Ctx | null>(null);
 
 // Convex system fields are dropped on read: state objects are sent back to
@@ -57,6 +70,27 @@ const ITEM_READ_ONLY = [
   "publishingStartedAt",
   "failureAmbiguous",
 ] as const;
+
+/** Toast title when a dispatched action fails; the server's reason goes in the description. */
+const FAILURE_TITLE: Record<Action["type"], string> = {
+  "account.upsert": "Could not save the account",
+  "account.delete": "Could not remove the account",
+  "account.setConnected": "Could not update the account",
+  "idea.upsert": "Could not save the idea",
+  "idea.delete": "Could not delete the idea",
+  "idea.setStatus": "Could not update the idea",
+  "item.upsert": "Could not save your changes",
+  "item.delete": "Could not delete the item",
+  "item.setStage": "Could not move the item",
+  "media.create": "Could not add the media",
+  "media.upsert": "Could not save the media",
+  "media.delete": "Could not delete the media",
+  "interaction.upsert": "Could not save the message",
+  "interaction.setStatus": "Could not update the message",
+  "interaction.delete": "Could not delete the message",
+  "brand.upsert": "Could not save the brand profile",
+  "ai.upsert": "Could not save the AI settings",
+};
 
 function Provider({ children }: { children: React.ReactNode }) {
   const accounts = useQuery(api.accounts.list, {});
@@ -118,99 +152,101 @@ function Provider({ children }: { children: React.ReactNode }) {
     [state],
   );
 
-  const dispatch = React.useCallback(
-    (action: Action) => {
-      const fail = (e: unknown) => console.error(`[store] ${action.type} failed`, e);
+  const perform = React.useCallback(
+    async (action: Action): Promise<void> => {
       switch (action.type) {
         case "account.upsert": {
           // Strip read-only server fields (token state comes from the redacted query).
           const { id, hasToken: _h, tokenExpiresAt: _e, platformUserId: _p, ...d } = action.account;
-          void (knownIds.accounts.has(id)
+          await (knownIds.accounts.has(id)
             ? mAccountUpsert({ id: id as Id<"socialAccounts">, ...d })
-            : mAccountUpsert(d)
-          ).catch(fail);
-          break;
+            : mAccountUpsert(d));
+          return;
         }
         case "account.delete":
-          void mAccountRemove({ id: action.id as Id<"socialAccounts"> }).catch(fail);
-          break;
+          await mAccountRemove({ id: action.id as Id<"socialAccounts"> });
+          return;
         case "account.setConnected":
-          void mAccountConnected({ id: action.id as Id<"socialAccounts">, connected: action.connected }).catch(fail);
-          break;
+          await mAccountConnected({ id: action.id as Id<"socialAccounts">, connected: action.connected });
+          return;
         case "idea.upsert": {
           const { id, createdAt: _c, ...d } = action.idea;
-          void (knownIds.ideas.has(id)
-            ? mIdeaUpsert({ id: id as Id<"contentIdeas">, ...d })
-            : mIdeaUpsert(d)
-          ).catch(fail);
-          break;
+          await (knownIds.ideas.has(id) ? mIdeaUpsert({ id: id as Id<"contentIdeas">, ...d }) : mIdeaUpsert(d));
+          return;
         }
         case "idea.delete":
-          void mIdeaRemove({ id: action.id as Id<"contentIdeas"> }).catch(fail);
-          break;
+          await mIdeaRemove({ id: action.id as Id<"contentIdeas"> });
+          return;
         case "idea.setStatus":
-          void mIdeaStatus({ id: action.id as Id<"contentIdeas">, status: action.status }).catch(fail);
-          break;
+          await mIdeaStatus({ id: action.id as Id<"contentIdeas">, status: action.status });
+          return;
         case "item.upsert": {
           const { id, ...d } = omit(action.item, ITEM_READ_ONLY);
-          void (knownIds.items.has(id)
-            ? mItemUpsert({ id: id as Id<"contentItems">, ...d })
-            : mItemUpsert(d)
-          ).catch(fail);
-          break;
+          await (knownIds.items.has(id) ? mItemUpsert({ id: id as Id<"contentItems">, ...d }) : mItemUpsert(d));
+          return;
         }
         case "item.delete":
-          void mItemRemove({ id: action.id as Id<"contentItems"> }).catch(fail);
-          break;
+          await mItemRemove({ id: action.id as Id<"contentItems"> });
+          return;
         case "item.setStage":
-          void mItemStage({ id: action.id as Id<"contentItems">, stage: action.stage }).catch(fail);
-          break;
+          await mItemStage({ id: action.id as Id<"contentItems">, stage: action.stage });
+          return;
         case "media.create": {
           const { id: _id, createdAt: _c, storageId, ...d } = action.asset;
-          void mMediaCreate({ ...d, storageId: storageId as Id<"_storage"> | undefined }).catch(fail);
-          break;
+          await mMediaCreate({ ...d, storageId: storageId as Id<"_storage"> | undefined });
+          return;
         }
         case "media.upsert": {
           const { id, createdAt: _c, storageId, ...d } = action.asset;
           const base = { ...d, storageId: storageId as Id<"_storage"> | undefined };
-          void (knownIds.media.has(id)
-            ? mMediaUpsert({ id: id as Id<"mediaAssets">, ...base })
-            : mMediaUpsert(base)
-          ).catch(fail);
-          break;
+          await (knownIds.media.has(id) ? mMediaUpsert({ id: id as Id<"mediaAssets">, ...base }) : mMediaUpsert(base));
+          return;
         }
         case "media.delete":
-          void mMediaRemove({ id: action.id as Id<"mediaAssets"> }).catch(fail);
-          break;
+          await mMediaRemove({ id: action.id as Id<"mediaAssets"> });
+          return;
         case "interaction.upsert": {
           const { id, accountId, ...d } = action.interaction;
           const base = { ...d, accountId: accountId as Id<"socialAccounts"> | undefined };
-          void (knownIds.interactions.has(id)
+          await (knownIds.interactions.has(id)
             ? mInteractionUpsert({ id: id as Id<"interactions">, ...base })
-            : mInteractionUpsert(base)
-          ).catch(fail);
-          break;
+            : mInteractionUpsert(base));
+          return;
         }
         case "interaction.setStatus":
-          void mInteractionStatus({ id: action.id as Id<"interactions">, status: action.status }).catch(fail);
-          break;
+          await mInteractionStatus({ id: action.id as Id<"interactions">, status: action.status });
+          return;
         case "interaction.delete":
-          void mInteractionRemove({ id: action.id as Id<"interactions"> }).catch(fail);
-          break;
+          await mInteractionRemove({ id: action.id as Id<"interactions"> });
+          return;
         case "brand.upsert":
-          void mBrandUpsert(action.patch).catch(fail);
-          break;
+          await mBrandUpsert(action.patch);
+          return;
         case "ai.upsert":
-          void mAiUpsert(action.patch).catch(fail);
-          break;
+          await mAiUpsert(action.patch);
+          return;
       }
     },
     [knownIds], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
+  const dispatch = React.useCallback(
+    async (action: Action): Promise<boolean> => {
+      try {
+        await perform(action);
+        return true;
+      } catch (e) {
+        logError("store", e, { action: action.type });
+        toast.error(FAILURE_TITLE[action.type], { description: errorMessage(e) });
+        return false;
+      }
+    },
+    [perform],
+  );
+
   const value = React.useMemo<Ctx>(
-    () => ({ state, dispatch, ready, progress }),
-    [state, dispatch, ready, progress],
+    () => ({ state, dispatch, perform, ready, progress }),
+    [state, dispatch, perform, ready, progress],
   );
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

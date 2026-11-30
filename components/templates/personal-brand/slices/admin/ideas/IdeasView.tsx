@@ -54,18 +54,21 @@ export function IdeasView() {
 
   const handleSubmit = (idea: ContentIdea) => {
     const isNew = !ideas.some((i) => i.id === idea.id);
-    dispatch({ type: "idea.upsert", idea });
-    toast.success(isNew ? "Idea captured" : "Idea updated");
+    void dispatch({ type: "idea.upsert", idea }).then((ok) => {
+      if (ok) toast.success(isNew ? "Idea captured" : "Idea updated");
+    });
   };
 
   const handleMove = (id: string, status: IdeaStatus) => {
-    dispatch({ type: "idea.setStatus", id, status });
-    toast.success(`Moved to ${status}`);
+    void dispatch({ type: "idea.setStatus", id, status }).then((ok) => {
+      if (ok) toast.success(`Moved to ${status}`);
+    });
   };
 
   const handleDelete = (id: string) => {
-    dispatch({ type: "idea.delete", id });
-    toast.success("Idea deleted");
+    void dispatch({ type: "idea.delete", id }).then((ok) => {
+      if (ok) toast.success("Idea deleted");
+    });
   };
 
   const handleSendToStudio = (idea: ContentIdea) => {
@@ -80,8 +83,9 @@ export function IdeasView() {
       stage: "production",
       createdAt: Date.now(),
     };
-    dispatch({ type: "item.upsert", item });
-    toast.success("Sent to Studio");
+    void dispatch({ type: "item.upsert", item }).then((ok) => {
+      if (ok) toast.success("Sent to Studio");
+    });
   };
 
   return (

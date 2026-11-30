@@ -364,8 +364,9 @@ export function AccountsView() {
   const [busy, setBusy] = React.useState<{ id: string; kind: "connect" | "sync" } | null>(null);
 
   const disconnect = (a: SocialAccount) => {
-    dispatch({ type: "account.setConnected", id: a.id, connected: false });
-    toast(`Disconnected @${a.handle.replace(/^@/, "")}`);
+    void dispatch({ type: "account.setConnected", id: a.id, connected: false }).then((ok) => {
+      if (ok) toast(`Disconnected @${a.handle.replace(/^@/, "")}`);
+    });
   };
 
   // Start OAuth: the callback route (app/dashboard/admin/oauth/callback) finishes it.
@@ -527,8 +528,9 @@ export function AccountsView() {
               className="bg-destructive text-white hover:bg-destructive/90"
               onClick={() => {
                 if (pendingDelete) {
-                  dispatch({ type: "account.delete", id: pendingDelete.id });
-                  toast("Account removed");
+                  void dispatch({ type: "account.delete", id: pendingDelete.id }).then((ok) => {
+                    if (ok) toast("Account removed");
+                  });
                 }
                 setPendingDelete(null);
               }}

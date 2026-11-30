@@ -270,19 +270,22 @@ export function InboxView() {
   const open = openId ? interactions.find((i) => i.id === openId) ?? null : null;
 
   const markReplied = (it: Interaction) => {
-    dispatch({ type: "interaction.setStatus", id: it.id, status: "replied" });
-    toast.success(`Replied to ${it.author}`);
+    void dispatch({ type: "interaction.setStatus", id: it.id, status: "replied" }).then((ok) => {
+      if (ok) toast.success(`Replied to ${it.author}`);
+    });
   };
   const archive = (it: Interaction) => {
-    dispatch({ type: "interaction.setStatus", id: it.id, status: "archived" });
-    toast("Archived");
+    void dispatch({ type: "interaction.setStatus", id: it.id, status: "archived" }).then((ok) => {
+      if (ok) toast("Archived");
+    });
     if (openId === it.id) setOpenId(null);
   };
   const remove = (id: string) => {
-    dispatch({ type: "interaction.delete", id });
     setPendingDelete(null);
     if (openId === id) setOpenId(null);
-    toast("Deleted");
+    void dispatch({ type: "interaction.delete", id }).then((ok) => {
+      if (ok) toast("Deleted");
+    });
   };
 
   return (

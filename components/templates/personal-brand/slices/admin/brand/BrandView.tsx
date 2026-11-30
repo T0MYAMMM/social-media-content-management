@@ -209,7 +209,7 @@ export function BrandView() {
   const completeness = Math.round((filledCount / fields.length) * 100);
 
   const save = () => {
-    dispatch({
+    void dispatch({
       type: "brand.upsert",
       patch: {
         brandName: form.brandName.trim(),
@@ -222,8 +222,9 @@ export function BrandView() {
         donts: form.donts,
         ...(brand?.onboardedAt ? {} : { markOnboarded: true }),
       },
+    }).then((ok) => {
+      if (ok) toast.success("Brand profile saved");
     });
-    toast.success("Brand profile saved");
   };
 
   return (

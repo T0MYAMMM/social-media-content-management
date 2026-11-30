@@ -127,7 +127,7 @@ export function StudioView() {
           onSelect={setSelectedId}
           onNew={() => {
             const id = nid("item");
-            dispatch({
+            void dispatch({
               type: "item.upsert",
               item: {
                 id,
@@ -140,9 +140,10 @@ export function StudioView() {
                 stage: "production",
                 createdAt: Date.now(),
               },
+            }).then((ok) => {
+              if (ok) toast.success("Draft created");
             });
             setSelectedId(id);
-            toast.success("Draft created");
           }}
         />
 
@@ -152,12 +153,9 @@ export function StudioView() {
             item={selected}
             mediaById={mediaById}
             onSave={(item, msg) => {
-              dispatch({ type: "item.upsert", item });
-              if (msg) toast.success(msg);
-            }}
-            onSetStage={(id, stage, msg) => {
-              dispatch({ type: "item.setStage", id, stage });
-              toast.success(msg);
+              void dispatch({ type: "item.upsert", item }).then((ok) => {
+                if (ok && msg) toast.success(msg);
+              });
             }}
           />
         ) : (
@@ -244,12 +242,10 @@ function Editor({
   item,
   mediaById,
   onSave,
-  onSetStage,
 }: {
   item: ContentItem;
   mediaById: Map<string, ReturnType<typeof useMedia>[number]>;
   onSave: (item: ContentItem, msg: string) => void;
-  onSetStage: (id: string, stage: ContentItem["stage"], msg: string) => void;
 }) {
   const [draft, setDraft] = React.useState<Draft>(() => draftFromItem(item));
   const [pickerOpen, setPickerOpen] = React.useState(false);

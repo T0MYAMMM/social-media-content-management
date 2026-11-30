@@ -325,8 +325,9 @@ export function PipelineView() {
         toast.error("Pick a publish time first — open the item in Studio and use Schedule.");
         return;
       }
-      dispatch({ type: "item.setStage", id, stage });
-      toast.success(`Moved “${item.title}” to ${stageLabel(stage)}`);
+      void dispatch({ type: "item.setStage", id, stage }).then((ok) => {
+        if (ok) toast.success(`Moved “${item.title}” to ${stageLabel(stage)}`);
+      });
     },
     [items, dispatch],
   );
@@ -334,8 +335,9 @@ export function PipelineView() {
   const remove = React.useCallback(
     (id: string) => {
       const item = items.find((i) => i.id === id);
-      dispatch({ type: "item.delete", id });
-      toast.success(item ? `Deleted “${item.title}”` : "Item deleted");
+      void dispatch({ type: "item.delete", id }).then((ok) => {
+        if (ok) toast.success(item ? `Deleted “${item.title}”` : "Item deleted");
+      });
     },
     [items, dispatch],
   );

@@ -264,8 +264,9 @@ function AiSettings() {
       retrievalEnabled,
       systemOverlay: systemOverlay.trim(),
     };
-    dispatch({ type: "ai.upsert", patch });
-    toast.success("Copilot config saved");
+    void dispatch({ type: "ai.upsert", patch }).then((ok) => {
+      if (ok) toast.success("Copilot config saved");
+    });
   };
 
   return (
