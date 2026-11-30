@@ -14,6 +14,9 @@
 //   container  media container ends in ERROR (not retryable)
 //   publish    media_publish / threads_publish rejected with HTTP 400 (not retryable)
 //   ratelimit  container creation answers with Graph error code 4 (retryable)
+//   ambiguous  media_publish / threads_publish DOES publish (it shows up in
+//              /__state) but answers HTTP 500, so the client cannot tell it went
+//              out. Cadence must flag the item as ambiguous and never auto-retry.
 //
 // Inspect what was "published": GET /__state. Nothing is persisted; no secrets are
 // logged (tokens are shown as [redacted]). Never use against real tokens.
@@ -24,7 +27,7 @@ const PORT = Number(process.env.FAKE_META_PORT ?? 4010);
 const HOST = process.env.FAKE_META_HOST ?? "127.0.0.1";
 const IG_VERSION = process.env.FAKE_META_IG_VERSION ?? "v23.0";
 const THREADS_VERSION = process.env.FAKE_META_THREADS_VERSION ?? "v1.0";
-const MODES = new Set(["none", "container", "publish", "ratelimit"]);
+const MODES = new Set(["none", "container", "publish", "ratelimit", "ambiguous"]);
 // Container polls that answer IN_PROGRESS before FINISHED (exercises the poll loop).
 const POLLS_BEFORE_FINISHED = Number(process.env.FAKE_META_POLLS ?? 1);
 
@@ -152,6 +155,10 @@ function handle(req, res, url, params) {
     objects.set(id, { kind: "media", platform, permalink });
     container.publishedAs = id;
     published.push({ id, platform, permalink, at: new Date().toISOString(), ...container.fields });
+    if (failMode === "ambiguous") {
+      // The post went out; only the response is lost.
+      return graphError(res, 500, 2, "An unexpected error has occurred. Please retry your request later.", { is_transient: true });
+    }
     return json(res, 200, { id });
   }
 

@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MetaApiError } from "../convex/lib/metaGraph";
+import { classifyPublishFailure } from "../convex/lib/publishOutcome";
 import { publishToInstagram } from "../convex/lib/instagramApi";
 import { publishToThreads } from "../convex/lib/threadsApi";
 
@@ -12,6 +13,8 @@ let proc: ChildProcess;
 const OLD = { ...process.env };
 
 const setMode = (mode: string) => fetch(`${ORIGIN}/__fail?mode=${mode}`, { method: "POST" });
+const publishedCount = async (): Promise<number> =>
+  ((await (await fetch(`${ORIGIN}/__state`)).json()) as { published: unknown[] }).published.length;
 
 beforeAll(async () => {
   proc = spawn("node", ["scripts/dev/fake-meta.mjs"], {
@@ -47,6 +50,22 @@ describe("fake-meta emulator", () => {
     const err = await run().catch((e) => e);
     expect(err).toBeInstanceOf(MetaApiError);
     expect(err).toMatchObject({ kind: "rate_limit", retryable: true });
+    await setMode("none");
+  });
+
+  it("ambiguous: the post goes out but the response fails, so it is reported as ambiguous", async () => {
+    await setMode("ambiguous");
+    for (const run of [
+      () => publishToInstagram({ fetch, poll }, { token: "T", userId: "1784" }, { caption: "x", imageUrls: ["http://x/a.jpg"] }),
+      () => publishToThreads({ fetch, poll }, { token: "T", userId: "26" }, { caption: "x", imageUrls: [] }),
+    ]) {
+      const before = await publishedCount();
+      const err = await run().catch((e) => e);
+      expect(err).toBeInstanceOf(MetaApiError);
+      expect(err).toMatchObject({ kind: "ambiguous", retryable: false });
+      expect(await publishedCount()).toBe(before + 1); // it really went out
+      expect(classifyPublishFailure("publish", err, "instagram")).toMatchObject({ ambiguous: true, retryable: false });
+    }
     await setMode("none");
   });
 });
