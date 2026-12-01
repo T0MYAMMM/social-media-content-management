@@ -5,8 +5,10 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  // Focus: 2 px ring with a 2 px offset (B). Disabled: readable tokens, no opacity.
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:bg-disabled-fill disabled:text-disabled-ink disabled:shadow-[inset_0_0_0_1px_var(--disabled-line)] aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  // Focus: 2 px ring with a 2 px offset (B). Disabled: readable tokens, no opacity;
+  // the native `disabled` attribute blocks clicks, so the not-allowed cursor still shows.
+  // Touch: every size reaches the 44 px target on small screens and coarse pointers.
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-semibold whitespace-nowrap transition-all outline-none touch:min-h-11 touch:min-w-11 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:bg-disabled-fill disabled:text-disabled-ink disabled:shadow-[inset_0_0_0_1px_var(--disabled-line)] aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -23,7 +25,8 @@ const buttonVariants = cva(
         link: "text-accent-ink underline underline-offset-4",
       },
       size: {
-        // 44 px touch target (DESIGN.md, size/target).
+        // 44 px touch target (DESIGN.md, size/target). The compact sizes below are for a
+        // desktop mouse; the base `touch:` classes lift them to 44 px on touch.
         default: "h-11 px-5 py-2 has-[>svg]:px-4",
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",

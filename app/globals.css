@@ -2,6 +2,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Touch: small screens and coarse pointers. Controls reach the 44 px target here
+   (DESIGN.md, tokens-b size/target); a desktop mouse keeps the compact sizes. */
+@custom-variant touch (@media (width < 40rem), (pointer: coarse));
+
 /* Fonts come from next/font on <html> (app/layout.tsx). `inline` so the
    utilities read the next/font variables where they are defined. */
 @theme inline {
@@ -40,6 +44,11 @@
   --success-tint: #d7f7d7;
   --success-ink: #245427;
   --success-mark: #418e47;
+  /* Status text on a plain surface (bg, surface, surface-2), like danger-text.
+     Light uses the deep ink; Dark uses the mark (see .dark). */
+  --success-text: var(--success-ink);
+  --warning-text: var(--warning-ink);
+  --info-text: var(--stage-scheduled-ink);
 
   /* Stages: fill (pastel), ink (text on fill), mark (glyph on a surface). */
   --stage-ideation-fill: #f7f1bb;
@@ -122,6 +131,10 @@
   --pillar-6: #89bc6d;
   --pillar-7: #adb252;
   --pillar-8: #e19956;
+
+  --success-text: var(--success-mark);
+  --warning-text: var(--warning-mark);
+  --info-text: var(--stage-scheduled-mark);
 
   --shadow-drag: 0 2px 4px rgb(0 0 0 / 0.35), 0 14px 28px -10px rgb(0 0 0 / 0.6);
   --shadow-overlay: 0 4px 8px rgb(0 0 0 / 0.35), 0 24px 48px -16px rgb(0 0 0 / 0.65);
@@ -236,6 +249,9 @@
   --color-success-tint: var(--success-tint);
   --color-success-ink: var(--success-ink);
   --color-success-mark: var(--success-mark);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-info-text: var(--info-text);
 
   --color-stage-ideation-fill: var(--stage-ideation-fill);
   --color-stage-ideation-ink: var(--stage-ideation-ink);
@@ -279,6 +295,16 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+
+  /* Display type (tokens-b typography.display): page titles. 34/40 below 720 px. */
+  --text-display: 44px;
+  --text-display--line-height: 50px;
+  --text-display--letter-spacing: -0.01em;
+  --text-display--font-weight: 700;
+  --text-display-mobile: 34px;
+  --text-display-mobile--line-height: 40px;
+  --text-display-mobile--letter-spacing: -0.01em;
+  --text-display-mobile--font-weight: 700;
 
   /* B radius set: 8 small inner shapes, 12 controls, 22 cards, 28 columns and panels. */
   --radius-xs: 8px;
