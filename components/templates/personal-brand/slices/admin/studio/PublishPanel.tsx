@@ -162,7 +162,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
             href={item.permalink}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-brand underline-offset-2 hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-medium text-accent-ink underline underline-offset-2"
           >
             View post <ExternalLink className="size-3" />
           </a>
@@ -170,7 +170,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
       </div>
 
       {item.stage === "publishing" && (
-        <p className="text-xs text-muted-foreground">Publishing to {platform} — this can take a minute.</p>
+        <p className="text-xs text-muted-foreground">Publishing to {platform}. This can take a minute.</p>
       )}
 
       {isScheduled && item.lastError && (
@@ -190,10 +190,10 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
       )}
 
       {isFailed && !isAmbiguous && (
-        <div className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2">
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-md bg-stage-failed-fill px-3 py-2 text-stage-failed-ink">
           <div className="min-w-0 space-y-0.5">
-            <p className="text-xs font-medium text-destructive">Publishing failed</p>
-            <p className="text-xs text-destructive/90">{item.lastError ?? "Unknown error."}</p>
+            <p className="text-xs font-semibold">Publishing failed</p>
+            <p className="text-xs">{item.lastError ?? "Unknown error."}</p>
           </div>
           <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void doPublishNow(false)}>
             {busy === "publish" ? <Loader2 className="animate-spin" /> : <RotateCcw />}

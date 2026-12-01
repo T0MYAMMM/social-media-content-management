@@ -1,5 +1,5 @@
 import { Instagram, AtSign, type LucideIcon } from "lucide-react";
-import type { Format, Platform, Stage } from "@/components/templates/personal-brand/shared/types";
+import type { Platform, Stage } from "@/components/templates/personal-brand/shared/types";
 
 // Stage order drives every column / sort in the Pipeline + Calendar slices.
 export const STAGES: { key: Stage; label: string }[] = [
@@ -26,21 +26,29 @@ export const PLATFORMS: { key: Platform; label: string; icon: LucideIcon }[] = [
 export const platformMeta = (p: Platform) =>
   PLATFORMS.find((x) => x.key === p) ?? PLATFORMS[0];
 
-// Subtle, semantic tints for format placeholders (no hardcoded hex).
-export const formatTint: Record<Format, string> = {
-  post: "bg-brand/15 text-brand",
-  reel: "bg-primary/15 text-primary",
-  carousel: "bg-secondary text-secondary-foreground",
-  story: "bg-accent text-accent-foreground",
-  thread: "bg-muted text-muted-foreground",
+// Format placeholders stay neutral: the label carries the format, and pastel is kept for stages.
+export const formatThumb = "bg-muted text-muted-foreground";
+
+// Stage token classes (globals.css). Literal strings so Tailwind generates them.
+/** Pastel fill with the stage ink: chips, Pulse "due" cards, Failed and Publishing cards. */
+export const stageFill: Record<Stage, string> = {
+  ideation: "bg-stage-ideation-fill text-stage-ideation-ink",
+  production: "bg-stage-production-fill text-stage-production-ink",
+  scheduled: "bg-stage-scheduled-fill text-stage-scheduled-ink",
+  publishing: "bg-stage-publishing-fill text-stage-publishing-ink",
+  published: "bg-stage-published-fill text-stage-published-ink",
+  failed: "bg-stage-failed-fill text-stage-failed-ink",
 };
 
-// Stage chip tints used by calendar + timeline.
-export const stageTint: Record<Stage, string> = {
-  ideation: "bg-muted text-muted-foreground border-border/60",
-  production: "bg-accent text-accent-foreground border-border/60",
-  scheduled: "bg-brand/15 text-brand border-brand/30",
-  publishing: "bg-brand/15 text-brand border-brand/30 animate-pulse",
-  published: "bg-primary/15 text-primary border-primary/30",
-  failed: "bg-destructive/10 text-destructive border-destructive/30",
+/** Stage mark colour for a glyph on a plain surface (3:1 against surfaces). */
+export const stageMark: Record<Stage, string> = {
+  ideation: "text-stage-ideation-mark",
+  production: "text-stage-production-mark",
+  scheduled: "text-stage-scheduled-mark",
+  publishing: "text-stage-publishing-mark",
+  published: "text-stage-published-mark",
+  failed: "text-stage-failed-mark",
 };
+
+/** Stages that keep their pastel fill on the quiet Pipeline board (DESIGN.md). */
+export const needsFill = (s: Stage): boolean => s === "failed" || s === "publishing";

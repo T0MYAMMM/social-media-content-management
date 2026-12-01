@@ -17,11 +17,6 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
 import {
-  Layers,
-  CalendarClock,
-  Send,
-  Lightbulb,
-  Loader2,
   AlertTriangle,
   MoreHorizontal,
   Trash2,
@@ -33,8 +28,8 @@ import {
 
 import { useItems, useMedia, fmtDate } from "@/components/templates/personal-brand/shared/store";
 import type { ContentItem, Platform, Stage } from "@/components/templates/personal-brand/shared/types";
+import { StageGlyph } from "@/components/shared/stage-glyph";
 import { useStore } from "@/components/templates/personal-brand/shared/store";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/templates/_shared/ui/stat-card";
 import {
@@ -48,17 +43,27 @@ import {
 import { AMBIGUOUS_LOCKED_REASON } from "@/convex/lib/publishState";
 import { cn } from "@/lib/utils";
 import { AmbiguousConfirmDialog } from "./AmbiguousConfirmDialog";
-import { STAGES, stageLabel, platformMeta, formatTint, columnOf } from "./shared";
+import {
+  STAGES,
+  stageLabel,
+  platformMeta,
+  formatThumb,
+  columnOf,
+  stageFill,
+  stageMark,
+  needsFill,
+} from "./shared";
 import { StatusChip } from "./StatusChip";
 
-const stageIcon: Record<Stage, React.ComponentType<{ className?: string }>> = {
-  ideation: Lightbulb,
-  production: Layers,
-  scheduled: CalendarClock,
-  publishing: Loader2,
-  published: Send,
-  failed: AlertTriangle,
-};
+/** Stage glyph in its mark colour, shaped for StatCard's `icon` slot. */
+const stageStatIcon = (stage: Stage) =>
+  function StageStatIcon({ className }: { className?: string }) {
+    return <StageGlyph stage={stage} className={cn(className, stageMark[stage])} />;
+  };
+const STAGE_STAT_ICONS = Object.fromEntries(STAGES.map((s) => [s.key, stageStatIcon(s.key)])) as Record<
+  Stage,
+  React.ComponentType<{ className?: string }>
+>;
 
 type PlatformFilter = "all" | Platform;
 
@@ -77,15 +82,15 @@ function Thumb({ item }: { item: ContentItem }) {
       <img
         src={asset.thumbUrl || asset.url}
         alt={asset.alt || item.title}
-        className="size-11 shrink-0 rounded-md border border-border/60 object-cover"
+        className="size-11 shrink-0 rounded-sm border border-border object-cover"
       />
     );
   }
   return (
     <div
       className={cn(
-        "grid size-11 shrink-0 place-items-center rounded-md text-[10px] font-semibold uppercase tracking-wide",
-        formatTint[item.format],
+        "grid size-11 shrink-0 place-items-center rounded-sm text-xs font-semibold uppercase",
+        formatThumb,
       )}
     >
       {item.format.slice(0, 3)}
@@ -93,14 +98,13 @@ function Thumb({ item }: { item: ContentItem }) {
   );
 }
 
-function PlatformBadge({ platform }: { platform: Platform }) {
-  const { label, icon: Icon } = platformMeta(platform);
-  return (
-    <Badge variant="outline" className="gap-1 font-normal">
-      <Icon className="size-3" />
-      {label}
-    </Badge>
-  );
+/** When the card's stage happened or will happen, in the card's stage row. */
+function cardWhen(item: ContentItem): string | null {
+  if (item.stage === "publishing") return "Sending now";
+  if (item.stage === "scheduled" && item.scheduledAt) return fmtDate(item.scheduledAt);
+  if (item.stage === "failed" && item.scheduledAt) return `Was due ${fmtDate(item.scheduledAt)}`;
+  if (item.stage === "published" && item.publishedAt) return fmtDate(item.publishedAt);
+  return null;
 }
 
 function CardInner({
@@ -118,64 +122,29 @@ function CardInner({
 }) {
   // A failure that may already be live: the only manual move is "mark published".
   const ambiguous = item.stage === "failed" && Boolean(item.failureAmbiguous);
-  const when =
-    (item.stage === "scheduled" || item.stage === "failed") && item.scheduledAt
-      ? `${item.stage === "failed" ? "Was scheduled" : "Scheduled"} ${fmtDate(item.scheduledAt)}`
-      : item.stage === "published" && item.publishedAt
-        ? `Published ${fmtDate(item.publishedAt)}`
-        : null;
+  const when = cardWhen(item);
+  const { label: platformLabel, icon: PlatformIcon } = platformMeta(item.platform);
+  // Quiet board (DESIGN.md): plain surface cards; only Failed and Publishing keep the
+  // stage fill. On a fill every text uses the stage ink, so the muted tone is dropped.
+  const filled = needsFill(item.stage);
+  const subtle = filled ? "" : "text-muted-foreground";
 
   return (
     <div
       className={cn(
-        "group rounded-lg border border-border/60 bg-card p-3 shadow-sm transition",
-        dragging ? "opacity-60" : "hover:border-border hover:shadow",
+        "group rounded-lg border p-3 transition-[border-color,box-shadow]",
+        filled ? cn(stageFill[item.stage], "border-transparent hover:border-current") : "border-line-strong bg-card hover:border-muted-foreground",
+        dragging && "border-muted-foreground shadow-drag",
       )}
     >
       <div className="flex items-start gap-3">
         <Thumb item={item} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium leading-snug">{item.title}</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <PlatformBadge platform={item.platform} />
-            <Badge variant="secondary" className="font-normal capitalize">
-              {item.format}
-            </Badge>
-            {(item.stage === "publishing" || item.stage === "failed") && <StatusChip stage={item.stage} />}
-          </div>
-          {ambiguous && (
-            <p className="mt-2 flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-              <AlertTriangle className="size-3" aria-hidden />
-              May already be live — check {platformMeta(item.platform).label}
-            </p>
-          )}
-          {item.stage === "failed" && item.lastError && (
-            <p className="mt-2 line-clamp-2 text-[11px] text-destructive" title={item.lastError}>
-              {item.lastError}
-            </p>
-          )}
-          {ambiguous && item.permalink && (
-            <a
-              href={item.permalink}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`View post on ${platformMeta(item.platform).label} (opens in a new tab)`}
-              className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-brand underline-offset-2 hover:underline"
-            >
-              View post <ExternalLink className="size-3" />
-            </a>
-          )}
-          {item.stage === "scheduled" && item.lastError && (
-            <p className="mt-2 line-clamp-2 text-[11px] text-muted-foreground" title={item.lastError}>
-              Retrying — {item.lastError}
-            </p>
-          )}
-          {when && (
-            <p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
-              <CalendarClock className="size-3" />
-              {when}
-            </p>
-          )}
+          <p className="truncate text-sm font-semibold leading-snug">{item.title}</p>
+          <p className={cn("mt-1 flex items-center gap-1 text-xs", subtle)}>
+            <PlatformIcon className="size-3.5" aria-hidden />
+            {platformLabel}, <span className="capitalize">{item.format}</span>
+          </p>
         </div>
         <div className="flex shrink-0 flex-col items-center gap-1">
           <DropdownMenu>
@@ -183,10 +152,10 @@ function CardInner({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-7 text-muted-foreground opacity-60 transition group-hover:opacity-100"
+                className={cn("size-8", filled ? "hover:bg-transparent hover:ring-1 hover:ring-current" : subtle)}
               >
                 <MoreHorizontal className="size-4" />
-                <span className="sr-only">Card actions</span>
+                <span className="sr-only">Actions for {item.title}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
@@ -217,16 +186,58 @@ function CardInner({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <button
-            type="button"
-            aria-label="Drag to reorder"
-            className="cursor-grab touch-none text-muted-foreground/50 opacity-0 transition hover:text-muted-foreground group-hover:opacity-100 active:cursor-grabbing"
-            {...handleProps}
-          >
-            <GripVertical className="size-4" />
-          </button>
+          {item.stage !== "publishing" && (
+            <button
+              type="button"
+              aria-label={`Drag ${item.title} to another stage`}
+              className={cn("grid size-8 cursor-grab touch-none place-items-center rounded-sm active:cursor-grabbing", subtle)}
+              {...handleProps}
+            >
+              <GripVertical className="size-4" />
+            </button>
+          )}
         </div>
       </div>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+        {filled ? (
+          <StatusChip stage={item.stage} onFill />
+        ) : (
+          <span className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground">
+            <StageGlyph stage={item.stage} className={stageMark[item.stage]} />
+            {stageLabel(item.stage)}
+          </span>
+        )}
+        {when && <span className={cn("truncate font-medium", subtle)}>{when}</span>}
+      </div>
+
+      {ambiguous && (
+        <p className="mt-2 flex items-center gap-1 text-xs font-semibold">
+          <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+          May already be live. Check {platformLabel}.
+        </p>
+      )}
+      {item.stage === "failed" && item.lastError && (
+        <p className="mt-2 line-clamp-2 text-xs" title={item.lastError}>
+          {item.lastError}
+        </p>
+      )}
+      {ambiguous && item.permalink && (
+        <a
+          href={item.permalink}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`View post on ${platformLabel} (opens in a new tab)`}
+          className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-2"
+        >
+          View post <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      )}
+      {item.stage === "scheduled" && item.lastError && (
+        <p className="mt-2 line-clamp-2 text-xs text-muted-foreground" title={item.lastError}>
+          Retrying: {item.lastError}
+        </p>
+      )}
     </div>
   );
 }
@@ -278,28 +289,27 @@ function Column({
   onDelete: (id: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
-  const Icon = stageIcon[stage];
 
   return (
-    <div className="flex min-w-0 flex-col">
+    <div
+      className={cn(
+        "flex min-w-0 flex-col rounded-xl bg-muted p-3 ring-inset transition-shadow",
+        isOver && "ring-2 ring-ring",
+      )}
+    >
       <div className="mb-3 flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <Icon className="size-4 text-brand" />
-          <h2 className="text-sm font-semibold tracking-tight">{stageLabel(stage)}</h2>
+          <StageGlyph stage={stage} size={18} className={stageMark[stage]} />
+          <h2 className="text-base font-semibold">{stageLabel(stage)}</h2>
         </div>
-        <Badge variant="secondary" className="tabular-nums">
-          {items.length}
-        </Badge>
+        <span className="grid h-6 min-w-7 place-items-center rounded-full border-[1.5px] border-current px-1.5 text-xs font-bold tabular-nums">
+          <span className="sr-only">{items.length} items</span>
+          <span aria-hidden>{items.length}</span>
+        </span>
       </div>
-      <div
-        ref={setNodeRef}
-        className={cn(
-          "flex min-h-40 flex-1 flex-col gap-2 rounded-xl border border-dashed border-border/60 bg-muted/30 p-2 transition",
-          isOver && "border-brand/50 bg-brand/5",
-        )}
-      >
+      <div ref={setNodeRef} className="flex min-h-40 flex-1 flex-col gap-2.5">
         {items.length === 0 ? (
-          <p className="grid flex-1 place-items-center px-2 py-6 text-center text-xs text-muted-foreground">
+          <p className="grid flex-1 place-items-center rounded-lg border border-dashed border-line-strong px-2 py-6 text-center text-sm text-muted-foreground">
             Drop items here
           </p>
         ) : (
@@ -363,7 +373,7 @@ export function PipelineView() {
       }
       // Other moves of an ambiguous item are refused by the server; its reason is toasted by the store.
       if (stage === "scheduled" && !item.scheduledAt) {
-        toast.error("Pick a publish time first — open the item in Studio and use Schedule.");
+        toast.error("Pick a publish time first: open the item in Studio and use Schedule.");
         return;
       }
       void dispatch({ type: "item.setStage", id, stage }).then((ok) => {
@@ -407,10 +417,11 @@ export function PipelineView() {
     <div className="space-y-8">
       <section className="reveal space-y-6">
         <div className="space-y-1">
-          <p className="text-[11px] uppercase tracking-[0.25em] text-muted-foreground">Workflow</p>
+          <p className="text-xs font-semibold text-muted-foreground">Workflow</p>
           <h1 className="text-3xl font-semibold tracking-tight">Pipeline</h1>
           <p className="text-sm text-muted-foreground">
-            Drag content across stages — from first spark to published. Changes save instantly.
+            Drag a card, or focus its handle and press Space, to move it to another stage. Changes save
+            instantly.
           </p>
         </div>
 
@@ -419,19 +430,20 @@ export function PipelineView() {
             {STAGES.map((s) => (
               <StatCard
                 key={s.key}
-                icon={stageIcon[s.key]}
+                icon={STAGE_STAT_ICONS[s.key]}
                 label={s.label}
                 value={byStage[s.key].length}
               />
             ))}
           </div>
-          <div className="inline-flex items-center gap-1 rounded-lg border border-border/60 bg-card p-1">
+          <div role="group" aria-label="Filter by platform" className="inline-flex items-center gap-1 rounded-md border border-border bg-card p-1">
             {(["all", "instagram", "threads"] as const).map((p) => (
               <Button
                 key={p}
                 size="sm"
                 variant={filter === p ? "default" : "ghost"}
-                className={cn("h-7 px-3 capitalize", filter === p && "bg-brand text-brand-foreground hover:bg-brand/90")}
+                aria-pressed={filter === p}
+                className="h-9 px-3 capitalize"
                 onClick={() => setFilter(p)}
               >
                 {p}
@@ -444,7 +456,7 @@ export function PipelineView() {
       {!ready ? (
         <div className="grid gap-4 lg:grid-cols-4">
           {STAGES.map((s) => (
-            <div key={s.key} className="h-64 animate-pulse rounded-xl border border-border/60 bg-muted/40" />
+            <div key={s.key} className="h-64 animate-pulse rounded-xl bg-muted" />
           ))}
         </div>
       ) : (
@@ -468,7 +480,7 @@ export function PipelineView() {
           </div>
           <DragOverlay dropAnimation={null}>
             {activeItem ? (
-              <div className="w-72 rotate-1 cursor-grabbing">
+              <div className="w-72 -rotate-2 cursor-grabbing motion-reduce:rotate-0">
                 <CardInner item={activeItem} onMove={move} onDelete={remove} dragging />
               </div>
             ) : null}

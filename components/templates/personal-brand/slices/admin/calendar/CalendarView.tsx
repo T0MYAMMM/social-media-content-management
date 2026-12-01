@@ -1,13 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  CalendarDays,
-  CalendarClock,
-  Send,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, CalendarClock } from "lucide-react";
 
 import { useItems } from "@/components/templates/personal-brand/shared/store";
 import type { ContentItem, Stage } from "@/components/templates/personal-brand/shared/types";
@@ -22,7 +16,8 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { platformMeta, stageTint } from "../pipeline/shared";
+import { StageGlyph } from "@/components/shared/stage-glyph";
+import { platformMeta, stageFill, stageLabel } from "../pipeline/shared";
 import { StatusChip } from "../pipeline/StatusChip";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -121,7 +116,7 @@ export function CalendarView() {
     <div className="space-y-8">
       <section className="reveal space-y-6">
         <div className="space-y-1">
-          <p className="text-[11px] uppercase tracking-[0.25em] text-muted-foreground">Schedule</p>
+          <p className="text-xs font-semibold text-muted-foreground">Schedule</p>
           <h1 className="text-3xl font-semibold tracking-tight">Calendar</h1>
           <p className="text-sm text-muted-foreground">
             Everything scheduled and published, laid out month by month.
@@ -166,7 +161,7 @@ export function CalendarView() {
               {WEEKDAYS.map((d) => (
                 <div
                   key={d}
-                  className="px-2 py-2 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                  className="px-2 py-2 text-center text-xs font-semibold text-muted-foreground"
                 >
                   {d}
                 </div>
@@ -193,8 +188,8 @@ export function CalendarView() {
                     <div className="mb-1 flex items-center justify-between">
                       <span
                         className={cn(
-                          "grid size-5 place-items-center rounded-full text-xs tabular-nums",
-                          isToday && "bg-brand text-brand-foreground font-semibold",
+                          "grid size-6 place-items-center rounded-full text-xs tabular-nums",
+                          isToday && "bg-foreground text-background font-semibold",
                           !inMonth && "opacity-60",
                         )}
                       >
@@ -206,16 +201,17 @@ export function CalendarView() {
                         <div
                           key={it.id}
                           className={cn(
-                            "flex items-center gap-1 truncate rounded border px-1 py-0.5 text-[10px] leading-tight",
-                            stageTint[it.stage],
+                            "flex items-center gap-1 truncate rounded-sm px-1 py-0.5 text-xs leading-tight",
+                            stageFill[it.stage],
                           )}
                         >
-                          <PlatformDot platform={it.platform} />
+                          <StageGlyph stage={it.stage} size={12} />
+                          <span className="sr-only">{stageLabel(it.stage)}:</span>
                           <span className="truncate">{it.title}</span>
                         </div>
                       ))}
                       {dayItems.length > 3 && (
-                        <p className="px-1 text-[10px] text-muted-foreground">
+                        <p className="px-1 text-xs text-muted-foreground">
                           +{dayItems.length - 3} more
                         </p>
                       )}
@@ -233,20 +229,19 @@ export function CalendarView() {
             </div>
             <ol className="space-y-3">
               {timeline.map(({ it, ts }) => {
-                const StageIcon = it.stage === "published" ? Send : CalendarClock;
                 return (
                   <li
                     key={it.id}
                     className="flex items-center gap-4 rounded-lg border border-border/60 bg-card p-3"
                   >
                     <div className="flex w-20 shrink-0 flex-col items-center rounded-md bg-muted/50 py-1.5 text-center">
-                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {MONTHS[new Date(ts).getMonth()].slice(0, 3)}
                       </span>
                       <span className="text-lg font-semibold leading-none tabular-nums">
                         {new Date(ts).getDate()}
                       </span>
-                      <span className="mt-0.5 text-[10px] text-muted-foreground">{fmtTime(ts)}</span>
+                      <span className="mt-0.5 text-xs text-muted-foreground">{fmtTime(ts)}</span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{it.title}</p>
@@ -257,10 +252,7 @@ export function CalendarView() {
                         <span className="capitalize">{it.format}</span>
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
-                      <StageIcon className="size-3.5" />
-                      <StageBadge stage={it.stage} />
-                    </div>
+                    <StageBadge stage={it.stage} />
                   </li>
                 );
               })}
@@ -299,12 +291,12 @@ export function CalendarView() {
                     <p className="mt-2 line-clamp-3 text-xs text-muted-foreground">{it.caption}</p>
                   )}
                   {it.stage === "failed" && it.failureAmbiguous && (
-                    <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-400">
-                      May already be live — check {platformMeta(it.platform).label}, then resolve it in Studio.
+                    <p className="mt-2 rounded-sm bg-warning-tint px-2 py-1.5 text-xs font-medium text-warning-ink">
+                      May already be live. Check {platformMeta(it.platform).label}, then resolve it in Studio.
                     </p>
                   )}
                   {it.stage === "failed" && it.lastError && (
-                    <p className="mt-2 text-xs text-destructive">{it.lastError}</p>
+                    <p className="mt-2 text-xs text-danger-text">{it.lastError}</p>
                   )}
                   {(it.stage === "published" || (it.stage === "failed" && it.failureAmbiguous)) && it.permalink && (
                     <a
@@ -312,7 +304,7 @@ export function CalendarView() {
                       target="_blank"
                       rel="noreferrer"
                       aria-label={`View post on ${platformMeta(it.platform).label} (opens in a new tab)`}
-                      className="mt-2 inline-block text-xs text-brand underline-offset-2 hover:underline"
+                      className="mt-2 inline-block text-xs font-medium text-accent-ink underline underline-offset-2"
                     >
                       View post
                     </a>

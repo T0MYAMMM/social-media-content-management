@@ -22,7 +22,6 @@ import type {
   Format,
   Platform,
 } from "@/components/templates/personal-brand/shared/types";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -198,7 +197,7 @@ function DraftRail({
       <ScrollArea className="max-h-[28rem]">
         <div className="space-y-1.5 p-2">
           {drafts.length === 0 ? (
-            <p className="px-2 py-8 text-center text-xs text-muted-foreground/70">
+            <p className="px-2 py-8 text-center text-xs text-muted-foreground">
               No drafts yet. Create one or send an idea from Ideation.
             </p>
           ) : (
@@ -217,17 +216,10 @@ function DraftRail({
                 >
                   <p className="truncate text-sm font-medium">{d.title || "Untitled draft"}</p>
                   <div className="mt-1 flex items-center gap-1.5">
-                    <Badge variant="outline" className="text-[10px] capitalize">
-                      {d.platform}
-                    </Badge>
-                    <Badge variant="secondary" className="text-[10px] capitalize">
-                      {d.format}
-                    </Badge>
-                    {d.stage === "ideation" || d.stage === "production" ? (
-                      <span className="text-[10px] capitalize text-muted-foreground">{d.stage}</span>
-                    ) : (
-                      <StatusChip stage={d.stage} className="px-1.5 py-0 text-[10px]" />
-                    )}
+                    <span className="truncate text-xs text-muted-foreground">
+                      <span className="capitalize">{d.platform}</span>, {d.format}
+                    </span>
+                    <StatusChip stage={d.stage} size="sm" className="ml-auto" />
                   </div>
                 </button>
               );
