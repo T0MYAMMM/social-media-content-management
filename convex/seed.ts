@@ -88,7 +88,7 @@ async function insertAll(ctx: MutationCtx) {
     { title: "Why your reels aren't reaching new people", hook: "It's not the algorithm. It's your first 3 seconds.", status: "approved", source: "ai", platform: "instagram", tags: ["reels", "growth"], score: 92 },
     { title: "A day in the life of a solo creator", hook: "No team. No budget. Just a phone and a plan.", status: "spark", source: "manual", platform: "instagram", tags: ["bts", "lifestyle"], score: 64 },
     { title: "Threads vs Instagram: where to start", hook: "Spreading thin kills momentum. Pick one.", status: "exploring", source: "ai", platform: "threads", tags: ["strategy", "platforms"], score: 71 },
-    { title: "I tracked my engagement for 30 days", hook: "The results surprised me — and changed my posting.", status: "spark", source: "manual", platform: "instagram", tags: ["data", "growth"], score: 58 },
+    { title: "I tracked my engagement for 30 days", hook: "The results surprised me, and changed my posting.", status: "spark", source: "manual", platform: "instagram", tags: ["data", "growth"], score: 58 },
     { title: "The hook formula that 10x'd my saves", hook: "Saves > likes. Here's how I write for them.", status: "approved", source: "ai", platform: "instagram", tags: ["copywriting", "hooks"], score: 90 },
     { title: "Behind a carousel that hit 1M views", hook: "Slide by slide, here's exactly what worked.", status: "archived", source: "manual", platform: "instagram", tags: ["carousel", "viral"], score: 81 },
     { title: "Repurposing one idea into 5 posts", hook: "Work less, post more. The repurposing loop.", status: "exploring", source: "ai", platform: "threads", tags: ["repurposing", "systems"], score: 69 },
@@ -114,9 +114,9 @@ async function insertAll(ctx: MutationCtx) {
     { title: "Hook formula post", platform: "instagram", format: "post", stage: "scheduled", caption: "The hook formula that 10x'd my saves. Read this before you post next.", offset: -1 },
     { title: "Repurposing loop carousel", platform: "instagram", format: "carousel", stage: "scheduled", caption: "Turn 1 idea into 5 posts. The repurposing loop, visualized.", offset: -2 },
     { title: "Threads vs IG thread", platform: "threads", format: "thread", stage: "scheduled", caption: "Threads or Instagram? Where a beginner should actually start 🧵", offset: -3 },
-    { title: "Day in the life story", platform: "instagram", format: "story", stage: "production", caption: "A day in the life of a solo creator — raw and unfiltered.", offset: 0 },
+    { title: "Day in the life story", platform: "instagram", format: "story", stage: "production", caption: "A day in the life of a solo creator: raw and unfiltered.", offset: 0 },
     { title: "Beginner advice reel", platform: "instagram", format: "reel", stage: "production", caption: "6 things I'd tell my beginner self.", offset: 0 },
-    { title: "Carousel teardown", platform: "instagram", format: "carousel", stage: "production", caption: "Behind a carousel that hit 1M views — slide by slide.", offset: 0 },
+    { title: "Carousel teardown", platform: "instagram", format: "carousel", stage: "production", caption: "Behind a carousel that hit 1M views, slide by slide.", offset: 0 },
     { title: "Repurposing 101 idea", platform: "threads", format: "thread", stage: "ideation", caption: "", offset: 0 },
     { title: "Analytics deep-dive idea", platform: "instagram", format: "post", stage: "ideation", caption: "", offset: 0 },
     { title: "Habit stacking reel idea", platform: "instagram", format: "reel", stage: "ideation", caption: "", offset: 0 },
@@ -148,7 +148,7 @@ async function insertAll(ctx: MutationCtx) {
   const texts: Pick<Doc<"interactions">, "text" | "type" | "sentiment" | "status">[] = [
     { text: "This is exactly what I needed today, thank you! 🙏", type: "comment", sentiment: "pos", status: "unread" },
     { text: "Wait, how do you schedule these in advance?", type: "comment", sentiment: "neu", status: "unread" },
-    { text: "Mentioned you in my story — love your work!", type: "mention", sentiment: "pos", status: "replied" },
+    { text: "Mentioned you in my story. Love your work!", type: "mention", sentiment: "pos", status: "replied" },
     { text: "Not sure I agree with point 2 tbh", type: "reply", sentiment: "neg", status: "unread" },
     { text: "Can you make one about Threads next?", type: "dm", sentiment: "neu", status: "unread" },
     { text: "Saved this and sending to my whole team 🔥", type: "comment", sentiment: "pos", status: "replied" },
@@ -236,7 +236,7 @@ async function insertAll(ctx: MutationCtx) {
   // 8. Singletons
   await ctx.db.insert("brandProfile", {
     brandName: "",
-    voice: "Warm, direct, and practical. Talks like a friend who's a few steps ahead — encouraging but never fluffy.",
+    voice: "Warm, direct, and practical. Talks like a friend who's a few steps ahead: encouraging but never fluffy.",
     pillars: ["Productivity systems", "Creator growth", "Behind-the-scenes", "Honest lessons"],
     audience: "Aspiring and early-stage creators (22-35) who want to grow on Instagram and Threads without burning out.",
     goals: "Grow to 25k engaged followers, build a repeatable content system, and convert attention into a coaching offer.",

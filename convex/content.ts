@@ -91,7 +91,7 @@ export const upsert = mutation({
     const existing = await ctx.db.get(id);
     if (!existing) throw new ConvexError("Item not found.");
     if (existing.stage === "publishing") {
-      throw new ConvexError("This item is publishing right now — try again in a moment.");
+      throw new ConvexError("This item is publishing right now. Try again in a moment.");
     }
     // Content fields are freely editable. Release fields (stage, schedule,
     // publish result) belong to the release machine: the only stage change
@@ -362,7 +362,7 @@ async function runPublish(
   const now = Date.now();
   const claimed = await ctx.runMutation(internal.content.claimOne, { id, force, now, confirmAmbiguous });
   if (claimed.needsConfirm) return { ok: false, skipped: true, needsConfirm: true, notice: AMBIGUOUS_CONFIRM_NOTICE };
-  if (!claimed.claimed) return { ok: false, skipped: true, notice: "Nothing to publish — the item is not due or is already being published." };
+  if (!claimed.claimed) return { ok: false, skipped: true, notice: "Nothing to publish: the item is not due or is already being published." };
 
   const fail = async ({ message, retryable, ambiguous }: PublishFailure): Promise<RunResult> => {
     await ctx.runMutation(internal.content.failPublish, { id, message, retryable, ambiguous, now: Date.now() });
@@ -388,7 +388,7 @@ async function runPublish(
     });
     if (problem) return await fail(plain(problem));
     if (!account) {
-      return await fail(plain(`No connected ${platformLabel(item.platform)} account — connect one from Accounts.`));
+      return await fail(plain(`No connected ${platformLabel(item.platform)} account. Connect one from Accounts.`));
     }
     const opened = await openAccountForUse(account, process.env, (u) =>
       ctx.runMutation(internal.accounts.setSealedToken, { id: account._id, ...u }),

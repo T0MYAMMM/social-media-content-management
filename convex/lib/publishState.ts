@@ -65,7 +65,7 @@ export const platformLabel = (platform: "instagram" | "threads"): string =>
 
 /** lastError for an item the platform accepted but Cadence failed to record. */
 export const postedNotRecordedMessage = (platform: "instagram" | "threads"): string =>
-  `Posted on ${platformLabel(platform)} but Cadence could not record it — check the account before retrying.`;
+  `Posted on ${platformLabel(platform)} but Cadence could not record it. Check the account before retrying.`;
 
 export const isDraft = (stage: ItemStage): boolean => stage === "ideation" || stage === "production";
 
@@ -262,7 +262,7 @@ export function canSetStageManually(
   if (item.failureAmbiguous && target !== "published") return { ok: false, reason: AMBIGUOUS_LOCKED_REASON };
   if (item.stage === "published" && item.externalId && target !== "published") {
     // Moving a really-posted item back would let it be published twice.
-    return { ok: false, reason: "This post is already live on the platform — duplicate it to post again." };
+    return { ok: false, reason: "This post is already live on the platform. Duplicate it to post again." };
   }
   if (target === "publishing" || target === "failed") {
     return { ok: false, reason: "That status is set automatically while publishing." };

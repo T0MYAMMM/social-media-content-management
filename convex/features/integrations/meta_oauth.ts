@@ -46,8 +46,8 @@ function appCredentials(platform: Platform) {
 
 const notConfigured = (platform: Platform): string =>
   platform === "instagram"
-    ? "Instagram not connected — add META_APP_ID / META_APP_SECRET on the Convex deployment first."
-    : "Threads not connected — add THREADS_APP_ID / THREADS_APP_SECRET on the Convex deployment first.";
+    ? "Instagram not connected. Add META_APP_ID / META_APP_SECRET on the Convex deployment first."
+    : "Threads not connected. Add THREADS_APP_ID / THREADS_APP_SECRET on the Convex deployment first.";
 
 /** Build the OAuth dialog URL. Key-guarded; returns `{ ok:false, notice }` when unconfigured. */
 export const authorizeUrl = action({
@@ -57,7 +57,7 @@ export const authorizeUrl = action({
     const app = appCredentials(platform);
     if (!app) return { ok: false, notice: notConfigured(platform) };
     if (!isAllowedRedirect(redirectUri)) {
-      return { ok: false, notice: "Unexpected redirect URI — it must be this app's OAuth callback route." };
+      return { ok: false, notice: "Unexpected redirect URI. It must be this app's OAuth callback route." };
     }
     return { ok: true, url: buildAuthorizeUrl(platform, { appId: app.appId, redirectUri, state }) };
   },
@@ -76,7 +76,7 @@ export const exchangeCode = action({
     const app = appCredentials(platform);
     if (!app) return { ok: false, notice: notConfigured(platform) };
     if (!isAllowedRedirect(redirectUri)) {
-      return { ok: false, notice: "Unexpected redirect URI — it must be this app's OAuth callback route." };
+      return { ok: false, notice: "Unexpected redirect URI. It must be this app's OAuth callback route." };
     }
 
     const account = await ctx.runQuery(internal.accounts.getInternal, { id: accountId });

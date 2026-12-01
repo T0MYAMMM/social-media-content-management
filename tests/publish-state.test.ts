@@ -171,7 +171,7 @@ describe("ambiguous failures (may already be live)", () => {
   it("posted-but-not-recorded keeps the post id and permalink and says so plainly", () => {
     const patch = onPostedNotRecorded("threads", { externalId: "T9", permalink: "https://t/9" });
     expect(patch).toMatchObject({ stage: "failed", failureAmbiguous: true, externalId: "T9", permalink: "https://t/9" });
-    expect(patch.lastError).toBe("Posted on Threads but Cadence could not record it — check the account before retrying.");
+    expect(patch.lastError).toBe("Posted on Threads but Cadence could not record it. Check the account before retrying.");
   });
 
   it("the cron never picks an ambiguous item up, whatever its stage", () => {

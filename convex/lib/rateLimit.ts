@@ -68,5 +68,5 @@ export async function consumeRateLimit(
 /** Friendly message for a rejected request. */
 export function rateLimitNotice(retryAfterSec: number): string {
   const wait = retryAfterSec >= 90 ? `${Math.ceil(retryAfterSec / 60)} minutes` : `${retryAfterSec} seconds`;
-  return `Too many AI requests — please try again in about ${wait}.`;
+  return `Too many AI requests. Please try again in about ${wait}.`;
 }

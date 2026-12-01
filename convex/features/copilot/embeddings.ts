@@ -37,7 +37,7 @@ export const embed = internalAction({
       return {
         ok: false,
         notice:
-          "Embeddings not configured — set OPENAI_API_KEY (or VOYAGE_API_KEY) on the Convex deployment to enable retrieval.",
+          "Embeddings not configured. Set OPENAI_API_KEY (or VOYAGE_API_KEY) on the Convex deployment to enable retrieval.",
       };
     }
     if (rawTexts.length === 0) return { ok: true, embeddings: [] };

@@ -45,7 +45,7 @@ export const generateIdeas = action({
       return {
         ok: false,
         notice:
-          "AI is not configured — set ANTHROPIC_API_KEY on the Convex deployment.",
+          "AI is not configured. Set ANTHROPIC_API_KEY on the Convex deployment.",
       };
     }
 

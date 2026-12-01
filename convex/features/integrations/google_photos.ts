@@ -45,7 +45,7 @@ export const search = action({
         ok: false,
         photos: [],
         notice:
-          "Google Photos not connected — add GOOGLE_PHOTOS_ACCESS_TOKEN on the Convex deployment (scope photoslibrary.readonly) and connect your account.",
+          "Google Photos not connected. Add GOOGLE_PHOTOS_ACCESS_TOKEN on the Convex deployment (scope photoslibrary.readonly) and connect your account.",
       };
     }
 

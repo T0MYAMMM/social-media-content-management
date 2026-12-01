@@ -87,7 +87,7 @@ function warnOnce(): void {
   if (warned) return;
   warned = true;
   console.warn(
-    "TOKEN_ENCRYPTION_KEY is not set — social account tokens are stored in plaintext. Generate one with `openssl rand -base64 32`.",
+    "TOKEN_ENCRYPTION_KEY is not set: social account tokens are stored in plaintext. Generate one with `openssl rand -base64 32`.",
   );
 }
 
@@ -128,7 +128,7 @@ export async function unsealAccount<T extends WithToken>(account: T, env: Env): 
   try {
     if (isEncryptedToken(stored)) {
       if (!key) {
-        return { ok: false, reason: "Stored token is encrypted but TOKEN_ENCRYPTION_KEY is not set — restore the key or reconnect the account." };
+        return { ok: false, reason: "Stored token is encrypted but TOKEN_ENCRYPTION_KEY is not set. Restore the key or reconnect the account." };
       }
       return { ok: true, account: { ...account, accessToken: await decryptToken(stored, key) } };
     }

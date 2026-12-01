@@ -88,7 +88,7 @@ export function classifyMetaError(status: number, body: unknown): MetaApiError {
     return new MetaApiError("rate_limit", `Rate limited by the platform: ${message}`, opts);
   }
   if (status === 401 || (code !== undefined && (AUTH_CODES.has(code) || code === 10 || (code >= 200 && code <= 299)))) {
-    return new MetaApiError("auth", `Authorization problem — reconnect the account: ${message}`, opts);
+    return new MetaApiError("auth", `Authorization problem. Reconnect the account: ${message}`, opts);
   }
   if (err?.is_transient || status >= 500) {
     return new MetaApiError("transient", `Platform error: ${message}`, opts);
@@ -114,7 +114,7 @@ export async function graphCall<T>(
   } catch (e) {
     const msg = redactSecrets(e instanceof Error ? e.message : String(e));
     if (opts.mutating) {
-      throw new MetaApiError("ambiguous", `Network error during publish — verify on the platform before retrying: ${msg}`);
+      throw new MetaApiError("ambiguous", `Network error during publish. Verify on the platform before retrying: ${msg}`);
     }
     throw new MetaApiError("transient", `Network error: ${msg}`);
   }
@@ -130,7 +130,7 @@ export async function graphCall<T>(
     if (opts.mutating && err.kind === "transient") {
       throw new MetaApiError(
         "ambiguous",
-        `Platform error during publish — verify on the platform before retrying: ${err.message}`,
+        `Platform error during publish. Verify on the platform before retrying: ${err.message}`,
         { status: err.status, code: err.code },
       );
     }

@@ -73,15 +73,15 @@ export function resolveCredentials(
   const label = account.platform === "instagram" ? "Instagram" : "Threads";
   if (account.accessToken) {
     if (account.tokenExpiresAt !== undefined && account.tokenExpiresAt <= now) {
-      return { ok: false, reason: `${label} token expired — reconnect the account.` };
+      return { ok: false, reason: `${label} token expired. Reconnect the account.` };
     }
     if (!account.platformUserId) {
-      return { ok: false, reason: `${label} account id is missing — reconnect the account.` };
+      return { ok: false, reason: `${label} account id is missing. Reconnect the account.` };
     }
     return { ok: true, creds: { token: account.accessToken, userId: account.platformUserId } };
   }
   const token = account.platform === "instagram" ? env.IG_ACCESS_TOKEN : env.THREADS_ACCESS_TOKEN;
   const userId = account.platformUserId ?? (account.platform === "instagram" ? env.IG_USER_ID : "me");
   if (token && userId) return { ok: true, creds: { token, userId } };
-  return { ok: false, reason: `${label} is not connected — connect it from Accounts.` };
+  return { ok: false, reason: `${label} is not connected. Connect it from Accounts.` };
 }

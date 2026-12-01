@@ -38,7 +38,7 @@ export const search = action({
         ok: false,
         photos: [],
         notice:
-          "Google Drive not connected — add GOOGLE_OAUTH_CLIENT_ID / a Drive access token on the Convex deployment (scope drive.readonly) and connect your account.",
+          "Google Drive not connected. Add GOOGLE_OAUTH_CLIENT_ID / a Drive access token on the Convex deployment (scope drive.readonly) and connect your account.",
       };
     }
 

@@ -21,7 +21,7 @@ export function validateForPublish(c: PublishCandidate): string | null {
   }
   if (c.platform === "instagram") {
     if (c.format !== "post" && c.format !== "carousel") {
-      return `Publishing ${c.format}s to Instagram is not supported yet — use a post or carousel.`;
+      return `Publishing ${c.format}s to Instagram is not supported yet. Use a post or carousel.`;
     }
     if (c.caption.length > IG_CAPTION_LIMIT) return `Caption is over ${IG_CAPTION_LIMIT} characters.`;
     if (c.format === "post") {
@@ -32,7 +32,7 @@ export function validateForPublish(c: PublishCandidate): string | null {
     return null;
   }
   if (c.format !== "post" && c.format !== "thread") {
-    return `Publishing ${c.format}s to Threads is not supported — use a post or thread.`;
+    return `Publishing ${c.format}s to Threads is not supported. Use a post or thread.`;
   }
   if (c.imageCount > 1) return "Threads publishing supports one image per post.";
   if (c.caption.trim().length === 0 && c.imageCount === 0) return "Add text or an image first.";
