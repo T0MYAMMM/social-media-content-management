@@ -29,6 +29,7 @@ import type {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/shared/page-title";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -291,9 +292,9 @@ export function InboxView() {
   return (
     <div className="reveal space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Inbox</h1>
+        <PageTitle>Inbox</PageTitle>
         <p className="text-sm text-muted-foreground">
-          Comments, mentions, replies, and DMs across your accounts — unified in one stream.
+          Comments, mentions, replies, and DMs across your accounts, unified in one stream.
         </p>
       </div>
 
@@ -307,9 +308,10 @@ export function InboxView() {
               <button
                 key={s.key}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setSegment(s.key)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border border-border/60 px-3 py-1.5 text-xs font-medium transition",
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border/60 px-3 text-xs font-medium transition touch:min-h-11",
                   active
                     ? "border-transparent bg-brand text-brand-foreground"
                     : "bg-card text-muted-foreground hover:bg-accent/50 hover:text-foreground",
@@ -317,7 +319,7 @@ export function InboxView() {
               >
                 <Icon className="size-3.5" />
                 {s.label}
-                <span className={cn("text-xs", active ? "text-brand-foreground/80" : "text-muted-foreground/70")}>
+                <span className={cn("text-xs tabular-nums", active ? "text-brand-foreground" : "text-muted-foreground")}>
                   {counts[s.key]}
                 </span>
               </button>
@@ -332,9 +334,10 @@ export function InboxView() {
               <button
                 key={p}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setPlatform(p)}
                 className={cn(
-                  "rounded-full border border-border/60 px-3 py-1.5 text-xs font-medium transition",
+                  "min-h-9 rounded-full border border-border/60 px-3 text-xs font-medium transition touch:min-h-11",
                   active
                     ? "border-transparent bg-foreground text-background"
                     : "bg-card text-muted-foreground hover:bg-accent/50 hover:text-foreground",
@@ -355,7 +358,7 @@ export function InboxView() {
             <p className="text-sm font-medium">Nothing here</p>
             <p className="text-xs text-muted-foreground">
               {segment === "unread"
-                ? "You're all caught up — no unread interactions."
+                ? "You're all caught up. No unread interactions."
                 : "No interactions match this filter yet."}
             </p>
           </div>
@@ -410,7 +413,7 @@ export function InboxView() {
                 <div className="space-y-2">
                   <p className="text-xs font-medium text-muted-foreground">Quick replies</p>
                   <div className="flex flex-wrap gap-2">
-                    {["Thank you! 🙏", "Appreciate it!", "Great question — DM sent.", "On it! ✨"].map((q) => (
+                    {["Thank you! 🙏", "Appreciate it!", "Great question, DM sent.", "On it! ✨"].map((q) => (
                       <Button
                         key={q}
                         variant="outline"
