@@ -77,25 +77,25 @@ export function WebhooksBlockView() {
 
         <TabsContent value="payload" className="mt-4 space-y-3">
           <div>
-            <p className="text-[10px] uppercase text-muted-foreground">Sample event body</p>
-            <pre className="mt-1 overflow-x-auto rounded-lg border bg-muted/60 p-3 font-mono text-[10px] leading-relaxed">
+            <p className="text-xs uppercase text-muted-foreground">Sample event body</p>
+            <pre className="mt-1 overflow-x-auto rounded-lg border bg-muted/60 p-3 font-mono text-xs leading-relaxed">
               {SAMPLE_PAYLOAD}
             </pre>
           </div>
           <div>
-            <p className="text-[10px] uppercase text-muted-foreground">HMAC-SHA256 signature header</p>
-            <pre className="mt-1 overflow-x-auto rounded-lg border bg-muted/60 p-3 font-mono text-[10px] leading-relaxed">
+            <p className="text-xs uppercase text-muted-foreground">HMAC-SHA256 signature header</p>
+            <pre className="mt-1 overflow-x-auto rounded-lg border bg-muted/60 p-3 font-mono text-xs leading-relaxed">
               {SAMPLE_SIGNATURE}
             </pre>
           </div>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Verify with: <code className="font-mono">HMAC-SHA256(secret, `${"${t}"}.${"${body}"}`)</code> ==
             the v1 token. Reject if older than 5 minutes (replay protection).
           </p>
         </TabsContent>
       </Tabs>
 
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Demo data — resets on browser reload. Real impl would write deliveries to a Convex table
         + a scheduled function for retry-with-exponential-backoff.
       </p>

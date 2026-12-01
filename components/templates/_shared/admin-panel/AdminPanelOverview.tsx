@@ -40,7 +40,7 @@ export function AdminPanelOverview({ adminBase }: { adminBase: string }) {
                 </div>
                 <p className="text-xs text-muted-foreground">{b.description}</p>
                 {b.poweredBy ? (
-                  <p className="mt-auto text-[10px] text-muted-foreground">
+                  <p className="mt-auto text-xs text-muted-foreground">
                     powered by <code className="font-mono">{b.poweredBy}</code>
                   </p>
                 ) : null}

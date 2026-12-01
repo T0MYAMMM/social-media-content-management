@@ -106,7 +106,7 @@ export function IdeaCard({
       )}
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <Badge variant="outline" className="gap-1 text-[10px]">
+        <Badge variant="outline" className="gap-1 text-xs">
           {idea.source === "ai" ? (
             <>
               <Sparkles className="size-2.5" /> AI
@@ -116,12 +116,12 @@ export function IdeaCard({
           )}
         </Badge>
         {idea.platform && (
-          <Badge variant="secondary" className="text-[10px] capitalize">
+          <Badge variant="secondary" className="text-xs capitalize">
             {idea.platform}
           </Badge>
         )}
         {idea.tags.slice(0, 3).map((tag) => (
-          <span key={tag} className="text-[10px] text-muted-foreground">
+          <span key={tag} className="text-xs text-muted-foreground">
             #{tag}
           </span>
         ))}

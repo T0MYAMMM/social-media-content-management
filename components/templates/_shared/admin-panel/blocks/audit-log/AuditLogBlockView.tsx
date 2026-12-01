@@ -82,7 +82,7 @@ export function AuditLogBlockView() {
           </div>
           <div className="flex items-center gap-1">
             <Filter className="size-3 text-muted-foreground" />
-            <span className="text-[10px] uppercase text-muted-foreground">Action</span>
+            <span className="text-xs uppercase text-muted-foreground">Action</span>
           </div>
           <div role="radiogroup" aria-label="Filter by action" className="flex flex-wrap gap-1">
             {actionOptions.map((a) => (
@@ -94,7 +94,7 @@ export function AuditLogBlockView() {
                 size="sm"
                 variant={actionFilter === a ? "secondary" : "ghost"}
                 onClick={() => setActionFilter(a)}
-                className="h-6 rounded-full border border-border px-2 text-[10px] capitalize"
+                className="h-6 rounded-full border border-border px-2 text-xs capitalize"
               >
                 {a === "all" ? "All" : ACTION_META[a].label}
               </Button>
@@ -103,7 +103,7 @@ export function AuditLogBlockView() {
         </div>
 
         <div role="radiogroup" aria-label="Filter by severity" className="flex items-center gap-2 border-b px-4 py-2">
-          <span className="text-[10px] uppercase text-muted-foreground">Severity</span>
+          <span className="text-xs uppercase text-muted-foreground">Severity</span>
           {(["all", "info", "warn", "alert"] as const).map((s) => (
             <Button
               key={s}
@@ -113,12 +113,12 @@ export function AuditLogBlockView() {
               size="sm"
               variant={severityFilter === s ? "secondary" : "ghost"}
               onClick={() => setSeverityFilter(s)}
-              className="h-6 rounded-full border border-border px-2 text-[10px] capitalize"
+              className="h-6 rounded-full border border-border px-2 text-xs capitalize"
             >
               {s}
             </Button>
           ))}
-          <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">
+          <span className="ml-auto text-xs tabular-nums text-muted-foreground">
             {filtered.length} / {events.length}
           </span>
         </div>
@@ -145,10 +145,10 @@ export function AuditLogBlockView() {
         </div>
       </section>
 
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Demo data — resets on browser reload. Real implementation backed by{" "}
-        <code className="rounded bg-muted px-1 py-0.5 text-[10px]">audit-log</code> slice with Convex
-        bindings (per <code className="rounded bg-muted px-1 py-0.5 text-[10px]">AuditLogBindings</code>{" "}
+        <code className="rounded bg-muted px-1 py-0.5 text-xs">audit-log</code> slice with Convex
+        bindings (per <code className="rounded bg-muted px-1 py-0.5 text-xs">AuditLogBindings</code>{" "}
         contract).
       </p>
     </div>

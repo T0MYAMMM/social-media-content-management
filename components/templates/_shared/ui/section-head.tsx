@@ -31,7 +31,7 @@ export function SectionHead({
     return (
       <div className={cn("mx-auto max-w-3xl text-center", className)}>
         {eyebrow && (
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{eyebrow}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{eyebrow}</p>
         )}
         <h2 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">{title}</h2>
         {subtitle && <p className="mt-3 text-base text-muted-foreground md:text-lg">{subtitle}</p>}
@@ -43,7 +43,7 @@ export function SectionHead({
     <div className={cn("mb-10 flex flex-wrap items-end justify-between gap-4", className)}>
       <div className="max-w-xl">
         {eyebrow && (
-          <p className="text-[11px] uppercase tracking-[0.25em] text-muted-foreground">{eyebrow}</p>
+          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">{eyebrow}</p>
         )}
         <h2 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">{title}</h2>
         {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}

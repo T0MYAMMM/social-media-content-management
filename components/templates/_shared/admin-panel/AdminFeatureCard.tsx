@@ -39,11 +39,11 @@ export function AdminFeatureCard({ block }: { block: FeatureBlock }) {
         {block.poweredBy ? (
           <p className="text-xs text-muted-foreground">
             Will be powered by the{" "}
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
               {block.poweredBy}
             </code>{" "}
             slice (already in the rr catalog — installable via{" "}
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
               npx rr add {block.poweredBy}
             </code>
             ).

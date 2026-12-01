@@ -16,7 +16,7 @@ export function DiffTree({
   if (entries.length === 0) return null;
   return (
     <div className="mt-2 overflow-hidden rounded-md border bg-muted/30">
-      <div className="grid grid-cols-[140px_1fr_auto_1fr] gap-2 px-3 py-1.5 text-[9px] uppercase tracking-wide text-muted-foreground">
+      <div className="grid grid-cols-[140px_1fr_auto_1fr] gap-2 px-3 py-1.5 text-xs uppercase tracking-wide text-muted-foreground">
         <span>Field</span>
         <span>Before</span>
         <span aria-hidden />
@@ -26,7 +26,7 @@ export function DiffTree({
         {entries.map(([key, { before, after }]) => (
           <li
             key={key}
-            className="grid grid-cols-[140px_1fr_auto_1fr] items-start gap-2 px-3 py-2 text-[11px]"
+            className="grid grid-cols-[140px_1fr_auto_1fr] items-start gap-2 px-3 py-2 text-xs"
           >
             <span className="truncate font-mono text-muted-foreground">{key}</span>
             <DiffValue value={before} tone="rose" />

@@ -168,7 +168,7 @@ export function GalleryView() {
               />
               <div className="pointer-events-none absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-black/70 via-black/10 to-transparent p-2 opacity-0 transition group-hover:opacity-100">
                 <div className="flex items-start justify-between gap-1">
-                  <Badge variant="secondary" className="pointer-events-auto text-[10px]">
+                  <Badge variant="secondary" className="pointer-events-auto text-xs">
                     {SOURCE_LABELS[m.source]}
                   </Badge>
                   <span
@@ -194,7 +194,7 @@ export function GalleryView() {
                     {m.tags.slice(0, 3).map((t) => (
                       <span
                         key={t}
-                        className="rounded bg-background/80 px-1.5 py-0.5 text-[10px] text-foreground backdrop-blur"
+                        className="rounded bg-background/80 px-1.5 py-0.5 text-xs text-foreground backdrop-blur"
                       >
                         #{t}
                       </span>
@@ -239,7 +239,7 @@ export function GalleryView() {
                   {active.tags.length > 0 ? (
                     <div className="flex flex-wrap gap-1">
                       {active.tags.map((t) => (
-                        <Badge key={t} variant="outline" className="text-[11px]">
+                        <Badge key={t} variant="outline" className="text-xs">
                           #{t}
                         </Badge>
                       ))}

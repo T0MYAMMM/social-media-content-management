@@ -44,7 +44,7 @@ export function AnalyticsBlockView() {
                   size="sm"
                   variant={range === r ? "secondary" : "ghost"}
                   onClick={() => setRange(r)}
-                  className="h-6 px-2 text-[10px]"
+                  className="h-6 px-2 text-xs"
                 >
                   {r}
                 </Button>
@@ -71,7 +71,7 @@ export function AnalyticsBlockView() {
       <section className="rounded-lg border bg-card p-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Traffic — last 30 days</h2>
-          <span className="text-[10px] uppercase text-muted-foreground">{range}</span>
+          <span className="text-xs uppercase text-muted-foreground">{range}</span>
         </div>
         <div className="mt-3">
           <TrafficChart />
@@ -96,14 +96,14 @@ export function AnalyticsBlockView() {
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-semibold">Top pages</h2>
-          <span className="text-[10px] text-muted-foreground">by views</span>
+          <span className="text-xs text-muted-foreground">by views</span>
         </div>
         <TopPagesTable />
       </section>
 
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Demo data — deterministic seed, resets on browser reload. Real impl backed by{" "}
-        <code className="rounded bg-muted px-1 py-0.5 text-[10px]">event-tracking</code> slice +
+        <code className="rounded bg-muted px-1 py-0.5 text-xs">event-tracking</code> slice +
         Convex events table.
       </p>
     </div>
@@ -116,9 +116,9 @@ function KpiCard({ kpi }: { kpi: KpiCardData }) {
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
     <div className="rounded-lg border bg-card p-3">
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{kpi.label}</p>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">{kpi.label}</p>
       <p className="mt-1 font-mono text-xl tabular-nums">{kpi.value}</p>
-      <div className="mt-1 flex items-center gap-1.5 text-[10px]">
+      <div className="mt-1 flex items-center gap-1.5 text-xs">
         <span className={good ? "text-emerald-400" : "text-rose-400"}>
           <Icon className="inline size-3" />
           {kpi.deltaPct > 0 ? "+" : ""}

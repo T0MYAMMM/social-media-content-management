@@ -213,7 +213,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
               min={minValue}
               onChange={(e) => setWhen(e.target.value)}
             />
-            <p className="text-[11px] text-muted-foreground">Timezone: {tz}</p>
+            <p className="text-xs text-muted-foreground">Timezone: {tz}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button

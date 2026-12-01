@@ -19,7 +19,7 @@ export function EmptyState({
     <div className="rounded-lg border border-dashed bg-muted/10 p-8 text-center">
       <Icon className="mx-auto size-5 text-muted-foreground/60" aria-hidden />
       <p className="mt-2 text-xs font-medium">{label}</p>
-      {hint && <p className="mt-1 text-[10px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       {action && <div className="mt-3 flex justify-center">{action}</div>}
     </div>
   );

@@ -68,7 +68,7 @@ export function AiConfigBlockView() {
               icon={Shield}
               title="Moderation rules"
               right={
-                <span className="text-[10px] tabular-nums text-muted-foreground">
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {enabledRules} / {moderation.length} active
                 </span>
               }
@@ -87,9 +87,9 @@ export function AiConfigBlockView() {
         </TabsContent>
       </Tabs>
 
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Demo data — resets on browser reload. Real impl backed by{" "}
-        <code className="rounded bg-muted px-1 py-0.5 text-[10px]">ai-router</code> slice (provider
+        <code className="rounded bg-muted px-1 py-0.5 text-xs">ai-router</code> slice (provider
         adapters + key vault) + Convex schema for persisted config.
       </p>
     </div>

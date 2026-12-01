@@ -6,7 +6,7 @@ import { Slider } from "@/components/ui/slider";
 export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border bg-background p-2">
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="mt-0.5 font-mono text-xs">{value}</p>
     </div>
   );
@@ -33,7 +33,7 @@ export function Knob({
     <div>
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium">{label}</span>
-        <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {format(value)}
         </span>
       </div>

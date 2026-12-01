@@ -350,7 +350,7 @@ function Editor({
             })}
           </div>
           {storyLocked && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {draft.format} content uses multi-slide Story mode.
             </p>
           )}
@@ -380,7 +380,7 @@ function Editor({
           <div className="flex items-center justify-between">
             <Label htmlFor="studio-caption">Caption</Label>
             <span
-              className={`text-[11px] tabular-nums ${
+              className={`text-xs tabular-nums ${
                 overLimit ? "text-destructive" : "text-muted-foreground"
               }`}
             >
@@ -426,7 +426,7 @@ function Editor({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="grid h-full w-full place-items-center bg-muted text-[9px] text-muted-foreground">
+                      <div className="grid h-full w-full place-items-center bg-muted text-xs text-muted-foreground">
                         missing
                       </div>
                     )}
@@ -460,7 +460,7 @@ function Editor({
 
       {/* Footer actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="text-[11px] capitalize text-muted-foreground">Stage: {item.stage}</p>
+        <p className="text-xs capitalize text-muted-foreground">Stage: {item.stage}</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" disabled={locked} onClick={() => onSave(buildItem(), "Draft saved")}>
             <Save />

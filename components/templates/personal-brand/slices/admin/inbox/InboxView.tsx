@@ -317,7 +317,7 @@ export function InboxView() {
               >
                 <Icon className="size-3.5" />
                 {s.label}
-                <span className={cn("text-[11px]", active ? "text-brand-foreground/80" : "text-muted-foreground/70")}>
+                <span className={cn("text-xs", active ? "text-brand-foreground/80" : "text-muted-foreground/70")}>
                   {counts[s.key]}
                 </span>
               </button>
@@ -389,7 +389,7 @@ export function InboxView() {
                 <SheetTitle className="flex items-center gap-2">
                   <Avatar className="size-7">
                     {open.authorAvatar ? <AvatarImage src={open.authorAvatar} alt={open.author} /> : null}
-                    <AvatarFallback className="text-[10px]">{initials(open.author)}</AvatarFallback>
+                    <AvatarFallback className="text-xs">{initials(open.author)}</AvatarFallback>
                   </Avatar>
                   {open.author}
                 </SheetTitle>

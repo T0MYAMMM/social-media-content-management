@@ -18,7 +18,7 @@ export function DeliveryTable({
     <div role="table" aria-label="Recent webhook deliveries" className="divide-y rounded-lg border bg-card">
       <div
         role="row"
-        className="grid grid-cols-[80px_1fr_140px_60px_60px_28px] gap-2 px-3 py-2 text-[10px] uppercase tracking-wide text-muted-foreground"
+        className="grid grid-cols-[80px_1fr_140px_60px_60px_28px] gap-2 px-3 py-2 text-xs uppercase tracking-wide text-muted-foreground"
       >
         <span role="columnheader">When</span>
         <span role="columnheader">Endpoint · event</span>
@@ -39,26 +39,26 @@ export function DeliveryTable({
             <time
               role="cell"
               dateTime={d.at}
-              className="font-mono text-[10px] text-muted-foreground"
+              className="font-mono text-xs text-muted-foreground"
             >
               {formatTime(d.at)}
             </time>
             <div role="cell" className="min-w-0">
               <p className="truncate font-medium">{endpoint?.description ?? "(deleted)"}</p>
-              <p className="truncate font-mono text-[10px] text-muted-foreground">{d.event}</p>
+              <p className="truncate font-mono text-xs text-muted-foreground">{d.event}</p>
             </div>
             <div role="cell" className="flex items-center gap-1.5">
-              <Badge variant="outline" className={"text-[10px] uppercase " + meta.tone}>
+              <Badge variant="outline" className={"text-xs uppercase " + meta.tone}>
                 {meta.label}
               </Badge>
               {d.attempt > 0 && (
-                <span className="font-mono text-[10px] text-muted-foreground">×{d.attempt + 1}</span>
+                <span className="font-mono text-xs text-muted-foreground">×{d.attempt + 1}</span>
               )}
             </div>
-            <span role="cell" className="text-right font-mono text-[10px] text-muted-foreground">
+            <span role="cell" className="text-right font-mono text-xs text-muted-foreground">
               {d.httpCode || "—"}
             </span>
-            <span role="cell" className="text-right font-mono text-[10px] tabular-nums text-muted-foreground">
+            <span role="cell" className="text-right font-mono text-xs tabular-nums text-muted-foreground">
               {d.durationMs}
             </span>
             <Button

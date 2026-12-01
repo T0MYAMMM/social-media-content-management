@@ -42,13 +42,13 @@ export function TopPagesTable() {
         <div key={p.path} className="flex items-center gap-3 px-3 py-2">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium">{p.title}</p>
-            <p className="truncate font-mono text-[10px] text-muted-foreground">{p.path}</p>
+            <p className="truncate font-mono text-xs text-muted-foreground">{p.path}</p>
           </div>
-          <p className="hidden font-mono text-[10px] text-muted-foreground sm:flex items-center gap-1">
+          <p className="hidden font-mono text-xs text-muted-foreground sm:flex items-center gap-1">
             <Clock className="size-3" />
             {formatDuration(p.avgDurationSec)}
           </p>
-          <p className="hidden font-mono text-[10px] text-muted-foreground md:flex items-center gap-1">
+          <p className="hidden font-mono text-xs text-muted-foreground md:flex items-center gap-1">
             <MousePointerClick className="size-3" />
             {(p.bounceRate * 100).toFixed(0)}%
           </p>

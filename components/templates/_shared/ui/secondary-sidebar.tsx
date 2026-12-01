@@ -61,7 +61,7 @@ export function SecondarySidebar({
                 {Icon ? <Icon className="size-3.5" /> : null}
                 <span className="truncate">{item.label}</span>
                 {item.meta ? (
-                  <span className="ml-auto text-[10px] text-muted-foreground">
+                  <span className="ml-auto text-xs text-muted-foreground">
                     {item.meta}
                   </span>
                 ) : null}

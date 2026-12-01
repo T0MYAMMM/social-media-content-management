@@ -81,7 +81,7 @@ export function BackupCard() {
           </Button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           ⚠️ Restore mengganti konten yang ada. Unduh backup dulu sebelum restore.
         </p>
       </CardContent>

@@ -36,20 +36,20 @@ export function EventRow({
           (expandable ? "-mx-4 -my-3 cursor-pointer px-4 py-3 hover:bg-muted/30" : "hover:bg-transparent disabled:opacity-100")
         }
       >
-        <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold">
+        <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
           {event.actor.initials}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="font-medium">{event.actor.name}</span>
-            <Badge variant="outline" className={"text-[10px] uppercase " + action.tone}>
+            <Badge variant="outline" className={"text-xs uppercase " + action.tone}>
               {action.label}
             </Badge>
             <span className="text-muted-foreground">{event.entityType}</span>
             <ChevronRight className="size-3 text-muted-foreground/50" />
             <span className="truncate">{event.entityLabel}</span>
             {event.severity !== "info" && (
-              <Badge variant="outline" className={"text-[10px] uppercase " + sev.tone}>
+              <Badge variant="outline" className={"text-xs uppercase " + sev.tone}>
                 {sev.label}
               </Badge>
             )}
@@ -64,11 +64,11 @@ export function EventRow({
             )}
           </div>
           {event.diffSummary && (
-            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+            <p className="mt-1 font-mono text-xs text-muted-foreground">
               {event.diffSummary}
             </p>
           )}
-          <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
+          <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
             <History className="size-3" />
             <time dateTime={event.at}>{formatRelative(event.at)}</time>
             {event.ipAddress && (
@@ -107,7 +107,7 @@ export function SeverityCard({
       <div className="flex items-center gap-2">
         <Icon className="size-3.5 text-muted-foreground" />
         <span className="text-xs font-medium">{label}</span>
-        <Badge variant="outline" className={"ml-auto text-[10px] uppercase " + SEVERITY_META[tone].tone}>
+        <Badge variant="outline" className={"ml-auto text-xs uppercase " + SEVERITY_META[tone].tone}>
           {count}
         </Badge>
       </div>

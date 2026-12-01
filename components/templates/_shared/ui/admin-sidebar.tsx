@@ -88,7 +88,7 @@ function BrandHeader({ brand, appLabel, homeHref }: Pick<SidebarProps, "brand" |
       </div>
       <div className="min-w-0 group-data-[collapsible=icon]:hidden">
         <p className="truncate text-sm font-semibold">{brand.brandName}</p>
-        <p className="truncate text-[11px] text-muted-foreground">{appLabel}</p>
+        <p className="truncate text-xs text-muted-foreground">{appLabel}</p>
       </div>
     </Link>
   );

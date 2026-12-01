@@ -108,11 +108,11 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className="text-[10px] uppercase text-muted-foreground">
+      <Label htmlFor={id} className="text-xs uppercase text-muted-foreground">
         {label}
       </Label>
       {children}
-      {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

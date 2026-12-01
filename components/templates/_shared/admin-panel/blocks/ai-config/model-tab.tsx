@@ -36,7 +36,7 @@ export function ModelTab({
           right={
             <Badge
               variant="outline"
-              className={"text-[10px] uppercase " + TIER_META[activeModel.tier].tone}
+              className={"text-xs uppercase " + TIER_META[activeModel.tier].tone}
             >
               {TIER_META[activeModel.tier].label}
             </Badge>
@@ -53,13 +53,13 @@ export function ModelTab({
             <SelectContent>
               {(["anthropic", "openai", "mistral", "google"] as ProviderId[]).map((pid) => (
                 <SelectGroup key={pid}>
-                  <SelectLabel className="text-[10px] uppercase">
+                  <SelectLabel className="text-xs uppercase">
                     {PROVIDERS.find((p) => p.id === pid)?.label}
                   </SelectLabel>
                   {MODELS.filter((m) => m.provider === pid).map((m) => (
                     <SelectItem key={m.id} value={m.id}>
                       {m.label}{" "}
-                      <span className="ml-1 text-[10px] text-muted-foreground">
+                      <span className="ml-1 text-xs text-muted-foreground">
                         · {m.contextWindowK}K · ${m.inputCostUSD}/${m.outputCostUSD} per 1M
                       </span>
                     </SelectItem>
@@ -74,7 +74,7 @@ export function ModelTab({
             <Stat label="Output $/1M" value={`$${activeModel.outputCostUSD}`} />
           </div>
         </div>
-        <p className="border-t px-4 py-2 text-[10px] text-muted-foreground">
+        <p className="border-t px-4 py-2 text-xs text-muted-foreground">
           Routed via <code className="rounded bg-muted px-1 py-0.5">{activeProvider.label}</code>{" "}
           adapter. Fallback chain: Sonnet → Haiku → GPT-4o mini.
         </p>
@@ -85,7 +85,7 @@ export function ModelTab({
           icon={Bot}
           title="System prompt & sampling"
           right={
-            <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
               {config.systemPrompt.length} / 4000
             </span>
           }

@@ -15,7 +15,7 @@ export function ApiKeysList() {
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {keys.length} key{keys.length === 1 ? "" : "s"} · rotate every 90 days
         </p>
         <Button size="sm" className="h-7 gap-1.5 text-xs">
@@ -35,12 +35,12 @@ export function ApiKeysList() {
                   <p className="truncate text-xs font-medium">{k.label}</p>
                   <Badge
                     variant="outline"
-                    className={"text-[10px] uppercase " + SCOPE_META[k.scope].tone}
+                    className={"text-xs uppercase " + SCOPE_META[k.scope].tone}
                   >
                     {k.scope}
                   </Badge>
                 </div>
-                <p className="font-mono text-[10px] text-muted-foreground">
+                <p className="font-mono text-xs text-muted-foreground">
                   rr_sk_live_…{k.tail} · created{" "}
                   <time dateTime={k.createdAt}>{formatDate(k.createdAt)}</time> · last used{" "}
                   {k.lastUsedAt ? (

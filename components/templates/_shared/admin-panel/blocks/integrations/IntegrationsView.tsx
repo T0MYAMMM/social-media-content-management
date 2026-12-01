@@ -245,7 +245,7 @@ export function IntegrationsView() {
                   {card.envKeys.map((k) => (
                     <code
                       key={k}
-                      className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                      className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
                     >
                       {k}
                     </code>
@@ -299,13 +299,13 @@ export function IntegrationsView() {
         })}
       </div>
 
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Every integration is key-guarded — unset keys degrade gracefully and the
         seeded sample data keeps the app fully usable. Set keys with{" "}
-        <code className="rounded bg-muted px-1 py-0.5 text-[10px]">
+        <code className="rounded bg-muted px-1 py-0.5 text-xs">
           npx convex env set &lt;KEY&gt; &lt;value&gt;
         </code>{" "}
-        — never expose them as <code className="rounded bg-muted px-1 py-0.5 text-[10px]">NEXT_PUBLIC_</code>.
+        — never expose them as <code className="rounded bg-muted px-1 py-0.5 text-xs">NEXT_PUBLIC_</code>.
       </p>
     </div>
   );

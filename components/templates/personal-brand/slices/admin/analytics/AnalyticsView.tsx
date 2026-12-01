@@ -270,7 +270,7 @@ export function AnalyticsView() {
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{m.caption || "Untitled post"}</p>
-                  <Badge variant="outline" className="mt-1 text-[10px] capitalize">
+                  <Badge variant="outline" className="mt-1 text-xs capitalize">
                     {m.platform}
                   </Badge>
                 </div>
@@ -282,7 +282,7 @@ export function AnalyticsView() {
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-semibold text-brand">{fmt(engScore(m))}</p>
-                  <p className="text-[10px] text-muted-foreground">engagement</p>
+                  <p className="text-xs text-muted-foreground">engagement</p>
                 </div>
               </div>
             ))}
@@ -381,7 +381,7 @@ function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div className="text-center">
       <p className="font-medium text-foreground">{fmt(value)}</p>
-      <p className="text-[10px]">{label}</p>
+      <p className="text-xs">{label}</p>
     </div>
   );
 }

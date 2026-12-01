@@ -197,7 +197,7 @@ function TeamSettings() {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Avatar className="size-7">
-                          <AvatarFallback className="text-[10px]">{a.initials}</AvatarFallback>
+                          <AvatarFallback className="text-xs">{a.initials}</AvatarFallback>
                         </Avatar>
                         <span className="text-sm font-medium">
                           {a.name ?? a.email ?? "Admin"}
@@ -300,7 +300,7 @@ function AiSettings() {
           value={[temperature]}
           onValueChange={(v) => setTemperature(v[0] ?? 0)}
         />
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Lower is precise and consistent; higher is more exploratory.
         </p>
       </div>
@@ -312,7 +312,7 @@ function AiSettings() {
             <Label htmlFor="retrieval" className="text-sm">
               Retrieval (RAG)
             </Label>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Ground responses in your brand profile and existing content.
             </p>
           </div>

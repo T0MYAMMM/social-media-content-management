@@ -48,10 +48,10 @@ export function UsersBlockView() {
           <div key={r.id} className="rounded-lg border bg-card p-3">
             <div className="flex items-center gap-2">
               <Shield className="size-3.5 text-muted-foreground" />
-              <Badge variant="outline" className={"text-[10px] uppercase " + r.badgeClass}>
+              <Badge variant="outline" className={"text-xs uppercase " + r.badgeClass}>
                 {r.label}
               </Badge>
-              <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">
+              <span className="ml-auto text-xs tabular-nums text-muted-foreground">
                 {users.filter((u) => u.role === r.id).length}
               </span>
             </div>
@@ -94,10 +94,10 @@ export function UsersBlockView() {
         </div>
       </section>
 
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Demo data — resets on browser reload. Real implementation backed by{" "}
-        <code className="rounded bg-muted px-1 py-0.5 text-[10px]">rbac-roles</code> slice +
-        Convex auth (per <code className="rounded bg-muted px-1 py-0.5 text-[10px]">eject-spec.md</code>).
+        <code className="rounded bg-muted px-1 py-0.5 text-xs">rbac-roles</code> slice +
+        Convex auth (per <code className="rounded bg-muted px-1 py-0.5 text-xs">eject-spec.md</code>).
       </p>
     </div>
   );
@@ -125,16 +125,16 @@ function UserRow({
         </p>
       </div>
       {user.status !== "active" && (
-        <Badge variant="outline" className="text-[10px] capitalize">
+        <Badge variant="outline" className="text-xs capitalize">
           {user.status}
         </Badge>
       )}
       {role && (
-        <Badge variant="outline" className={"text-[10px] uppercase " + role.badgeClass}>
+        <Badge variant="outline" className={"text-xs uppercase " + role.badgeClass}>
           {role.label}
         </Badge>
       )}
-      <p className="hidden font-mono text-[10px] text-muted-foreground sm:block">
+      <p className="hidden font-mono text-xs text-muted-foreground sm:block">
         {new Date(user.lastActive).toLocaleDateString()}
       </p>
       <DropdownMenu>
@@ -144,7 +144,7 @@ function UserRow({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuLabel className="text-[10px] uppercase">Change role</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs uppercase">Change role</DropdownMenuLabel>
           {ROLES.map((r) => (
             <DropdownMenuItem
               key={r.id}

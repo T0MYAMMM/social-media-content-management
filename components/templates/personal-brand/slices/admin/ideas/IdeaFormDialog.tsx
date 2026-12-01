@@ -172,7 +172,7 @@ export function IdeaFormDialog({
               onChange={(e) => setTags(e.target.value)}
               placeholder="growth, hooks, behind-the-scenes"
             />
-            <p className="text-[11px] text-muted-foreground">Comma-separated.</p>
+            <p className="text-xs text-muted-foreground">Comma-separated.</p>
           </div>
 
           <div className="space-y-2">

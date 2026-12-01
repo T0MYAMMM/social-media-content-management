@@ -30,12 +30,12 @@ export function EndpointRow({
   return (
     <div className="space-y-2 px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className={"text-[10px] uppercase " + status.tone}>
+        <Badge variant="outline" className={"text-xs uppercase " + status.tone}>
           {status.label}
         </Badge>
         <p className="truncate text-sm font-medium">{endpoint.description}</p>
         {endpoint.failingRetries > 0 && (
-          <span className="flex items-center gap-1 text-[10px] text-rose-400">
+          <span className="flex items-center gap-1 text-xs text-rose-400">
             <AlertTriangle className="size-3" />
             {endpoint.failingRetries} retries
           </span>
@@ -89,14 +89,14 @@ export function EndpointRow({
           </DropdownMenu>
         </div>
       </div>
-      <p className="break-all font-mono text-[10px] text-muted-foreground">{endpoint.url}</p>
+      <p className="break-all font-mono text-xs text-muted-foreground">{endpoint.url}</p>
       <div className="flex flex-wrap items-center gap-1.5">
         {endpoint.events.map((e) => (
-          <span key={e} className="rounded-full border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <span key={e} className="rounded-full border border-border px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
             {e}
           </span>
         ))}
-        <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+        <span className="ml-auto font-mono text-xs text-muted-foreground">
           secret: whsec_…{endpoint.secretTail}
         </span>
       </div>

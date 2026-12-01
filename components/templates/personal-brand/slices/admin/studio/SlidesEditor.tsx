@@ -39,7 +39,7 @@ export function SlidesEditor({
       {slides.map((slide, i) => (
         <div key={i} className="rounded-lg border border-border/60 bg-card p-3">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-brand">
+            <span className="text-xs font-semibold uppercase tracking-wide text-brand">
               Slide {i + 1}
             </span>
             <div className="flex items-center gap-1">

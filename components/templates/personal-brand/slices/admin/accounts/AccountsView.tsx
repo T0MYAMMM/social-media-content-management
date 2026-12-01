@@ -176,17 +176,17 @@ function AccountCard({
               <span className="font-medium text-foreground">{fmtCount(account.following)}</span> following
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             {account.lastSyncedAt ? `Synced ${rel(account.lastSyncedAt)}` : "Never synced"}
             {account.tokenExpiresAt && live ? ` · Access valid until ${fmtExpiry(account.tokenExpiresAt)}` : ""}
           </p>
           {status === "no_token" && (
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               Connect with {account.platform === "instagram" ? "Meta" : "Threads"} to enable syncing and publishing.
             </p>
           )}
           {status === "expired" && (
-            <p className="mt-1 text-[11px] text-destructive">Scheduled posts will fail until you reconnect.</p>
+            <p className="mt-1 text-xs text-destructive">Scheduled posts will fail until you reconnect.</p>
           )}
         </div>
       </div>

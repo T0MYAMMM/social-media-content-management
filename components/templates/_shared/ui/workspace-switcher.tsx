@@ -79,7 +79,7 @@ export function WorkspaceSwitcher({
             side={isMobile ? "bottom" : "right"}
             sideOffset={4}
           >
-            <DropdownMenuLabel className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            <DropdownMenuLabel className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Workspaces
             </DropdownMenuLabel>
             {workspaces.map((w) => {
@@ -99,7 +99,7 @@ export function WorkspaceSwitcher({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{w.name}</p>
                     {w.sublabel ? (
-                      <p className="truncate text-[11px] text-muted-foreground">
+                      <p className="truncate text-xs text-muted-foreground">
                         {w.sublabel}
                       </p>
                     ) : null}

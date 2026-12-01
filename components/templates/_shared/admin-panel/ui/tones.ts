@@ -15,7 +15,7 @@
 //
 // Usage:
 //   import { TONES } from "@/components/templates/_shared/admin-panel/ui/tones";
-//   <Badge variant="outline" className={"text-[10px] uppercase " + TONES.success.badge} />
+//   <Badge variant="outline" className={"text-xs uppercase " + TONES.success.badge} />
 //   <span className={"size-1.5 rounded-full " + TONES.danger.dot} />
 //   <span className={TONES.warn.text}>...</span>
 

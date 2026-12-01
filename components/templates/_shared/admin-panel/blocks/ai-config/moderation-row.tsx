@@ -22,7 +22,7 @@ export function ModerationRowItem({
         <div className="flex items-center gap-2">
           <p className="text-sm font-medium">{rule.label}</p>
           {rule.threshold !== undefined && rule.enabled && (
-            <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
               ≥ {rule.threshold.toFixed(2)}
             </span>
           )}

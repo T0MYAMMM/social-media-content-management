@@ -20,7 +20,7 @@ export function ProviderCard({
       <div className="flex items-start gap-2">
         <div
           className={
-            "flex size-7 shrink-0 items-center justify-center rounded-md border text-[10px] font-bold uppercase " +
+            "flex size-7 shrink-0 items-center justify-center rounded-md border text-xs font-bold uppercase " +
             provider.tone
           }
         >
@@ -31,19 +31,19 @@ export function ProviderCard({
             <p className="truncate text-sm font-medium">{provider.label}</p>
             <Badge
               variant="outline"
-              className={"ml-auto text-[10px] uppercase " + status.tone}
+              className={"ml-auto text-xs uppercase " + status.tone}
             >
               {status.label}
             </Badge>
           </div>
-          <p className="mt-0.5 text-[10px] text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {modelCount} model{modelCount === 1 ? "" : "s"} available
           </p>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-1.5">
         <KeyRound className="size-3 text-muted-foreground" />
-        <span className="font-mono text-[10px] text-muted-foreground">
+        <span className="font-mono text-xs text-muted-foreground">
           {provider.keyTail ? `sk-…${provider.keyTail}` : "(not set)"}
         </span>
       </div>

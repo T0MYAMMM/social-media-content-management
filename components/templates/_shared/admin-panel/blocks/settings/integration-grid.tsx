@@ -16,19 +16,19 @@ export function IntegrationGrid() {
         return (
           <div key={i.id} className="rounded-lg border bg-card p-3">
             <div className="flex items-center gap-2">
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-muted text-[10px] font-bold uppercase">
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-muted text-xs font-bold uppercase">
                 {i.label.slice(0, 2)}
               </div>
               <p className="truncate text-sm font-medium">{i.label}</p>
               <Badge
                 variant="outline"
-                className={"ml-auto text-[10px] uppercase " + meta.tone}
+                className={"ml-auto text-xs uppercase " + meta.tone}
               >
                 {meta.label}
               </Badge>
             </div>
             <p className="mt-2 truncate text-xs text-muted-foreground">{i.detail}</p>
-            <p className="mt-0.5 text-[10px] uppercase text-muted-foreground">{i.category}</p>
+            <p className="mt-0.5 text-xs uppercase text-muted-foreground">{i.category}</p>
             <div className="mt-3 flex gap-1.5">
               <Button variant="outline" size="sm" className="h-7 flex-1 text-xs">
                 {isConnected ? "Configure" : isError ? "Reconnect" : "Connect"}
