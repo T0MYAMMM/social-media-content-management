@@ -10,9 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { PillarLabel } from "@/components/shared/pillar-label";
 import { cn } from "@/lib/utils";
 
 type Form = {
@@ -77,21 +77,22 @@ function ChipEditor({
   return (
     <div className="space-y-2">
       {values.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
-          {values.map((v) => (
-            <Badge key={v} variant="secondary" className="gap-1 font-normal">
-              {v}
-              <button
-                type="button"
-                onClick={() => onChange(values.filter((x) => x !== v))}
-                className="text-muted-foreground hover:text-foreground"
-                aria-label={`Remove ${v}`}
-              >
-                <X className="size-3" />
-              </button>
-            </Badge>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1">
+          {values.map((v, i) => (
+            <li key={v}>
+              <PillarLabel name={v} index={i}>
+                <button
+                  type="button"
+                  onClick={() => onChange(values.filter((x) => x !== v))}
+                  className="-ml-1 grid size-8 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+                  aria-label={`Remove ${v}`}
+                >
+                  <X className="size-3.5" />
+                </button>
+              </PillarLabel>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : null}
       <div className="flex gap-2">
         <Input
@@ -126,7 +127,7 @@ function ListEditor({
 }) {
   const [draft, setDraft] = React.useState("");
   const Icon = tone === "do" ? ThumbsUp : ThumbsDown;
-  const accent = tone === "do" ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400";
+  const accent = tone === "do" ? "text-success-mark" : "text-danger-text";
   const add = () => {
     const v = draft.trim();
     if (!v) return;

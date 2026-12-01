@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { PillarLabel } from "@/components/shared/pillar-label";
 
 const STEPS = ["Workspace", "Voice", "Pillars", "Content", "Done"];
 
@@ -146,15 +147,19 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 {pillars.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No pillars yet — add a few above.</p>
+                  <p className="text-sm text-muted-foreground">No pillars yet. Add a few above.</p>
                 ) : (
-                  pillars.map((p) => (
-                    <span key={p} className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-3 py-1 text-sm text-brand">
-                      {p}
-                      <button type="button" onClick={() => setPillars((ps) => ps.filter((x) => x !== p))} className="opacity-60 hover:opacity-100">
-                        <X className="size-3" />
+                  pillars.map((p, i) => (
+                    <PillarLabel key={p} name={p} index={i}>
+                      <button
+                        type="button"
+                        onClick={() => setPillars((ps) => ps.filter((x) => x !== p))}
+                        className="-ml-1 grid size-8 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+                        aria-label={`Remove ${p}`}
+                      >
+                        <X className="size-3.5" />
                       </button>
-                    </span>
+                    </PillarLabel>
                   ))
                 )}
               </div>
