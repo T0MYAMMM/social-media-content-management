@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, CalendarDays, CalendarClock } from "lucide-r
 import { useItems } from "@/components/templates/personal-brand/shared/store";
 import type { ContentItem, Stage } from "@/components/templates/personal-brand/shared/types";
 import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/shared/page-title";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -109,15 +110,47 @@ export function CalendarView() {
 
   const selected = selectedKey ? byDay.get(selectedKey) ?? [] : [];
 
-  const shiftMonth = (delta: number) =>
+  const [focusIdx, setFocusIdx] = React.useState<number | null>(null);
+  const shiftMonth = (delta: number) => {
+    setFocusIdx(null);
     setViewDate((d) => new Date(d.getFullYear(), d.getMonth() + delta, 1));
+  };
+  const goToday = () => {
+    setFocusIdx(null);
+    setViewDate(new Date());
+  };
+
+  // Roving tabindex: the grid is one Tab stop; arrow keys move between days.
+  const cellRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
+  const defaultIdx = React.useMemo(() => {
+    const today = grid.findIndex((d) => dayKey(d) === todayKey);
+    return today >= 0 ? today : grid.findIndex((d) => d.getMonth() === month);
+  }, [grid, todayKey, month]);
+  const activeIdx = focusIdx ?? defaultIdx;
+
+  const onGridKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const col = i % 7;
+    const next =
+      e.key === "ArrowRight" ? i + 1
+      : e.key === "ArrowLeft" ? i - 1
+      : e.key === "ArrowDown" ? i + 7
+      : e.key === "ArrowUp" ? i - 7
+      : e.key === "Home" ? i - col
+      : e.key === "End" ? i - col + 6
+      : null;
+    if (next === null) return;
+    e.preventDefault();
+    const clamped = Math.min(grid.length - 1, Math.max(0, next));
+    setFocusIdx(clamped);
+    cellRefs.current[clamped]?.focus();
+  };
 
   return (
     <div className="space-y-8">
       <section className="reveal space-y-6">
         <div className="space-y-1">
           <p className="text-xs font-semibold text-muted-foreground">Schedule</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Calendar</h1>
+          <PageTitle>Calendar</PageTitle>
           <p className="text-sm text-muted-foreground">
             Everything scheduled and published, laid out month by month.
           </p>
@@ -129,17 +162,17 @@ export function CalendarView() {
               {MONTHS[month]} {viewDate.getFullYear()}
             </h2>
             <div className="inline-flex items-center gap-1">
-              <Button variant="outline" size="icon" className="size-8" onClick={() => shiftMonth(-1)}>
+              <Button variant="outline" size="icon" className="size-11" onClick={() => shiftMonth(-1)}>
                 <ChevronLeft className="size-4" />
                 <span className="sr-only">Previous month</span>
               </Button>
-              <Button variant="outline" size="icon" className="size-8" onClick={() => shiftMonth(1)}>
+              <Button variant="outline" size="icon" className="size-11" onClick={() => shiftMonth(1)}>
                 <ChevronRight className="size-4" />
                 <span className="sr-only">Next month</span>
               </Button>
             </div>
           </div>
-          <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setViewDate(new Date())}>
+          <Button variant="ghost" className="gap-1.5" onClick={goToday}>
             <CalendarDays className="size-4" />
             Today
           </Button>
@@ -167,7 +200,11 @@ export function CalendarView() {
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-7">
+            <div
+              className="grid grid-cols-7"
+              role="group"
+              aria-label={`${MONTHS[month]} ${viewDate.getFullYear()}. Use the arrow keys to move between days.`}
+            >
               {grid.map((date, i) => {
                 const k = dayKey(date);
                 const dayItems = byDay.get(k) ?? [];
@@ -176,12 +213,18 @@ export function CalendarView() {
                 return (
                   <button
                     key={i}
+                    ref={(el) => {
+                      cellRefs.current[i] = el;
+                    }}
                     type="button"
+                    tabIndex={i === activeIdx ? 0 : -1}
+                    onFocus={() => setFocusIdx(i)}
+                    onKeyDown={(e) => onGridKeyDown(e, i)}
                     onClick={() => dayItems.length > 0 && setSelectedKey(k)}
                     className={cn(
                       "min-h-24 border-b border-r border-border/40 p-1.5 text-left align-top transition last:border-r-0",
                       "[&:nth-child(7n)]:border-r-0",
-                      inMonth ? "bg-card" : "bg-muted/30 text-muted-foreground",
+                      inMonth ? "bg-card" : "bg-muted text-muted-foreground",
                       dayItems.length > 0 ? "cursor-pointer hover:bg-accent/40" : "cursor-default",
                     )}
                   >
@@ -190,7 +233,6 @@ export function CalendarView() {
                         className={cn(
                           "grid size-6 place-items-center rounded-full text-xs tabular-nums",
                           isToday && "bg-foreground text-background font-semibold",
-                          !inMonth && "opacity-60",
                         )}
                       >
                         {date.getDate()}
@@ -248,7 +290,7 @@ export function CalendarView() {
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                         <PlatformDot platform={it.platform} />
                         {platformMeta(it.platform).label}
-                        <span className="opacity-40">·</span>
+                        <span aria-hidden>·</span>
                         <span className="capitalize">{it.format}</span>
                       </p>
                     </div>
