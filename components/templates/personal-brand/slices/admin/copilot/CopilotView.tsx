@@ -180,7 +180,7 @@ export function CopilotView() {
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">Copilot</h1>
           <p className="text-sm text-muted-foreground">
-            A strategist that knows your brand and content — grounded in your
+            A strategist that knows your brand and content, grounded in your
             workspace.
           </p>
         </div>
@@ -239,7 +239,7 @@ export function CopilotView() {
                   <Skeleton className="h-9 w-full" />
                 </>
               ) : sessions.length === 0 ? (
-                <p className="px-2 py-6 text-center text-xs text-muted-foreground/70">
+                <p className="px-2 py-6 text-center text-xs text-muted-foreground">
                   No chats yet
                 </p>
               ) : (
@@ -249,8 +249,8 @@ export function CopilotView() {
                     className={cn(
                       "group flex items-center gap-1 rounded-md px-1",
                       activeId === s._id
-                        ? "bg-brand/10 text-brand"
-                        : "hover:bg-muted/60",
+                        ? "bg-accent font-semibold text-accent-ink"
+                        : "hover:bg-accent",
                     )}
                   >
                     <button
@@ -262,9 +262,9 @@ export function CopilotView() {
                     </button>
                     <button
                       type="button"
-                      aria-label="Delete chat"
+                      aria-label={`Delete chat: ${s.title}`}
                       onClick={() => handleDelete(s._id)}
-                      className="rounded p-1 text-muted-foreground/50 opacity-0 transition hover:text-destructive group-hover:opacity-100"
+                      className="grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground transition hover:text-danger-text"
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -309,7 +309,7 @@ export function CopilotView() {
                 onKeyDown={onComposerKeyDown}
                 placeholder="Ask for hooks, captions, a content plan…"
                 rows={1}
-                className="max-h-40 min-h-[2.75rem] flex-1 resize-none rounded-xl border border-border/60 bg-background px-3 py-2.5 text-sm outline-none transition focus:border-brand/60"
+                className="max-h-40 min-h-[2.75rem] flex-1 resize-none rounded-md border-[1.5px] border-input bg-card px-3 py-2.5 text-sm transition placeholder:text-muted-foreground focus:border-ring"
               />
               <Button
                 size="icon"
@@ -365,8 +365,8 @@ function MessageBubble({
         className={cn(
           "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
           isUser
-            ? "bg-brand text-brand-foreground"
-            : "border border-border/60 bg-card text-foreground",
+            ? "bg-surface-2 text-foreground"
+            : "border border-border bg-card text-foreground",
         )}
       >
         {content}
@@ -374,9 +374,9 @@ function MessageBubble({
       {!isUser && sourceCount > 0 ? (
         <Badge
           variant="outline"
-          className="mt-1.5 gap-1 border-border/60 text-[11px] font-normal text-muted-foreground"
+          className="mt-1.5 gap-1 border-border text-xs font-normal text-muted-foreground"
         >
-          <Database className="size-3 text-brand" />
+          <Database className="size-3 text-muted-foreground" />
           Grounded in {sourceCount} item{sourceCount === 1 ? "" : "s"}
         </Badge>
       ) : null}
