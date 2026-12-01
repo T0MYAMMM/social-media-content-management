@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Lightbulb, Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { nid, useIdeas, useStore } from "@/components/templates/personal-brand/shared/store";
 import type {
@@ -10,6 +10,8 @@ import type {
   IdeaStatus,
 } from "@/components/templates/personal-brand/shared/types";
 import { Button } from "@/components/ui/button";
+import { SeedGlyph } from "@/components/shared/stage-glyph";
+import { cn } from "@/lib/utils";
 import { IdeaCard } from "./IdeaCard";
 import { IdeaFormDialog } from "./IdeaFormDialog";
 
@@ -95,7 +97,7 @@ export function IdeasView() {
           <h1 className="text-2xl font-semibold tracking-tight">Ideation</h1>
           <p className="text-sm text-muted-foreground">
             Capture sparks, explore hooks, and promote the best ideas into production.
-            <span className="ml-2 tabular-nums text-muted-foreground/80">
+            <span className="ml-2 tabular-nums text-muted-foreground">
               {ideas.length} {ideas.length === 1 ? "idea" : "ideas"}
             </span>
           </p>
@@ -108,7 +110,7 @@ export function IdeasView() {
             <Sparkles className="text-brand" />
             Generate with AI
           </Button>
-          <Button className="bg-brand text-brand-foreground hover:bg-brand/90" onClick={openNew}>
+          <Button onClick={openNew}>
             <Plus />
             New idea
           </Button>
@@ -121,23 +123,30 @@ export function IdeasView() {
           return (
             <section
               key={col.status}
-              className="flex min-h-[12rem] flex-col rounded-lg border border-border/60 bg-muted/30 p-3"
+              className="flex min-h-[12rem] flex-col rounded-xl bg-muted p-3"
             >
               <header className="mb-3 flex items-center justify-between px-0.5">
-                <div>
-                  <h2 className="text-sm font-semibold tracking-tight">{col.label}</h2>
-                  <p className="text-[11px] text-muted-foreground">{col.hint}</p>
+                <div className="flex items-start gap-2">
+                  {/* Every idea status sits in the ideation stage: the seed, muted once archived. */}
+                  <SeedGlyph
+                    size={18}
+                    className={cn("mt-0.5", col.status === "archived" ? "text-muted-foreground" : "text-stage-ideation-mark")}
+                  />
+                  <div>
+                    <h2 className="text-base font-semibold">{col.label}</h2>
+                    <p className="text-xs text-muted-foreground">{col.hint}</p>
+                  </div>
                 </div>
-                <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                <span className="rounded-full border-[1.5px] border-current px-2 py-0.5 text-xs font-bold tabular-nums">
                   {list.length}
                 </span>
               </header>
 
               <div className="flex flex-1 flex-col gap-2.5">
                 {list.length === 0 ? (
-                  <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border/50 py-8 text-center">
-                    <Lightbulb className="size-5 text-muted-foreground/40" />
-                    <p className="text-[11px] text-muted-foreground/60">No ideas here yet</p>
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong py-8 text-center">
+                    <SeedGlyph size={20} className="text-muted-foreground" />
+                    <p className="text-xs text-muted-foreground">No ideas here yet</p>
                   </div>
                 ) : (
                   list.map((idea) => (

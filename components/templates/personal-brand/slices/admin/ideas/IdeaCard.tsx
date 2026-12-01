@@ -23,12 +23,11 @@ import {
 
 const ORDER: IdeaStatus[] = ["spark", "exploring", "approved", "archived"];
 
-/** Pick a subtle chip tint for the idea score band. */
+/** Chip tint for the idea score band (status tokens; the number is always shown). */
 function scoreChipClass(score: number): string {
-  if (score >= 75) return "border-brand/40 bg-brand/10 text-brand";
-  if (score >= 50) return "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400";
-  if (score >= 25) return "border-border/60 bg-muted text-muted-foreground";
-  return "border-border/60 bg-muted/60 text-muted-foreground";
+  if (score >= 75) return "bg-success-tint text-success-ink";
+  if (score >= 50) return "bg-warning-tint text-warning-ink";
+  return "bg-muted text-muted-foreground";
 }
 
 /** A single idea card with title, hook, score, badges, tags and an actions menu. */
@@ -50,10 +49,10 @@ export function IdeaCard({
   const next = idx < ORDER.length - 1 ? ORDER[idx + 1] : null;
 
   return (
-    <div className="group rounded-lg border border-border/60 bg-card p-3 shadow-xs transition hover:border-brand/40 hover:shadow-sm">
+    <div className="group rounded-lg border border-border bg-card p-3 transition hover:border-line-strong">
       <div className="flex items-start justify-between gap-2">
         <span
-          className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${scoreChipClass(
+          className={`inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-semibold tabular-nums ${scoreChipClass(
             idea.score,
           )}`}
           title={`Score ${idea.score}/100`}
@@ -63,10 +62,10 @@ export function IdeaCard({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              size="icon-xs"
+              size="icon-sm"
               variant="ghost"
-              className="opacity-60 transition group-hover:opacity-100"
-              aria-label="Idea actions"
+              className="text-muted-foreground"
+              aria-label={`Actions for ${idea.title}`}
             >
               <MoreHorizontal />
             </Button>
