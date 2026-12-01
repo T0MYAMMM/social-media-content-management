@@ -32,6 +32,7 @@ import { StatusChip } from "../pipeline/StatusChip";
 import { platformMeta, stageFill } from "../pipeline/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/hooks/use-now";
+import { PageTitle } from "@/components/shared/page-title";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const fmt = (n: number) => compact.format(n);
@@ -93,7 +94,7 @@ export function PulseView() {
     <div className="reveal space-y-6">
       {/* Greeting */}
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <PageTitle>
           Good to see you
           {brandName && (
             <>
@@ -101,7 +102,7 @@ export function PulseView() {
               <span className="text-brand">{brandName}</span>
             </>
           )}
-        </h1>
+        </PageTitle>
         <p className="mt-1 text-sm text-muted-foreground">{today}</p>
       </div>
 

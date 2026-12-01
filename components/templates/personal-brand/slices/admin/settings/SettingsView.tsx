@@ -32,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { PageTitle } from "@/components/shared/page-title";
 
 const SECTION_META: Record<string, { title: string; description: string }> = {
   site: { title: "Site settings", description: "Workspace name, branding, and theme." },
@@ -354,7 +355,7 @@ export function SettingsView({ section }: { section: "site" | "team" | "ai" }) {
       <div className="flex items-center gap-2">
         <Icon className="size-5 text-muted-foreground" />
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{meta.title}</h1>
+          <PageTitle>{meta.title}</PageTitle>
           <p className="text-sm text-muted-foreground">{meta.description}</p>
         </div>
       </div>

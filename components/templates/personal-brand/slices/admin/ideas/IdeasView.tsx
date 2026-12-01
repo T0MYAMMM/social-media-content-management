@@ -14,6 +14,7 @@ import { SeedGlyph } from "@/components/shared/stage-glyph";
 import { cn } from "@/lib/utils";
 import { IdeaCard } from "./IdeaCard";
 import { IdeaFormDialog } from "./IdeaFormDialog";
+import { PageTitle } from "@/components/shared/page-title";
 
 const COLUMNS: { status: IdeaStatus; label: string; hint: string }[] = [
   { status: "spark", label: "Spark", hint: "Raw, unfiltered ideas" },
@@ -94,7 +95,7 @@ export function IdeasView() {
     <div className="reveal space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Ideation</h1>
+          <PageTitle>Ideation</PageTitle>
           <p className="text-sm text-muted-foreground">
             Capture sparks, explore hooks, and promote the best ideas into production.
             <span className="ml-2 tabular-nums text-muted-foreground">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { ADMIN_PANEL_BLOCKS } from "./feature-blocks";
+import { PageTitle } from "@/components/shared/page-title";
 
 /**
  * BG-wave overview page rendered at /dashboard/admin/admin-panel.
@@ -16,7 +17,7 @@ export function AdminPanelOverview({ adminBase }: { adminBase: string }) {
         <p className="text-xs uppercase tracking-wider text-muted-foreground">
           Admin Panel
         </p>
-        <h1 className="mt-1 text-2xl font-semibold">Operational tools</h1>
+        <PageTitle className="mt-1">Operational tools</PageTitle>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Cross-template operational features — distinct from CMS (Pages /
           Posts / Landing) which lives in the Pages group, and from the

@@ -21,6 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { PageTitle } from "@/components/shared/page-title";
 
 type SessionId = Id<"copilotSessions">;
 
@@ -178,7 +179,7 @@ export function CopilotView() {
       {/* Header + toolbar */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Copilot</h1>
+          <PageTitle>Copilot</PageTitle>
           <p className="text-sm text-muted-foreground">
             A strategist that knows your brand and content, grounded in your
             workspace.

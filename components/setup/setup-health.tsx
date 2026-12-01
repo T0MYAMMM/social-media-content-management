@@ -8,6 +8,7 @@ import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CORE_VERSION } from "@/lib/headless-core/version";
+import { PageTitle } from "@/components/shared/page-title";
 
 const CONVEX_URL = process.env.NEXT_PUBLIC_CONVEX_URL;
 
@@ -145,7 +146,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-xl px-6 py-16">
       <p className="text-xs font-semibold text-muted-foreground">Setup</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Status website kamu</h1>
+      <PageTitle className="mt-2">Status website kamu</PageTitle>
       <p className="mt-2 text-sm text-muted-foreground">
         Cek satu halaman: apa yang sudah jalan, apa yang masih kurang.
       </p>

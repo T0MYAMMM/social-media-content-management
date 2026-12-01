@@ -1,4 +1,5 @@
 import * as React from "react";
+import { PageTitle } from "@/components/shared/page-title";
 
 /** Shared admin-panel block header. Every BlockView used to inline
  *  this same flex+h1+meta+actions cluster — extracted in BY-wave so
@@ -16,7 +17,7 @@ export function BlockHeader({
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        <PageTitle>{title}</PageTitle>
         {meta !== undefined && meta !== null && (
           <p className="mt-1 text-xs text-muted-foreground">{meta}</p>
         )}

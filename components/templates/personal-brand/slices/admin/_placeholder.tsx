@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageTitle } from "@/components/shared/page-title";
 
 /**
  * Console section placeholder. Each console slice replaces this with its real
@@ -19,7 +20,7 @@ export function ConsolePlaceholder({
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <PageTitle>{title}</PageTitle>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       <Card>

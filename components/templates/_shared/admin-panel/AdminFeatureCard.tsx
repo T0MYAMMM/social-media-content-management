@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { FeatureBlock } from "./feature-blocks";
+import { PageTitle } from "@/components/shared/page-title";
 
 /**
  * BG-wave placeholder card for an Admin Panel feature block. Renders a
@@ -17,7 +18,7 @@ export function AdminFeatureCard({ block }: { block: FeatureBlock }) {
           <Icon className="size-6" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold">{block.label}</h1>
+          <PageTitle>{block.label}</PageTitle>
           <p className="mt-1 text-sm text-muted-foreground">{block.description}</p>
         </div>
       </header>
