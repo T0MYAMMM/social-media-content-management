@@ -49,6 +49,13 @@ export function DashboardShell({
     primaryNavGroups?.flatMap((g) => g.items) ?? primaryNav ?? [];
   return (
     <SidebarProvider defaultOpen>
+      {/* First focus stop: skips the sidebar and top bar (about 20 stops). */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-md focus:bg-card focus:px-4 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-overlay"
+      >
+        Skip to content
+      </a>
       <AdminSidebar
         brand={brand}
         appLabel={appLabel}
@@ -70,7 +77,9 @@ export function DashboardShell({
           notifCount={notifCount}
           actions={topbarActions}
         />
-        <div className="flex-1 overflow-auto p-4 md:p-6 min-w-0">{children}</div>
+        <div id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 md:p-6 min-w-0 outline-none">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );
