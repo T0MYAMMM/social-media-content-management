@@ -8,7 +8,13 @@ import "./globals.css";
 
 // Seed to Bloom pairing (tokens-b.json): Parkinsans' round, open shapes for titles
 // and big numbers; Rubik's softened corners and sturdy numerals for the UI.
-const display = Parkinsans({ subsets: ["latin"], variable: "--font-parkinsans", display: "swap" });
+// next/font has no fallback metrics for Parkinsans, so skip the size-adjusted fallback.
+const display = Parkinsans({
+  subsets: ["latin"],
+  variable: "--font-parkinsans",
+  display: "swap",
+  adjustFontFallback: false,
+});
 const ui = Rubik({ subsets: ["latin"], variable: "--font-rubik", display: "swap" });
 
 export const metadata: Metadata = {
