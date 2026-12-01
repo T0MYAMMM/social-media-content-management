@@ -34,6 +34,7 @@ import type { SocialAccount, Platform } from "@/components/templates/personal-br
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/shared/page-title";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
@@ -191,12 +192,12 @@ function AccountCard({
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
-        <div className="flex items-center gap-1">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+        <div className="flex flex-wrap items-center gap-1">
           <Button
             variant={live ? "ghost" : "default"}
             size="sm"
-            className={cn("h-7 gap-1.5 text-xs", !live && "bg-brand text-brand-foreground hover:bg-brand/90")}
+            className="gap-1.5 text-xs"
             disabled={busy !== null}
             onClick={onConnect}
           >
@@ -204,17 +205,17 @@ function AccountCard({
             {live ? "Reconnect" : status === "disconnected" ? "Connect" : "Authorise"}
           </Button>
           {account.connected && (
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={onDisconnect}>
+            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={onDisconnect}>
               <Unlink className="size-3.5" />
               Disconnect
             </Button>
           )}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 gap-1.5 text-xs"
+            className="gap-1.5 text-xs"
             disabled={busy !== null || status === "disconnected" || status === "expired"}
             onClick={onSync}
           >
@@ -223,10 +224,10 @@ function AccountCard({
           </Button>
           <Button
             variant="ghost"
-            size="sm"
-            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-danger-text"
             onClick={onDelete}
-            aria-label="Remove account"
+            aria-label={`Remove @${account.handle.replace(/^@/, "")}`}
           >
             <Trash2 className="size-3.5" />
           </Button>
@@ -245,8 +246,10 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
   const [handle, setHandle] = React.useState("");
   const [displayName, setDisplayName] = React.useState("");
   const [platform, setPlatform] = React.useState<Platform>("instagram");
+  const [handleError, setHandleError] = React.useState<string | null>(null);
 
   const reset = () => {
+    setHandleError(null);
     setHandle("");
     setDisplayName("");
     setPlatform("instagram");
@@ -255,7 +258,8 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
   const submit = () => {
     const h = handle.trim().replace(/^@/, "");
     if (!h) {
-      toast.error("Enter a handle");
+      setHandleError("Enter a handle, for example yourhandle.");
+      document.getElementById("add-handle")?.focus();
       return;
     }
     onAdd({
@@ -312,9 +316,19 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
             <Input
               id="add-handle"
               value={handle}
-              onChange={(e) => setHandle(e.target.value)}
+              onChange={(e) => {
+                setHandle(e.target.value);
+                if (handleError) setHandleError(null);
+              }}
               placeholder="yourhandle"
+              aria-invalid={handleError ? true : undefined}
+              aria-describedby={handleError ? "add-handle-error" : undefined}
             />
+            {handleError && (
+              <p id="add-handle-error" className="text-xs font-medium text-danger-text">
+                {handleError}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="add-name">Display name</Label>
@@ -385,7 +399,7 @@ export function AccountsView() {
       const accountId = a.id as Id<"socialAccounts">;
       const res =
         a.platform === "instagram" ? await syncInstagram({ accountId }) : await syncThreads({ accountId });
-      if (res.ok) toast.success(`Synced @${a.handle.replace(/^@/, "")} — analytics updated`);
+      if (res.ok) toast.success(`Synced @${a.handle.replace(/^@/, "")}. Analytics updated.`);
       else toast.error(res.notice);
     } catch {
       toast.error("Sync failed. Please try again.");
@@ -398,7 +412,7 @@ export function AccountsView() {
     <div className="reveal space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Accounts</h1>
+          <PageTitle>Accounts</PageTitle>
           <p className="text-sm text-muted-foreground">
             Connect and manage your Instagram and Threads profiles.
           </p>
@@ -416,8 +430,8 @@ export function AccountsView() {
               Add the profile, then press <span className="font-medium text-foreground">Connect</span> to authorise
               Cadence through Meta (Instagram) or Threads. Once connected, scheduled content is published
               automatically and <span className="font-medium text-foreground">Sync now</span> pulls analytics. The app
-              keys are set on the Convex deployment — see{" "}
-              <span className="font-medium text-foreground">Admin Panel → Integrations</span>.
+              keys are set on the Convex deployment (see{" "}
+              <span className="font-medium text-foreground">Admin Panel → Integrations</span>).
             </p>
           </div>
         </CardContent>
