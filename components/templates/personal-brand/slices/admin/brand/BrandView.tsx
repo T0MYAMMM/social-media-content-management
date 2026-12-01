@@ -7,6 +7,7 @@ import { Sparkles, Plus, X, Check, ThumbsUp, ThumbsDown } from "lucide-react";
 import { useBrand, useStore } from "@/components/templates/personal-brand/shared/store";
 import type { BrandProfile } from "@/components/templates/personal-brand/shared/types";
 import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/shared/page-title";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -84,7 +85,7 @@ function ChipEditor({
                 <button
                   type="button"
                   onClick={() => onChange(values.filter((x) => x !== v))}
-                  className="-ml-1 grid size-8 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="-ml-1 grid size-8 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground touch:size-11"
                   aria-label={`Remove ${v}`}
                 >
                   <X className="size-3.5" />
@@ -148,8 +149,8 @@ function ListEditor({
               <button
                 type="button"
                 onClick={() => onChange(values.filter((_, idx) => idx !== i))}
-                className="text-muted-foreground hover:text-destructive"
-                aria-label="Remove"
+                className="-my-1 -mr-1 grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-danger-text touch:size-11"
+                aria-label={`Remove ${v}`}
               >
                 <X className="size-3.5" />
               </button>
@@ -231,9 +232,9 @@ export function BrandView() {
   return (
     <div className="reveal space-y-6 pb-24">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Brand Profile</h1>
+        <PageTitle>Brand Profile</PageTitle>
         <p className="text-sm text-muted-foreground">
-          Your voice, pillars, audience, and goals — the spine of the AI copilot.
+          Your voice, pillars, audience, and goals: the spine of the AI copilot.
         </p>
       </div>
 
@@ -291,7 +292,7 @@ export function BrandView() {
                 id="voice"
                 value={form.voice}
                 onChange={(e) => set("voice", e.target.value)}
-                placeholder="How we sound — sentence rhythm, vocabulary, attitude…"
+                placeholder="How we sound: sentence rhythm, vocabulary, attitude…"
                 rows={4}
               />
             </div>
@@ -310,7 +311,7 @@ export function BrandView() {
                 id="audience"
                 value={form.audience}
                 onChange={(e) => set("audience", e.target.value)}
-                placeholder="Who we talk to — their context, what they care about…"
+                placeholder="Who we talk to: their context, what they care about…"
                 rows={4}
               />
             </div>
@@ -320,7 +321,7 @@ export function BrandView() {
                 id="goals"
                 value={form.goals}
                 onChange={(e) => set("goals", e.target.value)}
-                placeholder="What success looks like — growth, depth, conversions…"
+                placeholder="What success looks like: growth, depth, conversions…"
                 rows={4}
               />
             </div>
