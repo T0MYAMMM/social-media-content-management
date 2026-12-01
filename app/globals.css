@@ -1,64 +1,194 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display), Georgia, "Times New Roman", serif;
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Fonts come from next/font on <html> (app/layout.tsx). `inline` so the
+   utilities read the next/font variables where they are defined. */
+@theme inline {
+  --font-sans: var(--font-rubik), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-parkinsans), ui-rounded, system-ui, sans-serif;
 }
 
-/* Editorial / warm-paper palette — sophisticated personal-brand aesthetic.
-   Neutrals carry a subtle warm hue (not sterile gray); one confident
-   terracotta accent for highlights, links, focus. */
+/* Direction B, "Seed to Bloom" (DESIGN.md, docs/design/directions/tokens-b.json).
+   Mint-white base, dark green ink, one grape accent for action, focus and
+   selection. Pastel only as stage coding: every stage has a fill, an ink for
+   text on that fill, and a mark for glyphs on a plain surface.
+   B's "accent" (grape) is shadcn's --primary and --brand. shadcn's --accent
+   keeps its own job, the quiet hover surface, and maps to B's surface-2. */
 :root {
-  --background: oklch(0.992 0.004 83);
-  --foreground: oklch(0.205 0.014 58);
-  --card: oklch(1 0.002 83);
-  --card-foreground: oklch(0.205 0.014 58);
-  --popover: oklch(1 0.002 83);
-  --popover-foreground: oklch(0.205 0.014 58);
-  --primary: oklch(0.245 0.018 55);
-  --primary-foreground: oklch(0.985 0.004 83);
-  --secondary: oklch(0.955 0.01 80);
-  --secondary-foreground: oklch(0.245 0.018 55);
-  --muted: oklch(0.958 0.009 80);
-  --muted-foreground: oklch(0.515 0.02 58);
-  --accent: oklch(0.95 0.013 70);
-  --accent-foreground: oklch(0.245 0.018 55);
-  --brand: oklch(0.585 0.13 42);
-  --brand-foreground: oklch(0.99 0.005 83);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.9 0.011 74);
-  --input: oklch(0.9 0.011 74);
-  --ring: oklch(0.585 0.13 42);
-  --radius: 0.5rem;
-  --shadow-soft: 0 1px 2px oklch(0.2 0.02 60 / 0.04), 0 8px 24px -12px oklch(0.2 0.02 60 / 0.12);
-  --shadow-lift: 0 2px 4px oklch(0.2 0.02 60 / 0.05), 0 18px 40px -16px oklch(0.2 0.02 60 / 0.18);
+  /* B semantic roles */
+  --bg: #f5fdf6;
+  --surface: #ffffff;
+  --surface-2: #ebf5ec;
+  --line: #d9e4de;
+  --line-strong: #6a8076;
+  --control-line: #6a8076;
+  --ink: #112a21;
+  --ink-muted: #485e55;
+  --grape: #773ac1;
+  --on-grape: #ffffff;
+  --accent-ink: #773ac1;
+  --focus: #773ac1;
+  --danger-solid: #cc2827;
+  --danger-on-solid: #ffffff;
+  --danger-tint: #ffe6e4;
+  --danger-ink: #a50e19;
+  --danger-text: #a50e19;
+  --warning-tint: #ffedc7;
+  --warning-ink: #704509;
+  --warning-mark: #b6770b;
+  --success-tint: #d7f7d7;
+  --success-ink: #245427;
+  --success-mark: #418e47;
+
+  /* Stages: fill (pastel), ink (text on fill), mark (glyph on a surface). */
+  --stage-ideation-fill: #f7f1bb;
+  --stage-ideation-ink: #5a440d;
+  --stage-ideation-mark: #9c7c22;
+  --stage-production-fill: #ffe2ca;
+  --stage-production-ink: #773913;
+  --stage-production-mark: #bb672c;
+  --stage-scheduled-fill: #cef0fe;
+  --stage-scheduled-ink: #034d73;
+  --stage-scheduled-mark: #2584b2;
+  --stage-published-fill: #d1f5d1;
+  --stage-published-ink: #1c5228;
+  --stage-published-mark: #418e47;
+  --stage-failed-fill: #ffe6e4;
+  --stage-failed-ink: #a50e19;
+  --stage-failed-mark: #d02c2a;
+
+  /* Pillars: dot colours only (a dot plus a label, never a fill). */
+  --pillar-1: #c05b6b; /* rose */
+  --pillar-2: #b55d92; /* berry */
+  --pillar-3: #926abe; /* lilac */
+  --pillar-4: #6a78cd; /* indigo */
+  --pillar-5: #009390; /* teal */
+  --pillar-6: #5d913c; /* leaf */
+  --pillar-7: #83870b; /* olive */
+  --pillar-8: #b66c18; /* clay */
+
+  --shadow-drag: 0 2px 4px rgb(20 50 40 / 0.08), 0 16px 30px -12px rgb(20 50 40 / 0.24);
+  --shadow-overlay: 0 4px 8px rgb(20 50 40 / 0.08), 0 24px 48px -16px rgb(20 50 40 / 0.28);
 }
 
 .dark {
-  --background: oklch(0.175 0.01 58);
-  --foreground: oklch(0.96 0.006 83);
-  --card: oklch(0.213 0.012 58);
-  --card-foreground: oklch(0.96 0.006 83);
-  --popover: oklch(0.213 0.012 58);
-  --popover-foreground: oklch(0.96 0.006 83);
-  --primary: oklch(0.96 0.006 83);
-  --primary-foreground: oklch(0.213 0.012 58);
-  --secondary: oklch(0.27 0.014 58);
-  --secondary-foreground: oklch(0.96 0.006 83);
-  --muted: oklch(0.27 0.014 58);
-  --muted-foreground: oklch(0.71 0.016 78);
-  --accent: oklch(0.3 0.016 60);
-  --accent-foreground: oklch(0.96 0.006 83);
-  --brand: oklch(0.72 0.12 48);
-  --brand-foreground: oklch(0.18 0.01 58);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 0.1);
-  --input: oklch(1 0 0 / 0.15);
-  --ring: oklch(0.72 0.12 48);
-  --shadow-soft: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px -12px oklch(0 0 0 / 0.55);
-  --shadow-lift: 0 2px 4px oklch(0 0 0 / 0.35), 0 18px 40px -16px oklch(0 0 0 / 0.6);
+  --bg: #0b1914;
+  --surface: #14241f;
+  --surface-2: #111f1a;
+  --line: #2b3c36;
+  --line-strong: #6f867d;
+  --control-line: #5d7169;
+  --ink: #ecf4ee;
+  --ink-muted: #aabdb2;
+  --grape: #be9df7;
+  --on-grape: #1e142e;
+  --accent-ink: #c8aefa;
+  --focus: #c8aefa;
+  --danger-solid: #f66d67;
+  --danger-on-solid: #250e0d;
+  --danger-tint: #efbcb9;
+  --danger-ink: #62090f;
+  --danger-text: #ff958d;
+  --warning-tint: #e7cf94;
+  --warning-ink: #412805;
+  --warning-mark: #e8be62;
+  --success-tint: #afdbb4;
+  --success-ink: #093517;
+  --success-mark: #80cd8b;
+
+  /* Dark keeps the pastel fills, with deeper inks. */
+  --stage-ideation-fill: #dcd39a;
+  --stage-ideation-ink: #3c2b02;
+  --stage-ideation-mark: #e0d385;
+  --stage-production-fill: #e9c2a4;
+  --stage-production-ink: #4d1e04;
+  --stage-production-mark: #eab084;
+  --stage-scheduled-fill: #a9d2e5;
+  --stage-scheduled-ink: #003051;
+  --stage-scheduled-mark: #80c1e1;
+  --stage-published-fill: #afdbb4;
+  --stage-published-ink: #093517;
+  --stage-published-mark: #91d099;
+  --stage-failed-fill: #efbcb9;
+  --stage-failed-ink: #62090f;
+  --stage-failed-mark: #f97770;
+
+  --pillar-1: #ec8a97;
+  --pillar-2: #e08bbc;
+  --pillar-3: #bc97e8;
+  --pillar-4: #95a4f6;
+  --pillar-5: #28c2be;
+  --pillar-6: #89bc6d;
+  --pillar-7: #adb252;
+  --pillar-8: #e19956;
+
+  --shadow-drag: 0 2px 4px rgb(0 0 0 / 0.35), 0 14px 28px -10px rgb(0 0 0 / 0.6);
+  --shadow-overlay: 0 4px 8px rgb(0 0 0 / 0.35), 0 24px 48px -16px rgb(0 0 0 / 0.65);
+}
+
+/* Derived roles, shared by both modes (they follow the values above). */
+:root,
+.dark {
+  /* Publishing uses the scheduled colours; the in-flight glyph sets it apart. */
+  --stage-publishing-fill: var(--stage-scheduled-fill);
+  --stage-publishing-ink: var(--stage-scheduled-ink);
+  --stage-publishing-mark: var(--stage-scheduled-mark);
+
+  /* Hover = 14% ink mixed into the solid, as in b.html. */
+  --accent-hover: color-mix(in oklab, var(--grape) 86%, var(--ink));
+  --danger-solid-hover: color-mix(in oklab, var(--danger-solid) 86%, var(--ink));
+
+  /* Disabled: readable, no opacity (Figma fix round 1, finding 5). */
+  --disabled-fill: var(--surface-2);
+  --disabled-ink: var(--ink-muted);
+  --disabled-line: var(--line);
+
+  /* shadcn roles mapped to B */
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--grape);
+  --primary-foreground: var(--on-grape);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--ink);
+  --brand: var(--grape);
+  --brand-foreground: var(--on-grape);
+  --destructive: var(--danger-solid);
+  --destructive-foreground: var(--danger-on-solid);
+  --border: var(--line);
+  --input: var(--control-line);
+  --ring: var(--focus);
+
+  /* Sidebar: a plain surface beside the mint page; the active item sits on surface-2. */
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--grape);
+  --sidebar-primary-foreground: var(--on-grape);
+  --sidebar-accent: var(--surface-2);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--focus);
+
+  /* Charts: the accent leads; further series use stage marks (3:1 on surfaces). */
+  --chart-1: var(--grape);
+  --chart-2: var(--stage-scheduled-mark);
+  --chart-3: var(--stage-published-mark);
+  --chart-4: var(--stage-production-mark);
+  --chart-5: var(--stage-ideation-mark);
+
+  /* Elevation: level 0 is flat (no shadow). Legacy names map onto the levels. */
+  --shadow-soft: none;
+  --shadow-lift: var(--shadow-overlay);
+
+  --radius: 12px;
 }
 
 @theme inline {
@@ -83,84 +213,186 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-control-line: var(--control-line);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-hover: var(--accent-hover);
+  --color-disabled-fill: var(--disabled-fill);
+  --color-disabled-ink: var(--disabled-ink);
+  --color-disabled-line: var(--disabled-line);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-danger-on-solid: var(--danger-on-solid);
+  --color-danger-tint: var(--danger-tint);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-text: var(--danger-text);
+  --color-warning-tint: var(--warning-tint);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-mark: var(--warning-mark);
+  --color-success-tint: var(--success-tint);
+  --color-success-ink: var(--success-ink);
+  --color-success-mark: var(--success-mark);
+
+  --color-stage-ideation-fill: var(--stage-ideation-fill);
+  --color-stage-ideation-ink: var(--stage-ideation-ink);
+  --color-stage-ideation-mark: var(--stage-ideation-mark);
+  --color-stage-production-fill: var(--stage-production-fill);
+  --color-stage-production-ink: var(--stage-production-ink);
+  --color-stage-production-mark: var(--stage-production-mark);
+  --color-stage-scheduled-fill: var(--stage-scheduled-fill);
+  --color-stage-scheduled-ink: var(--stage-scheduled-ink);
+  --color-stage-scheduled-mark: var(--stage-scheduled-mark);
+  --color-stage-publishing-fill: var(--stage-publishing-fill);
+  --color-stage-publishing-ink: var(--stage-publishing-ink);
+  --color-stage-publishing-mark: var(--stage-publishing-mark);
+  --color-stage-published-fill: var(--stage-published-fill);
+  --color-stage-published-ink: var(--stage-published-ink);
+  --color-stage-published-mark: var(--stage-published-mark);
+  --color-stage-failed-fill: var(--stage-failed-fill);
+  --color-stage-failed-ink: var(--stage-failed-ink);
+  --color-stage-failed-mark: var(--stage-failed-mark);
+
+  --color-pillar-1: var(--pillar-1);
+  --color-pillar-2: var(--pillar-2);
+  --color-pillar-3: var(--pillar-3);
+  --color-pillar-4: var(--pillar-4);
+  --color-pillar-5: var(--pillar-5);
+  --color-pillar-6: var(--pillar-6);
+  --color-pillar-7: var(--pillar-7);
+  --color-pillar-8: var(--pillar-8);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* B radius set: 8 small inner shapes, 12 controls, 22 cards, 28 columns and panels. */
+  --radius-xs: 8px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-2xl: 28px;
+  --radius-3xl: 28px;
+  --radius-control: 12px;
+  --radius-card: 22px;
+  --radius-panel: 28px;
+  --radius-leaf: 28px 8px 28px 8px;
+
+  --shadow-drag: var(--shadow-drag);
+  --shadow-overlay: var(--shadow-overlay);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
 }
 
-* {
-  border-color: var(--color-border);
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Parkinsans is the display face: page titles and big numbers only.
+     Section and column titles stay in Rubik (tokens-b.json "title"). */
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: var(--color-brand);
+    color: var(--color-brand-foreground);
+  }
+
+  /* Every enabled control shows a pointer; disabled ones say so (R-39). */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]):not([data-disabled]),
+  [role="option"]:not([aria-disabled="true"]):not([data-disabled]) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Default visible focus: 2 px ring, 2 px offset. Components that draw their
+     own ring (shadcn focus-visible:ring-*) replace the outline on purpose. */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
 }
 
-html {
-  scroll-behavior: smooth;
+a,
+button {
+  transition: color 0.18s var(--ease-standard), background-color 0.18s var(--ease-standard),
+    border-color 0.18s var(--ease-standard), opacity 0.18s var(--ease-standard),
+    box-shadow 0.18s var(--ease-standard);
 }
 
-body {
-  background: var(--color-background);
-  color: var(--color-foreground);
-  /* faint warm grain/texture so large fills aren't flat */
-  background-image: radial-gradient(oklch(0.55 0.05 60 / 0.025) 1px, transparent 1px);
-  background-size: 22px 22px;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Editorial display headings — serif with tight optical tracking. */
-h1, h2, h3 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.018em;
-  font-optical-sizing: auto;
-}
-h1 { line-height: 1.04; }
-
-/* Refined selection + focus + interactive transitions. */
-::selection {
-  background: var(--color-brand);
-  color: var(--color-brand-foreground);
-}
-a, button {
-  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease,
-    opacity 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-/* Staggered page-load reveal — use class="reveal" + optional inline --d delay. */
+/* Page-load reveal, use class="reveal" + optional inline --d delay. */
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .reveal { animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0s); }
+  .reveal { animation: fade-up 0.6s var(--ease-enter) both; animation-delay: var(--d, 0s); }
 }
 
-/* ============================================================
-   Motion & interaction polish — smoother easing, hover lift,
-   tactile press, animated link underline, distinct sidebar active.
-   Un-layered so it wins over Tailwind utility defaults.
-   ============================================================ */
-
-/* Nicer easing on the base interactive transition (set in the block above). */
-a, button { transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-
+/* Publishing, in flight: the bud breathes open and closed (2 x 900 ms), then stops. */
+@keyframes stage-breathe {
+  from { transform: scale(0.86); }
+  to { transform: scale(1.06); }
+}
 @media (prefers-reduced-motion: no-preference) {
-  /* Cards wrapped in a link feel alive: lift + shadow + brand-tinted border. */
-  a [data-slot="card"] {
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.28s ease, border-color 0.28s ease;
-    will-change: transform;
+  .stage-in-flight {
+    transform-origin: 12px 14px;
+    animation: stage-breathe 900ms var(--ease-standard) 2 alternate;
   }
-  a:hover [data-slot="card"] {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-lift);
-    border-color: color-mix(in oklch, var(--brand) 38%, var(--border));
-  }
+}
 
-  /* Tactile press on buttons / clickables. */
-  button:active,
-  [role="button"]:active,
-  a [data-slot="card"]:active {
-    transform: scale(0.985);
+/* Utility loops (spinners, skeleton pulses) stop when the user asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .animate-pulse,
+  .animate-ping,
+  .animate-bounce {
+    animation: none;
   }
 }
 
@@ -178,34 +410,35 @@ a, button { transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.18s var(--ease-standard);
 }
 .link-underline:hover::after {
   transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .link-underline::after { transition: none; }
 }
 
 /* Sidebar nav: smooth state changes (default only transitions size). */
 [data-slot="sidebar-menu-button"],
 [data-slot="sidebar-menu-sub-button"] {
-  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease,
-    font-weight 0.2s ease;
+  transition: background-color 0.18s var(--ease-standard), color 0.18s var(--ease-standard);
 }
 
-/* DISTINCT active item: brand tint + brand text + left accent bar. */
+/* Active item: surface-2 with accent-ink text (Figma nav item, active). */
 [data-slot="sidebar-menu-button"][data-active="true"],
 [data-slot="sidebar-menu-sub-button"][data-active="true"] {
-  background: color-mix(in oklch, var(--brand) 14%, transparent);
-  color: var(--brand);
+  background: var(--surface-2);
+  color: var(--accent-ink);
   font-weight: 600;
-  box-shadow: inset 2px 0 0 0 var(--brand);
 }
 [data-slot="sidebar-menu-button"][data-active="true"] svg,
 [data-slot="sidebar-menu-sub-button"][data-active="true"] svg {
-  color: var(--brand);
+  color: var(--accent-ink);
   opacity: 1;
 }
 [data-slot="sidebar-menu-button"][data-active="true"]:hover,
 [data-slot="sidebar-menu-sub-button"][data-active="true"]:hover {
-  background: color-mix(in oklch, var(--brand) 20%, transparent);
-  color: var(--brand);
+  background: var(--surface-2);
+  color: var(--accent-ink);
 }
