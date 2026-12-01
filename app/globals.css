@@ -4,7 +4,14 @@
 
 /* Touch: small screens and coarse pointers. Controls reach the 44 px target here
    (DESIGN.md, tokens-b size/target); a desktop mouse keeps the compact sizes. */
-@custom-variant touch (@media (width < 40rem), (pointer: coarse));
+@custom-variant touch {
+  @media (width < 40rem) {
+    @slot;
+  }
+  @media (pointer: coarse) {
+    @slot;
+  }
+}
 
 /* Fonts come from next/font on <html> (app/layout.tsx). `inline` so the
    utilities read the next/font variables where they are defined. */
