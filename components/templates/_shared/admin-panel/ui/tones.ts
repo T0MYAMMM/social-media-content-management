@@ -2,16 +2,17 @@
 // used by every admin-panel block. Each tone returns a triple so
 // consumers don't re-roll the recipe in per-block seed.ts files.
 //
-// SEMANTICS (locked, BY-wave 2026-05-21):
-//   success   emerald   active / connected / delivered / ok
-//   warn      amber     pending / rate-limited / warning / invited
-//   danger    rose      failing / error / alert / revoked / deleted
-//   neutral   zinc      paused / info severity / viewer / default
-//   info      sky       transient state change / fast tier / export
-//   accent    violet    publish action / frontier tier / admin role
-//   elevated  amber     owner role / premium scope (visual alias of
-//                       warn but distinct semantic key so downstream
-//                       can re-theme without affecting warnings)
+// SEMANTICS (locked, BY-wave 2026-05-21), on the Seed to Bloom theme tokens
+// (app/globals.css) so every tone passes WCAG AA in Light and Dark:
+//   success   success tint/ink    active / connected / delivered / ok
+//   warn      warning tint/ink    pending / rate-limited / warning / invited
+//   danger    danger tint/ink     failing / error / alert / revoked / deleted
+//   neutral   surface-2/ink-muted paused / info severity / viewer / default
+//   info      scheduled fill/ink  transient state change / fast tier / export
+//   accent    surface-2/grape ink publish action / frontier tier / admin role
+//   elevated  warning tint/ink    owner role / premium scope (visual alias of
+//                                 warn but distinct semantic key so downstream
+//                                 can re-theme without affecting warnings)
 //
 // Usage:
 //   import { TONES } from "@/components/templates/_shared/admin-panel/ui/tones";
@@ -39,38 +40,38 @@ type ToneTriple = {
 
 export const TONES: Record<ToneKey, ToneTriple> = {
   success: {
-    badge: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-    dot: "bg-emerald-500",
-    text: "text-emerald-300",
+    badge: "bg-success-tint text-success-ink border-transparent",
+    dot: "bg-success-mark",
+    text: "text-success-text",
   },
   warn: {
-    badge: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-    dot: "bg-amber-500",
-    text: "text-amber-300",
+    badge: "bg-warning-tint text-warning-ink border-transparent",
+    dot: "bg-warning-mark",
+    text: "text-warning-text",
   },
   danger: {
-    badge: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-    dot: "bg-rose-500",
-    text: "text-rose-300",
+    badge: "bg-danger-tint text-danger-ink border-transparent",
+    dot: "bg-stage-failed-mark",
+    text: "text-danger-text",
   },
   neutral: {
-    badge: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
-    dot: "bg-zinc-500",
-    text: "text-zinc-300",
+    badge: "bg-surface-2 text-muted-foreground border-line",
+    dot: "bg-line-strong",
+    text: "text-muted-foreground",
   },
   info: {
-    badge: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-    dot: "bg-sky-500",
-    text: "text-sky-300",
+    badge: "bg-stage-scheduled-fill text-stage-scheduled-ink border-transparent",
+    dot: "bg-stage-scheduled-mark",
+    text: "text-info-text",
   },
   accent: {
-    badge: "bg-violet-500/15 text-violet-300 border-violet-500/30",
-    dot: "bg-violet-500",
-    text: "text-violet-300",
+    badge: "bg-surface-2 text-accent-ink border-primary",
+    dot: "bg-primary",
+    text: "text-accent-ink",
   },
   elevated: {
-    badge: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-    dot: "bg-amber-500",
-    text: "text-amber-300",
+    badge: "bg-warning-tint text-warning-ink border-transparent",
+    dot: "bg-warning-mark",
+    text: "text-warning-text",
   },
 };

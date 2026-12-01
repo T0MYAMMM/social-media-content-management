@@ -79,7 +79,7 @@ export function OAuthCallback() {
       )}
       {view.kind === "done" && (
         <>
-          <CheckCircle2 className="size-8 text-green-600 dark:text-green-400" />
+          <CheckCircle2 className="size-8 text-success-text" />
           <p className="text-sm">{view.text}</p>
         </>
       )}

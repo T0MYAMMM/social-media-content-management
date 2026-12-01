@@ -1,13 +1,13 @@
 import { TONES } from "../../ui/tones";
 import type { AiConfig, AiModel, AiProvider, ModerationRule } from "./types";
 
-// Provider tones are BRAND colors (not semantic) — kept literal so
-// they don't drift if the semantic palette is re-themed.
+// Providers are told apart by their name, not by colour: every provider badge
+// uses the neutral tone so it reads in Light and Dark.
 export const PROVIDERS: AiProvider[] = [
-  { id: "anthropic", label: "Anthropic", tone: "bg-amber-500/15 text-amber-300 border-amber-500/30",   status: "connected",    keyTail: "k7Q2", docsUrl: "https://docs.anthropic.com/" },
-  { id: "openai",    label: "OpenAI",    tone: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", status: "connected",    keyTail: "4F9b", docsUrl: "https://platform.openai.com/docs" },
-  { id: "mistral",   label: "Mistral",   tone: "bg-sky-500/15 text-sky-300 border-sky-500/30",         status: "rate-limited", keyTail: "x12M", docsUrl: "https://docs.mistral.ai/" },
-  { id: "google",    label: "Google AI", tone: "bg-violet-500/15 text-violet-300 border-violet-500/30", status: "missing-key",                   docsUrl: "https://ai.google.dev/" },
+  { id: "anthropic", label: "Anthropic", tone: TONES.neutral.badge, status: "connected",    keyTail: "k7Q2", docsUrl: "https://docs.anthropic.com/" },
+  { id: "openai",    label: "OpenAI",    tone: TONES.neutral.badge, status: "connected",    keyTail: "4F9b", docsUrl: "https://platform.openai.com/docs" },
+  { id: "mistral",   label: "Mistral",   tone: TONES.neutral.badge, status: "rate-limited", keyTail: "x12M", docsUrl: "https://docs.mistral.ai/" },
+  { id: "google",    label: "Google AI", tone: TONES.neutral.badge, status: "missing-key",                   docsUrl: "https://ai.google.dev/" },
 ];
 
 export const STATUS_META: Record<

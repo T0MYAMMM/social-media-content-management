@@ -29,9 +29,9 @@ export function DiffTree({
             className="grid grid-cols-[140px_1fr_auto_1fr] items-start gap-2 px-3 py-2 text-xs"
           >
             <span className="truncate font-mono text-muted-foreground">{key}</span>
-            <DiffValue value={before} tone="rose" />
+            <DiffValue value={before} tone="removed" />
             <ArrowRight className="mt-1 size-3 text-muted-foreground/60" aria-hidden />
-            <DiffValue value={after} tone="emerald" />
+            <DiffValue value={after} tone="added" />
           </li>
         ))}
       </ul>
@@ -39,8 +39,8 @@ export function DiffTree({
   );
 }
 
-function DiffValue({ value, tone }: { value: unknown; tone: "rose" | "emerald" }) {
-  const toneClass = tone === "rose" ? "text-rose-300" : "text-emerald-300";
+function DiffValue({ value, tone }: { value: unknown; tone: "removed" | "added" }) {
+  const toneClass = tone === "removed" ? "text-danger-text" : "text-success-text";
   if (value === null) {
     return <span className="font-mono italic text-muted-foreground">null</span>;
   }

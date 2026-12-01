@@ -166,7 +166,7 @@ function StepRow({
   children: React.ReactNode;
 }) {
   const Icon = state === "done" ? CheckCircle2 : state === "warn" ? AlertTriangle : Circle;
-  const color = state === "done" ? "text-brand" : state === "warn" ? "text-amber-500" : "text-muted-foreground/50";
+  const color = state === "done" ? "text-brand" : state === "warn" ? "text-warning-text" : "text-muted-foreground";
   return (
     <div className="flex gap-3 p-5">
       <Icon className={`mt-0.5 size-5 shrink-0 ${color}`} />

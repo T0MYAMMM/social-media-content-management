@@ -119,7 +119,7 @@ function KpiCard({ kpi }: { kpi: KpiCardData }) {
       <p className="text-xs uppercase tracking-wide text-muted-foreground">{kpi.label}</p>
       <p className="mt-1 font-mono text-xl tabular-nums">{kpi.value}</p>
       <div className="mt-1 flex items-center gap-1.5 text-xs">
-        <span className={good ? "text-emerald-400" : "text-rose-400"}>
+        <span className={good ? "text-success-text" : "text-danger-text"}>
           <Icon className="inline size-3" />
           {kpi.deltaPct > 0 ? "+" : ""}
           {kpi.deltaPct.toFixed(1)}%

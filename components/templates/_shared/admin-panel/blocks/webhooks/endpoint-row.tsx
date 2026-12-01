@@ -35,7 +35,7 @@ export function EndpointRow({
         </Badge>
         <p className="truncate text-sm font-medium">{endpoint.description}</p>
         {endpoint.failingRetries > 0 && (
-          <span className="flex items-center gap-1 text-xs text-rose-400">
+          <span className="flex items-center gap-1 text-xs text-danger-text">
             <AlertTriangle className="size-3" />
             {endpoint.failingRetries} retries
           </span>

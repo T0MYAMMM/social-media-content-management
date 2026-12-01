@@ -18,13 +18,13 @@ export function FunnelList() {
               <span className="font-mono tabular-nums text-muted-foreground">
                 {s.count.toLocaleString()}
                 {dropPct !== null && (
-                  <span className="ml-2 text-rose-400">−{dropPct.toFixed(0)}%</span>
+                  <span className="ml-2 text-danger-text">−{dropPct.toFixed(0)}%</span>
                 )}
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-violet-500/70 to-violet-500/30"
+                className="h-full rounded-full bg-chart-1"
                 style={{ width: `${pct}%` }}
               />
             </div>

@@ -90,7 +90,7 @@ function ConnectionBadge({ status, expiresAt, now }: { status: TokenStatus; expi
   switch (status) {
     case "active":
       return (
-        <Badge variant="outline" className="gap-1 font-normal text-green-600 dark:text-green-400">
+        <Badge variant="outline" className="gap-1 border-transparent bg-success-tint font-normal text-success-ink">
           <CheckCircle2 className="size-3" />
           Connected
         </Badge>
@@ -98,7 +98,7 @@ function ConnectionBadge({ status, expiresAt, now }: { status: TokenStatus; expi
     case "expiring": {
       const days = Math.max(1, Math.ceil(((expiresAt ?? 0) - now) / 86_400_000));
       return (
-        <Badge variant="outline" className="gap-1 font-normal text-amber-600 dark:text-amber-400">
+        <Badge variant="outline" className="gap-1 border-transparent bg-warning-tint font-normal text-warning-ink">
           <AlertTriangle className="size-3" />
           Expires in {days} {days === 1 ? "day" : "days"}
         </Badge>
@@ -106,7 +106,7 @@ function ConnectionBadge({ status, expiresAt, now }: { status: TokenStatus; expi
     }
     case "expired":
       return (
-        <Badge variant="outline" className="gap-1 border-destructive/40 font-normal text-destructive">
+        <Badge variant="outline" className="gap-1 border-transparent bg-danger-tint font-normal text-danger-ink">
           <AlertTriangle className="size-3" />
           Token expired
         </Badge>

@@ -80,9 +80,9 @@ const platformMeta: Record<Platform, { label: string; icon: React.ComponentType<
 };
 
 const sentimentMeta: Record<Sentiment, { label: string; dot: string; text: string }> = {
-  pos: { label: "Positive", dot: "bg-green-500 dark:bg-green-400", text: "text-green-600 dark:text-green-400" },
-  neu: { label: "Neutral", dot: "bg-amber-500 dark:bg-amber-400", text: "text-amber-600 dark:text-amber-400" },
-  neg: { label: "Negative", dot: "bg-red-500 dark:bg-red-400", text: "text-red-600 dark:text-red-400" },
+  pos: { label: "Positive", dot: "bg-success-mark", text: "text-success-text" },
+  neu: { label: "Neutral", dot: "bg-warning-mark", text: "text-warning-text" },
+  neg: { label: "Negative", dot: "bg-stage-failed-mark", text: "text-danger-text" },
 };
 
 function initials(name: string): string {
