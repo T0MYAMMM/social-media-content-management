@@ -22,20 +22,21 @@ export function StatCard({
 }) {
   const inner = (
     <>
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        {Icon && <Icon className="size-3.5" />}
+      <div className="flex items-center gap-2 text-sm font-semibold">
+        {Icon && <Icon className="size-4 text-muted-foreground" />}
         {label}
       </div>
-      <p className="mt-2 text-2xl font-semibold tracking-tight">{value}</p>
-      {hint && <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>}
+      {/* Big numbers use the display face (DESIGN.md typography). */}
+      <p className="mt-1.5 font-display text-3xl font-bold tracking-tight">{value}</p>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </>
   );
   if (href) {
     return (
-      <Link href={href} className="group rounded-lg border border-border/60 bg-card p-4 transition hover:bg-accent/40">
+      <Link href={href} className="group rounded-lg border border-border bg-card p-4 transition hover:border-line-strong hover:bg-accent">
         {inner}
       </Link>
     );
   }
-  return <div className="rounded-lg border border-border/60 bg-card p-4">{inner}</div>;
+  return <div className="rounded-lg border border-border bg-card p-4">{inner}</div>;
 }

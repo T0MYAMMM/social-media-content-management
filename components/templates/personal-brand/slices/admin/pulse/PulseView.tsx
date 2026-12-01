@@ -28,6 +28,8 @@ import {
 import type { PostMetric } from "@/components/templates/personal-brand/shared/types";
 import { StatCard } from "@/components/templates/_shared/ui/stat-card";
 import { Badge } from "@/components/ui/badge";
+import { StatusChip } from "../pipeline/StatusChip";
+import { platformMeta, stageFill } from "../pipeline/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/hooks/use-now";
 
@@ -137,28 +139,20 @@ export function PulseView() {
           {upNext.length === 0 ? (
             <Empty>Nothing scheduled. Plan your next post.</Empty>
           ) : (
-            <ul className="divide-y divide-border/60">
+            // A small set keeps stage-filled cards (DESIGN.md); text uses the stage ink only.
+            <ul className="space-y-2">
               {upNext.map((i) => (
-                <li key={i.id} className="flex items-center gap-3 py-2.5">
-                  <div className="flex size-9 shrink-0 flex-col items-center justify-center rounded-md bg-accent/60 text-center">
-                    <span className="text-[10px] uppercase text-muted-foreground">
-                      {i.scheduledAt
-                        ? new Date(i.scheduledAt).toLocaleDateString("en-US", { month: "short" })
-                        : ""}
-                    </span>
-                    <span className="-mt-0.5 text-sm font-semibold leading-none">
-                      {i.scheduledAt ? new Date(i.scheduledAt).getDate() : "—"}
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{i.title || "Untitled"}</p>
-                    <p className="text-xs text-muted-foreground">
+                <li key={i.id} className={`rounded-lg px-3.5 py-3 ${stageFill[i.stage]}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <StatusChip stage={i.stage} onFill />
+                    <span className="truncate text-xs font-semibold">
                       {i.scheduledAt ? fmtDate(i.scheduledAt) : "Unscheduled"}
-                    </p>
+                    </span>
                   </div>
-                  <Badge variant="outline" className="text-[10px] capitalize">
-                    {i.platform}
-                  </Badge>
+                  <p className="mt-1.5 truncate text-sm font-semibold">{i.title || "Untitled"}</p>
+                  <p className="text-xs font-medium">
+                    {platformMeta(i.platform).label}, <span className="capitalize">{i.format}</span>
+                  </p>
                 </li>
               ))}
             </ul>
@@ -178,7 +172,7 @@ export function PulseView() {
               className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 transition hover:bg-accent/40"
             >
               <span className="flex items-center gap-2 text-sm">
-                <Lightbulb className="size-4 text-brand" />
+                <Lightbulb className="size-4 text-muted-foreground" />
                 Ideas to develop
               </span>
               <span className="text-sm font-semibold">{needsIdeas}</span>
@@ -194,7 +188,7 @@ export function PulseView() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium">{it.author}</span>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">{rel(it.ts)}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{rel(it.ts)}</span>
                     </div>
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">{it.text}</p>
                   </li>
@@ -226,13 +220,13 @@ export function PulseView() {
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{m.caption || "Untitled post"}</p>
-                    <Badge variant="outline" className="mt-0.5 text-[10px] capitalize">
+                    <Badge variant="outline" className="mt-0.5 text-xs capitalize">
                       {m.platform}
                     </Badge>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-semibold text-brand">{fmt(engScore(m))}</p>
-                    <p className="text-[10px] text-muted-foreground">engagement</p>
+                    <p className="text-sm font-semibold">{fmt(engScore(m))}</p>
+                    <p className="text-xs text-muted-foreground">engagement</p>
                   </div>
                 </li>
               ))}
@@ -313,7 +307,7 @@ function Panel({
     <section className="rounded-lg border border-border/60 bg-card p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Icon className="size-4 text-brand" />
+          <Icon className="size-4 text-muted-foreground" />
           {title}
         </h2>
         <Link
