@@ -228,3 +228,130 @@ The token layer, contrast and the parts that could run pass. To clear R-35, sign
 9. `BrandHead` overrides `--brand` with the owner's `brandColor` and does not check contrast.
 10. `AnalyticsView` can switch from `var(--brand)` to `var(--chart-1..2)`.
 11. Lucide is still used for generic icons across the app (R-04 review), including Sparkles on Copilot and AI items.
+
+## Fix round 1 (2026-12-02)
+
+Input: `docs/design/qa-port.md` (21 findings). Antislop mode: during. Branch `feat/seed-to-bloom-theme`, 17 fix commits on top of `7de5878`. Finding 7 (signed-out landing crash) is fixed by another agent on a separate branch and is not touched here.
+
+### How it was verified
+
+- Checks in the main checkout at `c66ae76`: `npm run typecheck` 0 errors; `npm run lint` 0 errors, 21 warnings (the baseline set; none in files this round added); `npm test` 86 passed (11 files); `npm run build` passes (only the known Parkinsans font-metrics warning).
+- Live app: a throwaway detached worktree at the latest fix commit, `npm install --legacy-peer-deps`, a NEW anonymous local Convex deployment (`CONVEX_AGENT_MODE=anonymous npx convex dev`, 127.0.0.1:3210, no login and no cloud project), throwaway JWT keys generated in place and never printed, `SITE_URL=http://localhost:3200`. The deployment had no `ADMIN_SIGNUP_KEY`. A generated `fix1-…@example.test` owner signed up through the gate (its new visible labels), skipped setup, then `npx convex run seed:run` and 2 imported items, `[QA EXAMPLE] Failed post` and `[QA EXAMPLE] Post in flight`, on that deployment only. Everything was stopped afterwards and the worktree removed with `git worktree remove --force`. No secret was read; the main checkout's `.env.local`, `.convex/` and local deployment were not touched.
+- Measurement: Playwright 1.65.1 (Chromium 1255). Every number comes from computed styles and element boxes in the rendered app: each colour is parsed through a canvas pixel, alpha and opacity are blended over the effective background, and ratios use the WCAG 2.2 formula. 12 screens x (1440 Light, 1440 Dark, 390 Light) plus 7 Admin Panel pages x (1440 Light, Dark).
+
+### Finding, fix, commit
+
+| # | Pri | Fix | Commit |
+|---|---|---|---|
+| 1 | HIGH | Controls on Failed and Publishing cards get a two-band ring (`focusOnFill` in `pipeline/shared.ts`): 2 px stage ink inside, 2 px focus colour outside. The ink band carries the contrast on the fill, the focus band carries it against the column. | `285565e` |
+| 2 | HIGH | New `touch` variant (below 640 px or a coarse pointer). Button (all sizes), Input, SelectTrigger and Tabs reach 44 px there; a desktop mouse keeps the compact sizes. Primary controls are 44 px at every width: Studio New, Attach media, Add slide, Gallery Add media, Calendar arrows and Today. Custom buttons (Pipeline handle, Studio mode, Inbox filters, Brand and Gallery remove, Pulse panel links) get `touch:` sizes. | `025799b`, `89f5d4b`, `285565e`, `eb0b314`, `e8fe5f1`, `48508e1`, `c680cac`, `3b6c5e9`, `7a09044`, `c66ae76` |
+| 3 | HIGH | No opacity on muted text: out-of-month days use ink-muted on surface-2, Inbox counts use ink-muted, inactive tabs use ink-muted, disabled tabs, inputs and selects use the disabled tokens. | `025799b`, `eb0b314`, `48508e1` |
+| 4 | HIGH | `tones.ts` on tokens: success, warning, danger tint/ink; info = scheduled fill/ink; neutral = surface-2/ink-muted; accent = surface-2/accent-ink. Deltas, diffs and retry counts use new `success-text`, `warning-text`, `info-text` aliases (ink in Light, mark in Dark, like `danger-text`). AI provider badges use the neutral tone. | `6e4b303` |
+| 5 | HIGH | Studio Sketch disabled state: disabled fill, ink and line, no opacity. | `e8fe5f1` |
+| 6 | HIGH | Every em dash in user-facing strings outside `components/marketing` is rewritten (full stop, colon, comma or parentheses, same language): page titles and meta description, admin panel notes, integrations, setup, onboarding, toasts, server messages shown in the admin, seed sample text, and the empty-value placeholders ("No date", "No email", "None", "No data"). Comments unchanged. | `baed23f`, `e54ca67`, plus the per-screen commits |
+| 7 | HIGH | Not fixed here (separate agent, separate branch). | none |
+| 8 | MED | `PageTitle` (`components/shared/page-title.tsx`) with the display tokens `text-display` 44/50 and `text-display-mobile` 34/40 (below 720 px), weight 700, Parkinsans. Used on all 12 admin screens, the Admin Panel pages and Setup. | `285565e`, `4bbee82`, per-screen commits |
+| 9 | MED | Drag handle moved into the stage row; titles use `line-clamp-2` with the full title in `title`. | `285565e` |
+| 10 | MED | `coordinateGetter` moves a lifted card one column per arrow (Right/Down next stage, Left/Up previous); `announcements` and screen-reader instructions read the card title and stage name. | `285565e` |
+| 11 | MED | Calendar grid: roving tabindex (one Tab stop), arrows move a day or a week, Home and End go to the row ends. | `eb0b314` |
+| 12 | MED | Raw palette replaced by tokens in Accounts, Inbox sentiment, setup health, OAuth callback, Admin Panel analytics, webhooks and audit log; the violet funnel gradient is a solid `chart-1` bar. | `6e4b303` |
+| 13 | MED | Chart ticks 12 px on Analytics and Admin Analytics (the latter also read `hsl()` of a hex variable, which is invalid). | `a31637d` |
+| 14 | MED | Platform, Status, Format selects get `htmlFor` and ids; the Score slider thumb is labelled; Studio mode is a labelled group; sign-in and sign-up fields have visible labels and `autocomplete`. | `ea5cde9` |
+| 15 | LOW | Select chevron at full ink-muted. | `025799b` |
+| 16 | LOW | **Skipped.** The owner-accepted Figma Fix round 1 lists "Tone=Filled cards have no edge in Default" as a known limit. Adding an edge is a design change that should start in Figma, not a code fix. | none |
+| 17 | LOW | Skip-to-content link as the first Tab stop of the admin shell. | `d5402b0` |
+| 18 | LOW | Button drops `disabled:pointer-events-none`; disabled buttons now show `cursor: not-allowed`. | `025799b` |
+| 19 | LOW | **Skipped.** Mixed language (Terang/Gelap/Sistem, "Keluar", `id-ID` dates, Indonesian errors) runs through the user menu, date helpers, error pages and server messages. Switching only some strings makes the app more mixed; it needs an owner decision on the app language. | none |
+| 20 | LOW | Gallery tile: source and tags show on keyboard focus and on touch; the delete control is a sibling button instead of a `role=button` span nested in the tile button. | `3b6c5e9` |
+| 21 | LOW | Add account: empty submit shows an inline error with `aria-invalid` and `aria-describedby`, and focuses the field. | `c680cac` |
+
+### Before and after (rendered app)
+
+| # | What | Before (QA) | After |
+|---|---|---|---|
+| 1 | Focus ring on Failed card, Dark | 1.15:1 (focus on fill) | ink band #62090f vs fill #efbcb9 **8.03**; focus band #c8aefa vs column #111f1a **8.82** |
+| 1 | Focus ring on Publishing card, Dark | 1.20:1 | ink #003051 vs fill **8.46**; focus vs column **8.82** |
+| 1 | Same, Light (Failed / Publishing) | 5.60 / 5.54 | ink vs fill **6.61 / 7.57**; focus vs column **5.95** |
+| 2 | Pipeline card actions and handle at 390 | 32 x 32 | **44 x 44** (16 and 15 controls) |
+| 2 | Pipeline platform filter | 36 | **44** |
+| 2 | Studio New / Add slide / Attach media / Sketch-Story | 32 / 32 / 32 / 24 | **44 / 44 / 44 / 44** |
+| 2 | Gallery Add media | 32 | **44** (also 44 at 1440) |
+| 2 | Accounts Connect-Sync / Remove | 28 / 28 x 28 | **44 / 44 x 44** |
+| 2 | Inbox filters / row actions | 30 / 28 | **44 / 44** |
+| 2 | Calendar prev, next, Today | 32 | **44** (all widths) |
+| 2 | Brand pillar remove / Analytics tabs / text inputs | 32 / 29 / 36 | **44 / 44 / 44** |
+| 2 | Whole-screen scan at 390 (every button, link, input, tab in the page) | many under 44 | **0** under 44 on all 12 screens; `scrollWidth` 390 on all 12 |
+| 3 | Out-of-month day numbers, Light / Dark | 2.73 / 3.88 | **6.25 / 8.61** |
+| 3 | Inbox filter counts, Light / Dark | 3.42 / not given | **6.65 / 7.83** |
+| 3 | Inactive tabs, Light / Dark | 4.02 / not given | **6.25 / 8.61** |
+| 4 | Admin Panel badges, Light | 1.23 to 1.94 | lowest **5.95** (Light), **8.03** (Dark) |
+| 5 | Studio Sketch disabled, Light / Dark | 1.87 / 2.47 (opacity 0.4) | **6.25 / 8.61** (opacity 1, cursor not-allowed) |
+| 6 | Em dashes in UI text | about 40 visible, 95 in non-comment strings | **0** in rendered text on 50 page views; **0** in non-comment strings outside `components/marketing` (TypeScript AST scan) |
+| 8 | Page title | 24/32 w600 (Pulse, Studio), 30/36 w600 (Pipeline) | **44/50 w700** at 1440 and **34/40 w700** at 390 on all screens and Admin Panel pages |
+| 9 | Pipeline card title at 1440 | about 14 characters, one line | two lines, 126 px wide; 16 of 17 titles shown in full |
+| 10 | Keyboard move | 25 px per arrow (5 arrows to Production); live region read raw ids | **1 arrow per column**; "Q&A story idea is over Production." then "Q&A story idea was dropped on Production." |
+| 11 | Calendar keys | ArrowRight did nothing; 42 Tab stops | **1 Tab stop**; Right +1, Down +7, Home to row start |
+| 12 | Raw palette for status | 5 files | **0** (grep of `text/bg/border-{palette}-{n}` outside marketing) |
+| 13 | Chart ticks | 11 px (Analytics), 10 px (Admin) | **12 px** both, both modes |
+| 14 | Select names, auth labels | none | `combobox` "Platform", "Status", `slider` "Score" found by name; sign-up filled by label |
+
+Lowest text contrast across all scanned views: 5.82 Light (1440), 5.97 Dark, 6.25 at 390. Text failures: 0. Console and page errors: 0.
+
+### Click-through (recorded, Chromium)
+
+- Pipeline: actions menu opens with 4 items, Escape closes it. Filter "instagram" sets `aria-pressed=true`. Keyboard: focus handle, Space lifts, one ArrowRight reaches Production, Space drops, the card is in Production.
+- Calendar: Next month goes December 2026 to January 2027, Today returns. A day with items opens the sheet; Escape closes it.
+- Gallery: Add media opens a dialog, Escape closes it. A tile opens the lightbox; its named Close button closes it. The tile delete button opens the confirm dialog; Cancel closes it. Focusing a tile shows its overlay (opacity 1).
+- Inbox: Unread filter sets `aria-pressed=true`.
+- Studio: New adds a draft to the rail (13 to 14).
+- Ideation: New idea opens the dialog; Create idea is disabled with `cursor: not-allowed`; Escape closes.
+- Accounts: Add account, empty submit shows "Enter a handle, for example yourhandle." inline, `aria-invalid=true`, focus on the field.
+- User menu: Gelap sets `html.dark`, Terang removes it.
+- First Tab on Pulse lands on "Skip to content"; Enter moves focus to `#main-content`.
+- 390: Toggle Sidebar opens the sheet, Escape closes it.
+
+### Decisions this round
+
+- Touch targets: 44 px is required on touch (below 640 px or a coarse pointer). A desktop mouse keeps 32 to 36 px compact controls, which meets WCAG 2.5.8 (24 px). This replaces the earlier note "Button sm, xs and icon sizes are unchanged". Main actions are 44 px at every width.
+- Focus on a stage fill uses two bands, because no single colour passes 3:1 against both the pastel fill and the dark column.
+- AI provider badges are neutral: providers are told apart by name, and brand colours would need their own contrast pair per mode.
+- Public page titles use " · " instead of an em dash. The landing copy itself was not touched.
+
+### Not changed (noted)
+
+- Landing copy in `components/marketing` still has em dashes (out of scope, follow-up 3).
+- Pre-existing, outside the QA list: shadcn menu and slider disabled states still use opacity 50; the Studio "Slide 1" label and the Admin Analytics KPI labels are uppercase with tracking; the admin gate "ADMIN" label; Lucide Sparkles for AI (follow-up 11).
+- Follow-ups 5 (raw status palette) and 6 (inputs and compact buttons under 44 px) from the list above are done.
+
+### Screenshots
+
+`docs/design/qa-port-shots/after/` (49 files): `{pulse,ideation,studio,pipeline,calendar,gallery,analytics,inbox,accounts,brand,copilot,admin-panel}-{1440-light,1440-dark,390-light}.png`, `admin-panel-{analytics,audit-log,webhooks}-1440-{light,dark}.png`, `pipeline-focus-failed-1440-{light,dark}.png`, `pipeline-keyboard-drag-1440-light.png`, `studio-sketch-disabled-1440-light.png`, `gallery-focus-1440-light.png`, `accounts-dialog-error-1440-light.png`, `brand-390-light-targets.png`. Studio shots show a story-format draft selected, so Sketch is in its disabled state.
+
+### Delivery Gate (antislop), re-run on the running app
+
+**Block 1 (Hard Gate)**
+
+| Item | Result | Evidence |
+|---|---|---|
+| R-02 em dash | PASS (in scope) | 0 in rendered text on 50 page views and 0 in non-comment strings outside `components/marketing`. Landing copy is out of scope (follow-up 3). |
+| R-03 mobile | PASS | 390: 0 interactive elements under 44 px on 12 screens, `scrollWidth` 390 on all 12. |
+| R-17, R-18, R-36, R-38 | PASS | No new numbers or claims. Example items are labelled `[QA EXAMPLE]` and lived only in the throwaway deployment. |
+| R-23 assets | PASS | No new assets. |
+| R-24 nav | PASS | Every sidebar link opened a page with a display-token h1. |
+| R-25 contrast | PASS | 0 text failures; lowest 5.82 Light, 5.97 Dark; badges 5.95 / 8.03; disabled Sketch 6.25 / 8.61. |
+| R-26 dead controls | PASS | Click-through above; the nested Gallery `role=button` is now a real button. |
+| R-27 states | PASS | Unchanged states; the Add account empty submit now has an inline error. |
+| R-28 FAQ | n/a | |
+| R-32 keyboard and focus | PASS | Filled-card ring 6.61 to 8.46 on the fill and 5.95 / 8.82 on the column; calendar arrow keys; one-column keyboard moves; skip link. |
+| R-33 patching | PASS | All changes in source. The em dash scan is a read-only report script. |
+| R-34 theme | PASS | Both modes on 12 screens and 7 Admin Panel pages; the menu toggle switches both ways. |
+| R-35 verify | PASS | Build, signed-in click-through and screenshots above; 0 console errors. |
+| R-37 direction | PASS | DESIGN.md direction B; display token from tokens-b. |
+| R-39 semantics | PASS | Select and slider names, visible auth labels, named icon buttons (Remove @handle, Delete <media>, Close), `aria-pressed` on filters, disabled buttons show `not-allowed`. |
+| R-40 performance | PASS | No new media; no numbers claimed. |
+
+**Block 2 (Purpose-Gate): PASS with notes.** R-01: the violet funnel gradient is gone. R-04: Lucide stays for generic icons, Sparkles for AI (follow-up 11). R-09: the "Manual/AI/Instagram" idea capsules are pre-existing.
+**Block 3 (Liveliness): YES.** Dials 2/2/2; focal points unchanged (Pulse "Up next", the Pipeline Failed card); one grape accent; the stage glyph motif; the display face now appears once per screen as intended.
+**Block 4 (Craftsmanship): PASS.** C-4 now holds: the dark focus ring and the light admin tones work.
+
+**Gate result: PASS for the signed-in admin console, Setup and onboarding.** This is not a release pass: finding 7 (signed-out landing crash) is being fixed on another branch, and the landing copy still has em dashes (out of scope).
