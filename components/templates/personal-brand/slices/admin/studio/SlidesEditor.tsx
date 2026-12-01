@@ -87,7 +87,7 @@ export function SlidesEditor({
         </div>
       ))}
 
-      <Button variant="outline" size="sm" onClick={add} className="w-full">
+      <Button variant="outline" onClick={add} className="w-full">
         <Plus />
         Add slide
       </Button>

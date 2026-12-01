@@ -57,7 +57,7 @@ export function MediaPickerDialog({
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/60 text-center">
             <ImageOff className="size-6 text-muted-foreground/50" />
             <p className="text-sm text-muted-foreground">Your gallery is empty.</p>
-            <p className="text-xs text-muted-foreground/70">
+            <p className="text-xs text-muted-foreground">
               Upload media in the Gallery first.
             </p>
           </div>

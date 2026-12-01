@@ -23,6 +23,8 @@ import type {
   Platform,
 } from "@/components/templates/personal-brand/shared/types";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { PageTitle } from "@/components/shared/page-title";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -112,9 +114,9 @@ export function StudioView() {
     <div className="reveal space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Studio</h1>
+          <PageTitle>Studio</PageTitle>
           <p className="text-sm text-muted-foreground">
-            Turn an idea into a sketch or a full story — caption, media, platform, format.
+            Turn an idea into a sketch or a full story: caption, media, platform, format.
           </p>
         </div>
       </div>
@@ -189,7 +191,7 @@ function DraftRail({
     <aside className="flex flex-col rounded-lg border border-border/60 bg-card">
       <div className="flex items-center justify-between gap-2 border-b border-border/60 p-3">
         <h2 className="text-sm font-semibold tracking-tight">Drafts</h2>
-        <Button size="sm" className="bg-brand text-brand-foreground hover:bg-brand/90" onClick={onNew}>
+        <Button onClick={onNew}>
           <Plus />
           New
         </Button>
@@ -327,7 +329,7 @@ function Editor({
         {/* Mode segmented control */}
         <div className="space-y-2">
           <Label>Mode</Label>
-          <div className="inline-flex rounded-md border border-border/60 bg-muted/40 p-0.5">
+          <div className="inline-flex gap-0.5 rounded-md border border-border/60 bg-muted p-0.5">
             {(["sketch", "story"] as const).map((m) => {
               const active = (draft.mode === m && !storyLocked) || (storyLocked && m === "story");
               const disabled = storyLocked && m === "sketch";
@@ -337,11 +339,14 @@ function Editor({
                   type="button"
                   disabled={disabled}
                   onClick={() => set("mode", m)}
-                  className={`inline-flex items-center gap-1.5 rounded px-3 py-1 text-xs font-medium capitalize transition ${
+                  // Disabled uses the disabled tokens (6.25:1 or more), never opacity.
+                  className={cn(
+                    "inline-flex min-h-9 items-center gap-1.5 rounded-sm px-3 text-xs font-semibold capitalize transition touch:min-h-11",
                     active
-                      ? "bg-brand text-brand-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
+                      ? "bg-brand text-brand-foreground"
+                      : "text-muted-foreground hover:bg-card hover:text-foreground",
+                    "disabled:bg-disabled-fill disabled:text-disabled-ink disabled:shadow-[inset_0_0_0_1px_var(--disabled-line)] disabled:hover:bg-disabled-fill disabled:hover:text-disabled-ink",
+                  )}
                 >
                   {m === "sketch" ? <PenLine className="size-3" /> : <FileText className="size-3" />}
                   {m}
@@ -400,7 +405,7 @@ function Editor({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label>Media</Label>
-            <Button variant="outline" size="sm" onClick={() => setPickerOpen(true)}>
+            <Button variant="outline" onClick={() => setPickerOpen(true)}>
               <ImagePlus />
               Attach media
             </Button>
@@ -438,7 +443,7 @@ function Editor({
                           draft.mediaAssetIds.filter((x) => x !== id),
                         )
                       }
-                      className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-background/80 text-muted-foreground opacity-0 transition hover:text-destructive group-hover:opacity-100"
+                      className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-background/80 text-muted-foreground opacity-0 transition hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100"
                       aria-label="Remove media"
                     >
                       <X className="size-3" />
