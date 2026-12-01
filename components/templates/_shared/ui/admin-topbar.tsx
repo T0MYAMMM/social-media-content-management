@@ -51,10 +51,10 @@ export function AdminTopbar({
       </div>
       <div className="flex items-center gap-1.5">
         {actions}
-        <Button size="icon" variant="ghost" className="relative size-9" aria-label="Notifications">
+        <Button size="icon" variant="ghost" className="relative size-11" aria-label="Notifications">
           <Bell className="size-4" />
           {notifCount > 0 && (
-            <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-amber-500 text-[9px] font-medium text-background">
+            <span className="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-warning-tint px-1 text-xs font-semibold text-warning-ink">
               {notifCount}
             </span>
           )}

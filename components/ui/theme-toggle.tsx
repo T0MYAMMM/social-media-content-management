@@ -18,7 +18,7 @@ export function ThemeToggle() {
       aria-label="Toggle dark mode"
       title={isDark ? "Switch to light" : "Switch to dark"}
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="rounded-full"
+      className="size-11 rounded-full"
     >
       {/* render both, cross-fade via opacity, to avoid hydration flash */}
       <Sun className={`size-4 transition-all ${isDark ? "scale-100 rotate-0" : "scale-0 -rotate-90 absolute"}`} />
