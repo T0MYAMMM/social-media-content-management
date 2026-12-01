@@ -298,9 +298,9 @@ function Editor({
         {/* Platform + Format */}
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <Label>Platform</Label>
+            <Label htmlFor="studio-platform">Platform</Label>
             <Select value={draft.platform} onValueChange={(v) => set("platform", v as Platform)}>
-              <SelectTrigger>
+              <SelectTrigger id="studio-platform" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -310,9 +310,9 @@ function Editor({
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Format</Label>
+            <Label htmlFor="studio-format">Format</Label>
             <Select value={draft.format} onValueChange={(v) => onFormatChange(v as Format)}>
-              <SelectTrigger>
+              <SelectTrigger id="studio-format" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -328,8 +328,8 @@ function Editor({
 
         {/* Mode segmented control */}
         <div className="space-y-2">
-          <Label>Mode</Label>
-          <div className="inline-flex gap-0.5 rounded-md border border-border/60 bg-muted p-0.5">
+          <Label id="studio-mode-label">Mode</Label>
+          <div role="group" aria-labelledby="studio-mode-label" className="inline-flex gap-0.5 rounded-md border border-border/60 bg-muted p-0.5">
             {(["sketch", "story"] as const).map((m) => {
               const active = (draft.mode === m && !storyLocked) || (storyLocked && m === "story");
               const disabled = storyLocked && m === "sketch";

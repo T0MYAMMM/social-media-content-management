@@ -6,6 +6,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { useMounted } from "@/hooks/use-mounted";
 import { api } from "@/convex/_generated/api";
@@ -73,7 +74,7 @@ function LoginForm() {
         if (r?.ok) {
           setFlow("signIn");
           if (r.email) setEmail(r.email);
-          setEnvNote("Akun admin dibuat dari env — masuk dengan password kamu.");
+          setEnvNote("Akun admin dibuat dari env. Masuk dengan password kamu.");
         }
       })
       .catch(() => {});
@@ -117,40 +118,64 @@ function LoginForm() {
               ? "Manage your content workspace."
               : ownerClaimed
                 ? "Enter a setup key to add an admin."
-                : "You're the first here — sign up to own this workspace."}
+                : "You're the first here. Sign up to own this workspace."}
           </p>
           {envNote && (
             <p className="mt-3 rounded-md bg-brand/10 px-3 py-2 text-xs text-brand">{envNote}</p>
           )}
-          <form onSubmit={submit} className="mt-6 space-y-3">
+          <form onSubmit={submit} className="mt-6 space-y-4">
             {flow === "signUp" && (
               <>
-                <Input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-                {keyRequired && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="auth-name">Name</Label>
                   <Input
-                    placeholder="Setup key"
-                    value={signupKey}
-                    onChange={(e) => setSignupKey(e.target.value)}
-                    required
+                    id="auth-name"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
                   />
+                </div>
+                {keyRequired && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="auth-setup-key">Setup key</Label>
+                    <Input
+                      id="auth-setup-key"
+                      autoComplete="off"
+                      value={signupKey}
+                      onChange={(e) => setSignupKey(e.target.value)}
+                      required
+                    />
+                  </div>
                 )}
               </>
             )}
-            <Input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <Input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            <div className="space-y-1.5">
+              <Label htmlFor="auth-email">Email</Label>
+              <Input
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="auth-password">Password</Label>
+              <Input
+                id="auth-password"
+                type="password"
+                autoComplete={flow === "signIn" ? "current-password" : "new-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            {error && (
+              <p role="alert" className="text-sm text-danger-text">
+                {error}
+              </p>
+            )}
             <Button type="submit" className="w-full" disabled={busy}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : flow === "signIn" ? "Sign in" : "Sign up"}
             </Button>

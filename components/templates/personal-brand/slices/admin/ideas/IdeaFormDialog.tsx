@@ -135,9 +135,9 @@ export function IdeaFormDialog({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label>Platform</Label>
+              <Label htmlFor="idea-platform">Platform</Label>
               <Select value={platform} onValueChange={(v) => setPlatform(v as Platform | "none")}>
-                <SelectTrigger>
+                <SelectTrigger id="idea-platform" className="w-full">
                   <SelectValue placeholder="Any" />
                 </SelectTrigger>
                 <SelectContent>
@@ -148,9 +148,9 @@ export function IdeaFormDialog({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Status</Label>
+              <Label htmlFor="idea-status">Status</Label>
               <Select value={status} onValueChange={(v) => setStatus(v as IdeaStatus)}>
-                <SelectTrigger>
+                <SelectTrigger id="idea-status" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -177,10 +177,11 @@ export function IdeaFormDialog({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>Score</Label>
+              <Label id="idea-score-label">Score</Label>
               <span className="text-sm font-medium text-brand">{score}</span>
             </div>
             <Slider
+              aria-labelledby="idea-score-label"
               value={[score]}
               min={0}
               max={100}
