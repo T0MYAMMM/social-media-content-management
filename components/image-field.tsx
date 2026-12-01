@@ -12,9 +12,12 @@ import { ImagePickerButton, type ImageValue } from "@/components/image-picker";
 
 export function ImageField({
   label = "Pilih gambar",
+  size = "sm",
   onUploaded,
 }: {
   label?: string;
+  /** Button size; use "default" (44 px) when this is the page's main action. */
+  size?: "sm" | "default";
   onUploaded: (url: string) => void;
 }) {
   const genUrl = useMutation(api.files.generateUploadUrl);
@@ -39,7 +42,7 @@ export function ImageField({
     <ImagePickerButton
       label={label}
       variant="outline"
-      size="sm"
+      size={size}
       className="w-full gap-1"
       onUpload={onUpload}
       onChange={(img: ImageValue) => onUploaded(img.value)}

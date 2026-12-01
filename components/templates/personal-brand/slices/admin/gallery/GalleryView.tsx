@@ -15,6 +15,7 @@ import type { MediaAsset, MediaSource } from "@/components/templates/personal-br
 import { ImageField } from "@/components/image-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/shared/page-title";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -102,13 +103,13 @@ export function GalleryView() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Gallery</h1>
+            <PageTitle>Gallery</PageTitle>
             <p className="mt-1 text-sm text-muted-foreground">
               {ready ? `${media.length} asset${media.length === 1 ? "" : "s"}` : "Loading media…"}
             </p>
           </div>
           <div className="w-full max-w-[180px] sm:w-auto">
-            <ImageField label="Add media" onUploaded={handleAdd} />
+            <ImageField label="Add media" size="default" onUploaded={handleAdd} />
           </div>
         </div>
 
@@ -153,48 +154,43 @@ export function GalleryView() {
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {filtered.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setActive(m)}
-              className="group relative aspect-square overflow-hidden rounded-lg border border-border/60 bg-card text-left transition hover:border-brand/40"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={m.thumbUrl || m.url}
-                alt={m.alt || "Media asset"}
-                loading="lazy"
-                className="size-full object-cover transition duration-300 group-hover:scale-105"
-              />
-              <div className="pointer-events-none absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-black/70 via-black/10 to-transparent p-2 opacity-0 transition group-hover:opacity-100">
+            // The tile opens the lightbox; delete is a sibling button, not nested in it.
+            // Source and tags show on hover, on keyboard focus and on touch.
+            <div key={m.id} className="group relative aspect-square overflow-hidden rounded-lg border border-border/60 bg-card transition hover:border-brand/40">
+              <button
+                type="button"
+                onClick={() => setActive(m)}
+                aria-label={`Open ${m.alt || "media asset"}`}
+                className="absolute inset-0 rounded-lg focus-visible:outline-offset-[-4px]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={m.thumbUrl || m.url}
+                  alt=""
+                  loading="lazy"
+                  className="size-full object-cover transition duration-300 group-hover:scale-105 motion-reduce:group-hover:scale-100"
+                />
+              </button>
+              <div className="pointer-events-none absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-black/70 via-black/10 to-transparent p-2 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100 touch:opacity-100">
                 <div className="flex items-start justify-between gap-1">
-                  <Badge variant="secondary" className="pointer-events-auto text-xs">
+                  <Badge variant="secondary" className="text-xs">
                     {SOURCE_LABELS[m.source]}
                   </Badge>
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setPendingDelete(m);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.stopPropagation();
-                        setPendingDelete(m);
-                      }
-                    }}
-                    className="pointer-events-auto inline-flex size-7 items-center justify-center rounded-md bg-background/80 text-destructive backdrop-blur transition hover:bg-background"
+                  <button
+                    type="button"
+                    onClick={() => setPendingDelete(m)}
+                    aria-label={`Delete ${m.alt || "media asset"}`}
+                    className="pointer-events-auto inline-flex size-7 items-center justify-center rounded-md bg-background text-danger-text transition hover:bg-muted touch:size-11"
                   >
-                    <Trash2 className="size-3.5" />
-                  </span>
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </button>
                 </div>
                 {m.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {m.tags.slice(0, 3).map((t) => (
                       <span
                         key={t}
-                        className="rounded bg-background/80 px-1.5 py-0.5 text-xs text-foreground backdrop-blur"
+                        className="rounded bg-background px-1.5 py-0.5 text-xs text-foreground"
                       >
                         #{t}
                       </span>
@@ -202,7 +198,7 @@ export function GalleryView() {
                   </div>
                 )}
               </div>
-            </button>
+            </div>
           ))}
         </div>
       )}
@@ -226,12 +222,13 @@ export function GalleryView() {
                   <button
                     type="button"
                     onClick={() => setActive(null)}
-                    className="text-muted-foreground transition hover:text-foreground"
+                    aria-label="Close"
+                    className="grid size-9 place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground touch:size-11"
                   >
-                    <X className="size-4" />
+                    <X className="size-4" aria-hidden />
                   </button>
                 </div>
-                <Meta label="Alt text" value={active.alt || "—"} />
+                <Meta label="Alt text" value={active.alt || "No alt text"} />
                 <Meta label="Dimensions" value={`${active.width} × ${active.height}`} />
                 <Meta label="Added" value={`${rel(active.createdAt)} · ${fmtDate(active.createdAt)}`} />
                 <div className="space-y-1.5">
@@ -251,7 +248,7 @@ export function GalleryView() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full gap-1.5 text-destructive hover:text-destructive"
+                  className="w-full gap-1.5 text-danger-text hover:text-danger-text"
                   onClick={() => setPendingDelete(active)}
                 >
                   <Trash2 className="size-3.5" /> Delete
