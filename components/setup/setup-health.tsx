@@ -144,7 +144,7 @@ class BackendBoundary extends React.Component<{ children: React.ReactNode }, { f
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-xl px-6 py-16">
-      <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Setup</p>
+      <p className="text-xs font-semibold text-muted-foreground">Setup</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Status website kamu</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Cek satu halaman: apa yang sudah jalan, apa yang masih kurang.
