@@ -1,0 +1,145 @@
+mode,used_for,foreground,foreground_hex,background,background_hex,ratio,required,result
+light,"Body text",ink,#2e192c,bg,#fffdf5,15.97,4.5,pass
+light,"Secondary text, placeholders",inkMuted,#665464,bg,#fffdf5,6.83,4.5,pass
+light,"Body text",ink,#2e192c,surface,#ffffff,16.26,4.5,pass
+light,"Secondary text, placeholders",inkMuted,#665464,surface,#ffffff,6.96,4.5,pass
+light,"Body text",ink,#2e192c,surface2,#f9f6eb,15.03,4.5,pass
+light,"Secondary text, placeholders",inkMuted,#665464,surface2,#f9f6eb,6.43,4.5,pass
+light,"Primary button label",onAccent,#ffffff,accent,#d11c6c,5.13,4.5,pass
+light,"Links, selected labels",accentInk,#bf1b63,surface,#ffffff,5.91,4.5,pass
+light,"Links, selected labels",accentInk,#bf1b63,bg,#fffdf5,5.81,4.5,pass
+light,"Primary button edge vs page",accent,#d11c6c,bg,#fffdf5,5.04,3,pass
+light,"Input and secondary button border",lineStrong,#8b7a89,surface,#ffffff,4.01,3,pass
+light,"Input and secondary button border",lineStrong,#8b7a89,bg,#fffdf5,3.93,3,pass
+light,"Outline art, skeleton edge on a column",lineStrong,#8b7a89,surface2,#f9f6eb,3.70,3,pass
+light,"Focus ring",focus,#d11c6c,bg,#fffdf5,5.04,3,pass
+light,"Focus ring",focus,#d11c6c,surface,#ffffff,5.13,3,pass
+light,"Stage ideation: label on its fill",ideation.ink,#664105,ideation.fill,#fbeda6,7.65,4.5,pass
+light,"Stage ideation: label on a card",ideation.ink,#664105,surface,#ffffff,9.04,4.5,pass
+light,"Stage ideation: icon/motif mark on a card",ideation.mark,#ab7306,surface,#ffffff,4.05,3,pass
+light,"Stage ideation: icon/motif mark on page",ideation.mark,#ab7306,bg,#fffdf5,3.98,3,pass
+light,"Stage ideation: icon/motif mark on a column",ideation.mark,#ab7306,surface2,#f9f6eb,3.74,3,pass
+light,"Stage production: label on its fill",production.ink,#823417,production.fill,#ffdfca,6.79,4.5,pass
+light,"Stage production: label on a card",production.ink,#823417,surface,#ffffff,8.56,4.5,pass
+light,"Stage production: icon/motif mark on a card",production.mark,#c65d26,surface,#ffffff,4.20,3,pass
+light,"Stage production: icon/motif mark on page",production.mark,#c65d26,bg,#fffdf5,4.13,3,pass
+light,"Stage production: icon/motif mark on a column",production.mark,#c65d26,surface2,#f9f6eb,3.89,3,pass
+light,"Stage scheduled: label on its fill",scheduled.ink,#014d82,scheduled.fill,#ccecff,7.13,4.5,pass
+light,"Stage scheduled: label on a card",scheduled.ink,#014d82,surface,#ffffff,8.80,4.5,pass
+light,"Stage scheduled: icon/motif mark on a card",scheduled.mark,#1882c0,surface,#ffffff,4.21,3,pass
+light,"Stage scheduled: icon/motif mark on page",scheduled.mark,#1882c0,bg,#fffdf5,4.13,3,pass
+light,"Stage scheduled: icon/motif mark on a column",scheduled.mark,#1882c0,surface2,#f9f6eb,3.89,3,pass
+light,"Stage published: label on its fill",published.ink,#00563c,published.fill,#c2f8df,7.42,4.5,pass
+light,"Stage published: label on a card",published.ink,#00563c,surface,#ffffff,8.76,4.5,pass
+light,"Stage published: icon/motif mark on a card",published.mark,#1a9064,surface,#ffffff,4.03,3,pass
+light,"Stage published: icon/motif mark on page",published.mark,#1a9064,bg,#fffdf5,3.95,3,pass
+light,"Stage published: icon/motif mark on a column",published.mark,#1a9064,surface2,#f9f6eb,3.72,3,pass
+light,"Stage failed: label on its fill",failed.ink,#a50e19,failed.fill,#ffe6e4,6.61,4.5,pass
+light,"Stage failed: label on a card",failed.ink,#a50e19,surface,#ffffff,7.85,4.5,pass
+light,"Stage failed: icon/motif mark on a card",failed.mark,#d02c2a,surface,#ffffff,5.15,3,pass
+light,"Stage failed: icon/motif mark on page",failed.mark,#d02c2a,bg,#fffdf5,5.06,3,pass
+light,"Stage failed: icon/motif mark on a column",failed.mark,#d02c2a,surface2,#f9f6eb,4.76,3,pass
+light,"Danger button label",danger.onSolid,#ffffff,danger.solid,#cc2827,5.38,4.5,pass
+light,"Danger message",danger.ink,#a50e19,danger.tint,#ffe6e4,6.61,4.5,pass
+light,"Error text on a card or under a field",danger.text,#a50e19,surface,#ffffff,7.85,4.5,pass
+light,"Danger button edge",danger.solid,#cc2827,surface,#ffffff,5.38,3,pass
+light,"Warning message",warning.ink,#704509,warning.tint,#ffedc7,7.15,4.5,pass
+light,"Warning icon",warning.mark,#b6770b,surface,#ffffff,3.73,3,pass
+light,"Success message",success.ink,#1b5831,success.tint,#d3f8db,7.33,4.5,pass
+light,"Success icon",success.mark,#2e9052,surface,#ffffff,4.02,3,pass
+light,"Pillar rose: dot on card",pillar.rose.mark,#c05b6b,surface,#ffffff,4.24,3,pass
+light,"Pillar rose: dot on page",pillar.rose.mark,#c05b6b,bg,#fffdf5,4.17,3,pass
+light,"Pillar rose: tag text on tint",pillar.rose.ink,#7a323e,pillar.rose.tint,#ffe3e6,7.39,4.5,pass
+light,"Pillar berry: dot on card",pillar.berry.mark,#b55d92,surface,#ffffff,4.25,3,pass
+light,"Pillar berry: dot on page",pillar.berry.mark,#b55d92,bg,#fffdf5,4.17,3,pass
+light,"Pillar berry: tag text on tint",pillar.berry.ink,#723459,pillar.berry.tint,#ffe2f1,7.40,4.5,pass
+light,"Pillar lilac: dot on card",pillar.lilac.mark,#926abe,surface,#ffffff,4.18,3,pass
+light,"Pillar lilac: dot on page",pillar.lilac.mark,#926abe,bg,#fffdf5,4.10,3,pass
+light,"Pillar lilac: tag text on tint",pillar.lilac.ink,#5a3d78,pillar.lilac.tint,#f1e6ff,7.37,4.5,pass
+light,"Pillar indigo: dot on card",pillar.indigo.mark,#6a78cd,surface,#ffffff,4.05,3,pass
+light,"Pillar indigo: dot on page",pillar.indigo.mark,#6a78cd,bg,#fffdf5,3.98,3,pass
+light,"Pillar indigo: tag text on tint",pillar.indigo.ink,#3e4783,pillar.indigo.tint,#e5eaff,7.21,4.5,pass
+light,"Pillar teal: dot on card",pillar.teal.mark,#009390,surface,#ffffff,3.77,3,pass
+light,"Pillar teal: dot on page",pillar.teal.mark,#009390,bg,#fffdf5,3.70,3,pass
+light,"Pillar teal: tag text on tint",pillar.teal.ink,#005957,pillar.teal.tint,#caf5f3,6.96,4.5,pass
+light,"Pillar leaf: dot on card",pillar.leaf.mark,#5d913c,surface,#ffffff,3.76,3,pass
+light,"Pillar leaf: dot on page",pillar.leaf.mark,#5d913c,bg,#fffdf5,3.69,3,pass
+light,"Pillar leaf: tag text on tint",pillar.leaf.ink,#34591b,pillar.leaf.tint,#dff3d5,6.92,4.5,pass
+light,"Pillar olive: dot on card",pillar.olive.mark,#83870b,surface,#ffffff,3.86,3,pass
+light,"Pillar olive: dot on page",pillar.olive.mark,#83870b,bg,#fffdf5,3.79,3,pass
+light,"Pillar olive: tag text on tint",pillar.olive.ink,#4f5100,pillar.olive.tint,#ebefcd,7.08,4.5,pass
+light,"Pillar clay: dot on card",pillar.clay.mark,#b66c18,surface,#ffffff,4.08,3,pass
+light,"Pillar clay: dot on page",pillar.clay.mark,#b66c18,bg,#fffdf5,4.01,3,pass
+light,"Pillar clay: tag text on tint",pillar.clay.ink,#723f00,pillar.clay.tint,#ffe6d1,7.21,4.5,pass
+dark,"Body text",ink,#f6f4eb,bg,#191018,16.89,4.5,pass
+dark,"Secondary text, placeholders",inkMuted,#c0b3be,bg,#191018,9.24,4.5,pass
+dark,"Body text",ink,#f6f4eb,surface,#251a24,15.22,4.5,pass
+dark,"Secondary text, placeholders",inkMuted,#c0b3be,surface,#251a24,8.33,4.5,pass
+dark,"Body text",ink,#f6f4eb,surface2,#1f161e,15.99,4.5,pass
+dark,"Secondary text, placeholders",inkMuted,#c0b3be,surface2,#1f161e,8.75,4.5,pass
+dark,"Primary button label",onAccent,#200f1f,accent,#fd79a3,7.34,4.5,pass
+dark,"Links, selected labels",accentInk,#ff96b4,surface,#251a24,8.21,4.5,pass
+dark,"Links, selected labels",accentInk,#ff96b4,bg,#191018,9.10,4.5,pass
+dark,"Primary button edge vs page",accent,#fd79a3,bg,#191018,7.48,3,pass
+dark,"Input and secondary button border",lineStrong,#8b7a89,surface,#251a24,4.19,3,pass
+dark,"Input and secondary button border",lineStrong,#8b7a89,bg,#191018,4.65,3,pass
+dark,"Outline art, skeleton edge on a column",lineStrong,#8b7a89,surface2,#1f161e,4.40,3,pass
+dark,"Focus ring",focus,#ff96b4,bg,#191018,9.10,3,pass
+dark,"Focus ring",focus,#ff96b4,surface,#251a24,8.21,3,pass
+dark,"Stage ideation: label on its fill",ideation.ink,#f4e6a0,ideation.fill,#433612,9.39,4.5,pass
+dark,"Stage ideation: label on a card",ideation.ink,#f4e6a0,surface,#251a24,13.32,4.5,pass
+dark,"Stage ideation: icon/motif mark on a card",ideation.mark,#e5c95e,surface,#251a24,10.26,3,pass
+dark,"Stage ideation: icon/motif mark on page",ideation.mark,#e5c95e,bg,#191018,11.38,3,pass
+dark,"Stage ideation: icon/motif mark on a column",ideation.mark,#e5c95e,surface2,#1f161e,10.78,3,pass
+dark,"Stage production: label on its fill",production.ink,#fed4b9,production.fill,#4d2c1d,9.05,4.5,pass
+dark,"Stage production: label on a card",production.ink,#fed4b9,surface,#251a24,12.25,4.5,pass
+dark,"Stage production: icon/motif mark on a card",production.mark,#f0a276,surface,#251a24,8.10,3,pass
+dark,"Stage production: icon/motif mark on page",production.mark,#f0a276,bg,#191018,8.98,3,pass
+dark,"Stage production: icon/motif mark on a column",production.mark,#f0a276,surface2,#1f161e,8.50,3,pass
+dark,"Stage scheduled: label on its fill",scheduled.ink,#bfe4fb,scheduled.fill,#173852,9.11,4.5,pass
+dark,"Stage scheduled: label on a card",scheduled.ink,#bfe4fb,surface,#251a24,12.55,4.5,pass
+dark,"Stage scheduled: icon/motif mark on a card",scheduled.mark,#71bae9,surface,#251a24,7.91,3,pass
+dark,"Stage scheduled: icon/motif mark on page",scheduled.mark,#71bae9,bg,#191018,8.77,3,pass
+dark,"Stage scheduled: icon/motif mark on a column",scheduled.mark,#71bae9,surface2,#1f161e,8.31,3,pass
+dark,"Stage published: label on its fill",published.ink,#b6ecd3,published.fill,#193d2f,9.10,4.5,pass
+dark,"Stage published: label on a card",published.ink,#b6ecd3,surface,#251a24,12.72,4.5,pass
+dark,"Stage published: icon/motif mark on a card",published.mark,#70cda2,surface,#251a24,8.74,3,pass
+dark,"Stage published: icon/motif mark on page",published.mark,#70cda2,bg,#191018,9.70,3,pass
+dark,"Stage published: icon/motif mark on a column",published.mark,#70cda2,surface2,#1f161e,9.18,3,pass
+dark,"Stage failed: label on its fill",failed.ink,#ffc8c3,failed.fill,#562421,8.56,4.5,pass
+dark,"Stage failed: label on a card",failed.ink,#ffc8c3,surface,#251a24,11.42,4.5,pass
+dark,"Stage failed: icon/motif mark on a card",failed.mark,#f97770,surface,#251a24,6.31,3,pass
+dark,"Stage failed: icon/motif mark on page",failed.mark,#f97770,bg,#191018,7.00,3,pass
+dark,"Stage failed: icon/motif mark on a column",failed.mark,#f97770,surface2,#1f161e,6.63,3,pass
+dark,"Danger button label",danger.onSolid,#250e0d,danger.solid,#f66d67,6.36,4.5,pass
+dark,"Danger message",danger.ink,#ffc8c3,danger.tint,#562421,8.56,4.5,pass
+dark,"Error text on a card or under a field",danger.text,#ffc8c3,surface,#251a24,11.42,4.5,pass
+dark,"Danger button edge",danger.solid,#f66d67,surface,#251a24,5.83,3,pass
+dark,"Warning message",warning.ink,#f5dc98,warning.tint,#48340e,8.78,4.5,pass
+dark,"Warning icon",warning.mark,#e4b750,surface,#251a24,8.94,3,pass
+dark,"Success message",success.ink,#bcecc8,success.tint,#203d28,9.08,4.5,pass
+dark,"Success icon",success.mark,#72c78b,surface,#251a24,8.19,3,pass
+dark,"Pillar rose: dot on card",pillar.rose.mark,#ec8a97,surface,#251a24,6.91,3,pass
+dark,"Pillar rose: dot on page",pillar.rose.mark,#ec8a97,bg,#191018,7.66,3,pass
+dark,"Pillar rose: tag text on tint",pillar.rose.ink,#ffd0d5,pillar.rose.tint,#4c2a2e,9.08,4.5,pass
+dark,"Pillar berry: dot on card",pillar.berry.mark,#e08bbc,surface,#251a24,6.86,3,pass
+dark,"Pillar berry: dot on page",pillar.berry.mark,#e08bbc,bg,#191018,7.61,3,pass
+dark,"Pillar berry: tag text on tint",pillar.berry.ink,#fccfe7,pillar.berry.tint,#482b3b,9.04,4.5,pass
+dark,"Pillar lilac: dot on card",pillar.lilac.mark,#bc97e8,surface,#251a24,6.97,3,pass
+dark,"Pillar lilac: dot on page",pillar.lilac.mark,#bc97e8,bg,#191018,7.74,3,pass
+dark,"Pillar lilac: tag text on tint",pillar.lilac.ink,#e7d5ff,pillar.lilac.tint,#3b2f4a,9.08,4.5,pass
+dark,"Pillar indigo: dot on card",pillar.indigo.mark,#95a4f6,surface,#251a24,7.12,3,pass
+dark,"Pillar indigo: dot on page",pillar.indigo.mark,#95a4f6,bg,#191018,7.90,3,pass
+dark,"Pillar indigo: tag text on tint",pillar.indigo.ink,#d4dcff,pillar.indigo.tint,#2e334f,9.09,4.5,pass
+dark,"Pillar teal: dot on card",pillar.teal.mark,#28c2be,surface,#251a24,7.63,3,pass
+dark,"Pillar teal: dot on page",pillar.teal.mark,#28c2be,bg,#191018,8.46,3,pass
+dark,"Pillar teal: tag text on tint",pillar.teal.ink,#b0ebe8,pillar.teal.tint,#0d3d3c,9.08,4.5,pass
+dark,"Pillar leaf: dot on card",pillar.leaf.mark,#89bc6d,surface,#251a24,7.57,3,pass
+dark,"Pillar leaf: dot on page",pillar.leaf.mark,#89bc6d,bg,#191018,8.40,3,pass
+dark,"Pillar leaf: tag text on tint",pillar.leaf.ink,#cde8c0,pillar.leaf.tint,#2a3b20,9.11,4.5,pass
+dark,"Pillar olive: dot on card",pillar.olive.mark,#adb252,surface,#251a24,7.40,3,pass
+dark,"Pillar olive: dot on page",pillar.olive.mark,#adb252,bg,#191018,8.21,3,pass
+dark,"Pillar olive: tag text on tint",pillar.olive.ink,#dee3b5,pillar.olive.tint,#363818,9.08,4.5,pass
+dark,"Pillar clay: dot on card",pillar.clay.mark,#e19956,surface,#251a24,7.10,3,pass
+dark,"Pillar clay: dot on page",pillar.clay.mark,#e19956,bg,#191018,7.88,3,pass
+dark,"Pillar clay: tag text on tint",pillar.clay.ink,#fcd6b6,pillar.clay.tint,#482f19,9.10,4.5,pass
