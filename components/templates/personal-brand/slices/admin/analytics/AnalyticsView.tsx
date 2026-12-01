@@ -26,6 +26,7 @@ import type { AnalyticsSnapshot, PostMetric } from "@/components/templates/perso
 import { StatCard } from "@/components/templates/_shared/ui/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageTitle } from "@/components/shared/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const ALL = "all";
@@ -134,7 +135,7 @@ export function AnalyticsView() {
     <div className="reveal space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Analytics</h1>
+          <PageTitle>Analytics</PageTitle>
           <p className="mt-1 text-sm text-muted-foreground">
             Growth, reach, and engagement across your accounts.
           </p>
@@ -156,25 +157,25 @@ export function AnalyticsView() {
         <DeltaStat
           icon={Users}
           label="Followers"
-          value={latest ? fmt(latest.followers) : "—"}
+          value={latest ? fmt(latest.followers) : "No data"}
           delta={delta(rows, "followers")}
         />
         <DeltaStat
           icon={BarChart3}
           label="Reach"
-          value={latest ? fmt(latest.reach) : "—"}
+          value={latest ? fmt(latest.reach) : "No data"}
           delta={delta(rows, "reach")}
         />
         <DeltaStat
           icon={Heart}
           label="Engagement rate"
-          value={latest ? `${latest.engagement.toFixed(1)}%` : "—"}
+          value={latest ? `${latest.engagement.toFixed(1)}%` : "No data"}
           delta={delta(rows, "engagement")}
         />
         <DeltaStat
           icon={Eye}
           label="Profile views"
-          value={latest ? fmt(latest.profileViews) : "—"}
+          value={latest ? fmt(latest.profileViews) : "No data"}
           delta={delta(rows, "profileViews")}
         />
       </div>
@@ -298,13 +299,13 @@ function ChartAxes() {
     <>
       <XAxis
         dataKey="label"
-        tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+        tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
         tickLine={false}
         axisLine={false}
         minTickGap={24}
       />
       <YAxis
-        tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+        tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
         tickLine={false}
         axisLine={false}
         width={44}

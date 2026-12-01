@@ -48,14 +48,14 @@ export function TrafficChart() {
           axisLine={false}
           tickMargin={8}
           minTickGap={24}
-          tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
         />
         <YAxis
           tickLine={false}
           axisLine={false}
           tickMargin={6}
-          width={32}
-          tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }}
+          width={40}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
         />
         <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
         <Area
