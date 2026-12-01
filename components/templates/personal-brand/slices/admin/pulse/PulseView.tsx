@@ -170,7 +170,7 @@ export function PulseView() {
           <div className="space-y-3">
             <Link
               href="/dashboard/admin/ideas"
-              className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 transition hover:bg-accent/40"
+              className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 transition hover:bg-accent/40 touch:min-h-11"
             >
               <span className="flex items-center gap-2 text-sm">
                 <Lightbulb className="size-4 text-muted-foreground" />
@@ -259,7 +259,7 @@ export function PulseView() {
                   ) : (
                     <Link
                       href="/dashboard/admin/accounts"
-                      className="text-xs font-medium text-brand hover:underline"
+                      className="inline-flex items-center text-xs font-medium text-brand hover:underline touch:min-h-11 touch:px-1"
                     >
                       Connect
                     </Link>
@@ -313,7 +313,7 @@ function Panel({
         </h2>
         <Link
           href={href}
-          className="flex items-center gap-1 text-xs text-muted-foreground transition hover:text-brand"
+          className="flex items-center gap-1 text-xs text-muted-foreground transition hover:text-brand touch:min-h-11 touch:px-1"
         >
           {action} <ArrowRight className="size-3" />
         </Link>
