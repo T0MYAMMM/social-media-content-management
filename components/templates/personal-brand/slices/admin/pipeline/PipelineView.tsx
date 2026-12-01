@@ -11,8 +11,11 @@ import {
   useDroppable,
   useDraggable,
   closestCorners,
+  type Announcements,
   type DragStartEvent,
   type DragEndEvent,
+  type KeyboardCoordinateGetter,
+  type ScreenReaderInstructions,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
@@ -31,6 +34,7 @@ import type { ContentItem, Platform, Stage } from "@/components/templates/person
 import { StageGlyph } from "@/components/shared/stage-glyph";
 import { useStore } from "@/components/templates/personal-brand/shared/store";
 import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/shared/page-title";
 import { StatCard } from "@/components/templates/_shared/ui/stat-card";
 import {
   DropdownMenu,
@@ -52,6 +56,7 @@ import {
   stageFill,
   stageMark,
   needsFill,
+  focusOnFill,
 } from "./shared";
 import { StatusChip } from "./StatusChip";
 
@@ -140,66 +145,60 @@ function CardInner({
       <div className="flex items-start gap-3">
         <Thumb item={item} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold leading-snug">{item.title}</p>
+          <p className="line-clamp-2 text-sm font-semibold leading-snug" title={item.title}>
+            {item.title}
+          </p>
           <p className={cn("mt-1 flex items-center gap-1 text-xs", subtle)}>
             <PlatformIcon className="size-3.5" aria-hidden />
             {platformLabel}, <span className="capitalize">{item.format}</span>
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-center gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className={cn("size-8", filled ? "hover:bg-transparent hover:ring-1 hover:ring-current" : subtle)}
-              >
-                <MoreHorizontal className="size-4" />
-                <span className="sr-only">Actions for {item.title}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              {ambiguous ? (
-                <DropdownMenuItem onSelect={() => onMove(item.id, "published")}>
-                  <CheckCircle2 className="size-4" />
-                  Mark published…
-                </DropdownMenuItem>
-              ) : (
-                <>
-                  <DropdownMenuLabel>Move to</DropdownMenuLabel>
-                  {STAGES.filter((s) => s.key !== item.stage && item.stage !== "publishing").map((s) => (
-                    <DropdownMenuItem key={s.key} onSelect={() => onMove(item.id, s.key)}>
-                      <ArrowRight className="size-4" />
-                      {s.label}
-                    </DropdownMenuItem>
-                  ))}
-                </>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className={cn(
+                "-mt-1 -mr-1",
+                filled ? cn("hover:bg-transparent hover:ring-1 hover:ring-current", focusOnFill) : subtle,
               )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={item.stage === "publishing"}
-                onSelect={() => onDelete(item.id)}
-              >
-                <Trash2 className="size-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {item.stage !== "publishing" && (
-            <button
-              type="button"
-              aria-label={`Drag ${item.title} to another stage`}
-              className={cn("grid size-8 cursor-grab touch-none place-items-center rounded-sm active:cursor-grabbing", subtle)}
-              {...handleProps}
             >
-              <GripVertical className="size-4" />
-            </button>
-          )}
-        </div>
+              <MoreHorizontal className="size-4" />
+              <span className="sr-only">Actions for {item.title}</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            {ambiguous ? (
+              <DropdownMenuItem onSelect={() => onMove(item.id, "published")}>
+                <CheckCircle2 className="size-4" />
+                Mark published…
+              </DropdownMenuItem>
+            ) : (
+              <>
+                <DropdownMenuLabel>Move to</DropdownMenuLabel>
+                {STAGES.filter((s) => s.key !== item.stage && item.stage !== "publishing").map((s) => (
+                  <DropdownMenuItem key={s.key} onSelect={() => onMove(item.id, s.key)}>
+                    <ArrowRight className="size-4" />
+                    {s.label}
+                  </DropdownMenuItem>
+                ))}
+              </>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={item.stage === "publishing"}
+              onSelect={() => onDelete(item.id)}
+            >
+              <Trash2 className="size-4" />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+      {/* Stage row: glyph and word, then the date, then the drag handle. */}
+      <div className="mt-2.5 flex min-h-8 items-center gap-2 text-xs">
         {filled ? (
           <StatusChip stage={item.stage} onFill />
         ) : (
@@ -208,7 +207,20 @@ function CardInner({
             {stageLabel(item.stage)}
           </span>
         )}
-        {when && <span className={cn("truncate font-medium", subtle)}>{when}</span>}
+        <span className={cn("ml-auto min-w-0 truncate font-medium", subtle)}>{when}</span>
+        {item.stage !== "publishing" && (
+          <button
+            type="button"
+            aria-label={`Drag ${item.title} to another stage`}
+            className={cn(
+              "-mr-1 grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-sm active:cursor-grabbing touch:size-11",
+              filled ? focusOnFill : subtle,
+            )}
+            {...handleProps}
+          >
+            <GripVertical className="size-4" aria-hidden />
+          </button>
+        )}
       </div>
 
       {ambiguous && (
@@ -228,7 +240,10 @@ function CardInner({
           target="_blank"
           rel="noreferrer"
           aria-label={`View post on ${platformLabel} (opens in a new tab)`}
-          className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-2"
+          className={cn(
+            "mt-1.5 inline-flex items-center gap-1 rounded-sm text-xs font-semibold underline underline-offset-2 touch:min-h-11",
+            focusOnFill,
+          )}
         >
           View post <ExternalLink className="size-3.5" aria-hidden />
         </a>
@@ -323,6 +338,43 @@ function Column({
 }
 
 /* -------------------------------------------------------------------------- */
+/* Keyboard move                                                              */
+/* -------------------------------------------------------------------------- */
+
+const STAGE_KEYS = STAGES.map((s) => s.key);
+const isColumn = (id: unknown): id is Stage => STAGE_KEYS.includes(id as Stage);
+
+/**
+ * Arrow keys move a lifted card one whole column: Right or Down to the next stage,
+ * Left or Up to the previous one (the columns stack below `lg`). The card's corner is
+ * placed just inside the target column's drop area, so `closestCorners` picks it.
+ */
+const columnKeyboardCoordinates: KeyboardCoordinateGetter = (event, { context }) => {
+  const step =
+    event.code === "ArrowRight" || event.code === "ArrowDown"
+      ? 1
+      : event.code === "ArrowLeft" || event.code === "ArrowUp"
+        ? -1
+        : 0;
+  if (step === 0) return undefined;
+  event.preventDefault();
+
+  const overId = context.over?.id;
+  const from = isColumn(overId)
+    ? overId
+    : columnOf((context.active?.data.current?.stage as Stage | undefined) ?? "ideation");
+  const target = STAGE_KEYS[STAGE_KEYS.indexOf(from) + step];
+  const rect = target ? context.droppableRects.get(target) : undefined;
+  if (!rect) return undefined;
+  return { x: rect.left + 8, y: rect.top + 8 };
+};
+
+const screenReaderInstructions: ScreenReaderInstructions = {
+  draggable:
+    "To move this card, press Space. Use the arrow keys to pick a stage, press Space again to drop it there, or press Escape to cancel.",
+};
+
+/* -------------------------------------------------------------------------- */
 /* View                                                                       */
 /* -------------------------------------------------------------------------- */
 
@@ -337,7 +389,30 @@ export function PipelineView() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: columnKeyboardCoordinates }),
+  );
+
+  // Live-region text for keyboard and screen-reader users: card titles and stage
+  // names, never the raw ids dnd-kit would read by default.
+  const titleOf = React.useCallback(
+    (id: string | number) => items.find((i) => i.id === String(id))?.title || "Untitled card",
+    [items],
+  );
+  const announcements = React.useMemo<Announcements>(
+    () => ({
+      onDragStart: ({ active }) =>
+        `Picked up ${titleOf(active.id)}. Use the arrow keys to pick a stage.`,
+      onDragOver: ({ active, over }) =>
+        over && isColumn(over.id)
+          ? `${titleOf(active.id)} is over ${stageLabel(over.id)}.`
+          : `${titleOf(active.id)} is not over a stage.`,
+      onDragEnd: ({ active, over }) =>
+        over && isColumn(over.id)
+          ? `${titleOf(active.id)} was dropped on ${stageLabel(over.id)}.`
+          : `${titleOf(active.id)} was dropped. It did not move.`,
+      onDragCancel: ({ active }) => `Moving ${titleOf(active.id)} was cancelled. It did not move.`,
+    }),
+    [titleOf],
   );
 
   const visible = React.useMemo(
@@ -408,7 +483,7 @@ export function PipelineView() {
     const { active, over } = e;
     if (!over) return;
     const target = over.id as Stage;
-    if (STAGES.some((s) => s.key === target)) move(String(active.id), target);
+    if (isColumn(target)) move(String(active.id), target);
   };
 
   const activeItem = activeId ? items.find((i) => i.id === activeId) ?? null : null;
@@ -418,7 +493,7 @@ export function PipelineView() {
       <section className="reveal space-y-6">
         <div className="space-y-1">
           <p className="text-xs font-semibold text-muted-foreground">Workflow</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Pipeline</h1>
+          <PageTitle>Pipeline</PageTitle>
           <p className="text-sm text-muted-foreground">
             Drag a card, or focus its handle and press Space, to move it to another stage. Changes save
             instantly.
@@ -462,6 +537,7 @@ export function PipelineView() {
       ) : (
         <DndContext
           sensors={sensors}
+          accessibility={{ announcements, screenReaderInstructions }}
           collisionDetection={closestCorners}
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}

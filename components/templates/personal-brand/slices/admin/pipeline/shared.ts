@@ -52,3 +52,12 @@ export const stageMark: Record<Stage, string> = {
 
 /** Stages that keep their pastel fill on the quiet Pipeline board (DESIGN.md). */
 export const needsFill = (s: Stage): boolean => s === "failed" || s === "publishing";
+
+/**
+ * Focus ring for a control on a stage fill (Failed, Publishing, Pulse cards).
+ * The focus colour alone measures 1.15:1 on the dark Failed fill, so the ring has
+ * two bands: an inner 2 px band in the stage ink (6.6:1 or more on the fill) and an
+ * outer 2 px band in the focus colour (5.9:1 or more on the column and surfaces).
+ */
+export const focusOnFill =
+  "focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
