@@ -23,7 +23,7 @@ export default function DashboardError({
         </div>
         <h1 className="text-xl font-semibold tracking-tight">Dashboard error</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Bagian ini gagal dimuat. Datamu aman — coba muat ulang.
+          Bagian ini gagal dimuat. Datamu aman. Coba muat ulang.
         </p>
         {error.digest && (
           <p className="mt-2 text-xs text-muted-foreground">Ref: {error.digest}</p>

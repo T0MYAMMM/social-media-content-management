@@ -80,7 +80,7 @@ export const SEED_EVENTS: AuditEventRow[] = [
     action: "update",
     entityType: "page",
     entityId: "p_pricing",
-    entityLabel: "Pricing — tiers section",
+    entityLabel: "Pricing: tiers section",
     severity: "info",
     diffSummary: "tiers[2].price: $99 → $129",
     diff: {

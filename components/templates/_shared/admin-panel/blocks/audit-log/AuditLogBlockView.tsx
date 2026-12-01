@@ -146,7 +146,7 @@ export function AuditLogBlockView() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Demo data — resets on browser reload. Real implementation backed by{" "}
+        Demo data: resets on browser reload. Real implementation backed by{" "}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">audit-log</code> slice with Convex
         bindings (per <code className="rounded bg-muted px-1 py-0.5 text-xs">AuditLogBindings</code>{" "}
         contract).

@@ -32,7 +32,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   ownerRole: "owner",
   ownerInitials: "SO",
   description:
-    "Cadence runs your content end-to-end — ideation, production, and release — for Instagram and Threads, with an AI copilot that learns your voice.",
+    "Cadence runs your content end-to-end (ideation, production, and release) for Instagram and Threads, with an AI copilot that learns your voice.",
   baseUrl: "https://cadence.app",
   twitter: "@cadence",
   email: "hello@cadence.app",

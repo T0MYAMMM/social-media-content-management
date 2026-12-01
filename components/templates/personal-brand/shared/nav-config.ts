@@ -58,7 +58,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   },
 ];
 
-export const FOOTER_TAGLINE = "Cadence — the social content OS";
+export const FOOTER_TAGLINE = "Cadence · the social content OS";
 
 export const OWNER_USER: User = {
   name: DEFAULT_SITE_CONFIG.ownerName,

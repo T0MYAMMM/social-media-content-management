@@ -70,7 +70,7 @@ export function AnalyticsBlockView() {
 
       <section className="rounded-lg border bg-card p-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Traffic — last 30 days</h2>
+          <h2 className="text-sm font-semibold">Traffic, last 30 days</h2>
           <span className="text-xs uppercase text-muted-foreground">{range}</span>
         </div>
         <div className="mt-3">
@@ -102,7 +102,7 @@ export function AnalyticsBlockView() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Demo data — deterministic seed, resets on browser reload. Real impl backed by{" "}
+        Demo data: deterministic seed, resets on browser reload. Real impl backed by{" "}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">event-tracking</code> slice +
         Convex events table.
       </p>

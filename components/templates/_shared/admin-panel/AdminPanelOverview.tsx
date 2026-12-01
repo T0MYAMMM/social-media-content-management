@@ -19,7 +19,7 @@ export function AdminPanelOverview({ adminBase }: { adminBase: string }) {
         </p>
         <PageTitle className="mt-1">Operational tools</PageTitle>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Cross-template operational features — distinct from CMS (Pages /
+          Cross-template operational features, distinct from CMS (Pages /
           Posts / Landing) which lives in the Pages group, and from the
           template-specific Domain Features (Clients / Customers / Leads /
           …) which live in the Features group. Same set of blocks ships

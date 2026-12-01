@@ -95,7 +95,7 @@ export function UsersBlockView() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Demo data — resets on browser reload. Real implementation backed by{" "}
+        Demo data: resets on browser reload. Real implementation backed by{" "}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">rbac-roles</code> slice +
         Convex auth (per <code className="rounded bg-muted px-1 py-0.5 text-xs">eject-spec.md</code>).
       </p>

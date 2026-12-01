@@ -90,7 +90,7 @@ const CARDS: CardDef[] = [
     key: "anthropic",
     name: "Anthropic",
     icon: Brain,
-    description: "Powers the copilot — idea generation & caption drafting.",
+    description: "Powers the copilot: idea generation and caption drafting.",
     envKeys: ["ANTHROPIC_API_KEY"],
     action: "none",
   },
@@ -114,10 +114,10 @@ const CARDS: CardDef[] = [
 
 const STATUS_TEXT: Record<TokenStatus, string> = {
   disconnected: "No account connected",
-  no_token: "Account added — authorise it to publish",
+  no_token: "Account added. Authorise it to publish",
   active: "Account connected",
-  expiring: "Token expiring soon — reconnect",
-  expired: "Token expired — reconnect",
+  expiring: "Token expiring soon. Reconnect",
+  expired: "Token expired. Reconnect",
 };
 
 const fmtDate = (ts: number) =>
@@ -198,8 +198,8 @@ export function IntegrationsView() {
         // surface configuration state honestly.
         toast.message(
           status?.[card.key]
-            ? `${card.name} is configured — browse it from the image picker.`
-            : `${card.name} not connected — add ${card.envKeys.join(" / ")} on the Convex deployment.`,
+            ? `${card.name} is configured. Browse it from the image picker.`
+            : `${card.name} not connected. Add ${card.envKeys.join(" / ")} on the Convex deployment.`,
         );
       }
     } catch (err) {
@@ -300,12 +300,12 @@ export function IntegrationsView() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Every integration is key-guarded — unset keys degrade gracefully and the
+        Every integration is key-guarded: unset keys degrade gracefully and the
         seeded sample data keeps the app fully usable. Set keys with{" "}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">
           npx convex env set &lt;KEY&gt; &lt;value&gt;
         </code>{" "}
-        — never expose them as <code className="rounded bg-muted px-1 py-0.5 text-xs">NEXT_PUBLIC_</code>.
+        and never expose them as <code className="rounded bg-muted px-1 py-0.5 text-xs">NEXT_PUBLIC_</code>.
       </p>
     </div>
   );

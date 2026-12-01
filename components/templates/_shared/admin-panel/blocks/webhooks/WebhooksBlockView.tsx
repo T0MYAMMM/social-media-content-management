@@ -96,7 +96,7 @@ export function WebhooksBlockView() {
       </Tabs>
 
       <p className="text-xs text-muted-foreground">
-        Demo data — resets on browser reload. Real impl would write deliveries to a Convex table
+        Demo data: resets on browser reload. Real impl would write deliveries to a Convex table
         + a scheduled function for retry-with-exponential-backoff.
       </p>
     </div>

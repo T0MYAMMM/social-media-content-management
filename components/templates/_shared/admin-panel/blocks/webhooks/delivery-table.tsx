@@ -56,7 +56,7 @@ export function DeliveryTable({
               )}
             </div>
             <span role="cell" className="text-right font-mono text-xs text-muted-foreground">
-              {d.httpCode || "—"}
+              {d.httpCode || "None"}
             </span>
             <span role="cell" className="text-right font-mono text-xs tabular-nums text-muted-foreground">
               {d.durationMs}

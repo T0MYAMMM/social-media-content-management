@@ -75,7 +75,7 @@ export function SettingsBlockView() {
       </Tabs>
 
       <p className="text-xs text-muted-foreground">
-        Demo data — resets on browser reload. Real impl backs identity to a Convex workspace doc,
+        Demo data: resets on browser reload. Real impl backs identity to a Convex workspace doc,
         integrations to encrypted secret vault, API keys to hashed table with audit-log writes.
       </p>
     </div>

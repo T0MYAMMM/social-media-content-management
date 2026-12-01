@@ -16,12 +16,12 @@ export function slugify(s: string) {
 }
 
 export function fmtDate(ts: number, locale: string = "id-ID"): string {
-  if (!ts) return "—";
+  if (!ts) return "No date";
   return new Date(ts).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function rel(ts: number, locale: string = "id-ID"): string {
-  if (!ts) return "—";
+  if (!ts) return "No date";
   const diff = Date.now() - ts;
   if (diff < 0) {
     const future = Math.abs(diff);

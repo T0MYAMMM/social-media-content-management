@@ -14,7 +14,7 @@ export function BrandHead() {
   React.useEffect(() => {
     if (!s) return;
     if (s.siteName) {
-      document.title = s.tagline ? `${s.siteName} — ${s.tagline}` : s.siteName;
+      document.title = s.tagline ? `${s.siteName} · ${s.tagline}` : s.siteName;
     }
     if (s.faviconUrl) {
       let link = document.querySelector<HTMLLinkElement>("link[rel='icon']");

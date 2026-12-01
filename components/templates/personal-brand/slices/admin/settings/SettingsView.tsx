@@ -94,7 +94,7 @@ function SiteSettings() {
       });
       toast.success("Workspace settings saved");
     } catch {
-      toast.error("Couldn't save — are you signed in as an admin?");
+      toast.error("Couldn't save. Are you signed in as an admin?");
     }
   };
 
@@ -206,7 +206,7 @@ function TeamSettings() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{a.email ?? "—"}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{a.email ?? "No email"}</TableCell>
                     <TableCell className="text-right">
                       {a.role === "owner" ? (
                         <Badge variant="outline" className="gap-1 font-normal text-brand">

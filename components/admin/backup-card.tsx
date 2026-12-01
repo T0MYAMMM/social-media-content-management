@@ -50,7 +50,7 @@ export function BackupCard() {
       const snapshot = JSON.parse(await file.text());
       if (!snapshot?.tables) throw new Error("invalid");
       const r = await importAll({ snapshot });
-      toast.success(`Restore selesai — ${r.inserted} item dipulihkan.`);
+      toast.success(`Restore selesai: ${r.inserted} item dipulihkan.`);
     } catch {
       toast.error("File backup tidak valid atau gagal restore.");
     } finally {

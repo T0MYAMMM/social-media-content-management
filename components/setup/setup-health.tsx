@@ -35,7 +35,7 @@ export function SetupHealth() {
           <p className="text-xs text-muted-foreground">
             Belum punya nilainya? Buat project di{" "}
             <a className="text-brand underline" href="https://convex.dev" target="_blank" rel="noreferrer">convex.dev</a>{" "}
-            — URL ada di Settings, deploy key di Settings → Deploy Keys.
+            (URL ada di Settings, deploy key di Settings → Deploy Keys).
           </p>
         </StepRow>
         <Footer />
@@ -67,7 +67,7 @@ function Checklist() {
       {allDone && (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-brand/30 bg-brand/5 px-4 py-3 text-sm">
           <CheckCircle2 className="size-5 text-brand" />
-          <span>Semua beres — website kamu siap. 🎉</span>
+          <span>Semua beres, website kamu siap. 🎉</span>
         </div>
       )}
       <StepRow state="done" title="Database terhubung">
@@ -85,7 +85,7 @@ function Checklist() {
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
-              Daftar sebagai pemilik. Akun pertama otomatis jadi admin — tidak perlu kunci.
+              Daftar sebagai pemilik. Akun pertama otomatis jadi admin, tidak perlu kunci.
             </p>
             <Button asChild size="sm" className="w-fit">
               <Link href="/admin">Daftar sebagai pemilik <ArrowRight className="size-4" /></Link>
@@ -130,8 +130,7 @@ class BackendBoundary extends React.Component<{ children: React.ReactNode }, { f
         <StepRow state="warn" title="Backend belum ter-deploy">
           <p className="text-sm text-muted-foreground">
             Database tersambung tapi fungsinya belum ada (error <code>Server Error</code>).
-            Pastikan <b>CONVEX_DEPLOY_KEY</b> terisi di Vercel, lalu <b>Redeploy</b> —
-            build otomatis push fungsi & tabel ke Convex.
+            Pastikan <b>CONVEX_DEPLOY_KEY</b> terisi di Vercel, lalu <b>Redeploy</b>. Build otomatis push fungsi & tabel ke Convex.
           </p>
           <EnvBlock />
         </StepRow>

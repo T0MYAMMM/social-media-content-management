@@ -2,7 +2,7 @@ import { TONES } from "../../ui/tones";
 import type { ApiKey, Integration, WorkspaceIdentity } from "./types";
 
 export const DEFAULT_IDENTITY: WorkspaceIdentity = {
-  name: "Cadence — Social Content OS",
+  name: "Cadence · Social Content OS",
   slug: "cadence",
   timezone: "Asia/Jakarta",
   language: "id",

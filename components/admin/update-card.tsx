@@ -60,7 +60,7 @@ export function UpdateCard() {
     setDeploying(true);
     try {
       const r = await triggerDeploy();
-      if (r.ok) toast.success("Rebuild dimulai — situs akan update dalam beberapa menit.");
+      if (r.ok) toast.success("Rebuild dimulai. Situs akan update dalam beberapa menit.");
       else if (r.reason === "no-hook")
         toast.error("Deploy hook belum di-set. Set VERCEL_DEPLOY_HOOK_URL di Convex env.");
       else toast.error("Gagal memicu rebuild.");

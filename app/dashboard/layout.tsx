@@ -6,7 +6,7 @@ import { AdminGate } from "@/components/admin-gate";
 import { DashboardShellClient } from "./dashboard-shell-client";
 
 export const metadata: Metadata = {
-  title: { default: `${DEFAULT_SITE_CONFIG.brandName} dashboard`, template: `%s — dashboard` },
+  title: { default: `${DEFAULT_SITE_CONFIG.brandName} dashboard`, template: `%s · dashboard` },
   robots: { index: false, follow: false },
 };
 

@@ -18,8 +18,8 @@ const display = Parkinsans({
 const ui = Rubik({ subsets: ["latin"], variable: "--font-rubik", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Cadence — The social content OS for Instagram & Threads", template: "%s — Cadence" },
-  description: "Cadence runs your content end-to-end — ideation, production, and release — for Instagram and Threads, with an AI copilot that learns your voice.",
+  title: { default: "Cadence · The social content OS for Instagram & Threads", template: "%s · Cadence" },
+  description: "Cadence runs your content end-to-end (ideation, production, and release) for Instagram and Threads, with an AI copilot that learns your voice.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

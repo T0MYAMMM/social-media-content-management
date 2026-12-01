@@ -49,7 +49,7 @@ export function UnsplashTab({
       {err && <p className="text-xs text-destructive">{err}</p>}
       {curated && (
         <p className="text-[11px] text-muted-foreground">
-          Curated landscapes{searchUnsplash ? " — search above for more" : ""}.
+          Curated landscapes{searchUnsplash ? ", search above for more" : ""}.
         </p>
       )}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

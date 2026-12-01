@@ -8,7 +8,7 @@ import { DEFAULT_SITE_CONFIG } from "@/components/templates/personal-brand/share
 const c = DEFAULT_SITE_CONFIG;
 
 export const metadata: Metadata = {
-  title: { default: `${c.brandName} — ${c.tagline}`, template: `%s — ${c.brandName}` },
+  title: { default: `${c.brandName} · ${c.tagline}`, template: `%s · ${c.brandName}` },
   description: c.description,
   applicationName: c.brandName,
   authors: [{ name: c.ownerName }],
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: c.brandName,
-    title: `${c.brandName} — ${c.tagline}`,
+    title: `${c.brandName} · ${c.tagline}`,
     description: c.description,
     url: c.baseUrl,
     locale: c.defaultLocale,

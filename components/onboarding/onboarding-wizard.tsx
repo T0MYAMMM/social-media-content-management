@@ -117,14 +117,14 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
 
           {step === 1 && (
             <div className="space-y-4">
-              <Head title="Your brand voice" sub="This teaches the AI copilot how you sound — it grounds every idea and caption." />
-              <Field label="Voice — how you sound">
+              <Head title="Your brand voice" sub="This teaches the AI copilot how you sound. It grounds every idea and caption." />
+              <Field label="Voice: how you sound">
                 <Textarea value={voice} onChange={(e) => setVoice(e.target.value)} rows={3} placeholder="e.g. Warm, direct, a little witty. We talk like a smart friend, never a brochure." />
               </Field>
               <Field label="Tone (a few words)">
                 <Input value={tone} onChange={(e) => setTone(e.target.value)} placeholder="confident · playful · concise" />
               </Field>
-              <Field label="Audience — who you talk to">
+              <Field label="Audience: who you talk to">
                 <Textarea value={audience} onChange={(e) => setAudience(e.target.value)} rows={2} placeholder="Indie founders and creators building in public." />
               </Field>
               <Field label="Goals">
@@ -193,7 +193,7 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
               <Head title="You're set." sub="" />
               <p className="text-sm text-muted-foreground">
                 {siteName ? <><b>{siteName}</b> is ready. </> : null}
-                Your brand profile powers the AI copilot — edit it anytime under <b>Brand Profile</b>. Add your API keys in <b>Admin Panel → Integrations</b> to switch on AI and live syncing.
+                Your brand profile powers the AI copilot. Edit it anytime under <b>Brand Profile</b>. Add your API keys in <b>Admin Panel → Integrations</b> to switch on AI and live syncing.
               </p>
             </div>
           )}

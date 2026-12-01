@@ -27,11 +27,11 @@ export function AdminFeatureCard({ block }: { block: FeatureBlock }) {
         <div className="flex items-center gap-2">
           <Badge variant="outline">Stub</Badge>
           <span className="text-xs text-muted-foreground">
-            Coming soon — placeholder for BH-wave wiring
+            Coming soon: placeholder for BH-wave wiring
           </span>
         </div>
         <p className="text-sm">
-          This feature block is part of the Admin Panel — cross-template
+          This feature block is part of the Admin Panel: cross-template
           operational tooling distinct from CMS (which lives in the{" "}
           <span className="font-mono">Pages</span> group). Same set of blocks
           ships in every website template so operators get a consistent
@@ -43,7 +43,7 @@ export function AdminFeatureCard({ block }: { block: FeatureBlock }) {
             <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
               {block.poweredBy}
             </code>{" "}
-            slice (already in the rr catalog — installable via{" "}
+            slice (already in the rr catalog, installable via{" "}
             <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
               npx rr add {block.poweredBy}
             </code>
