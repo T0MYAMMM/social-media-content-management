@@ -33,7 +33,7 @@ export function SiteNav({
   const [open, setOpen] = React.useState(false);
   return (
     <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
         <Link href={homeHref} className="group flex items-center gap-2 font-semibold tracking-tight">
           <span className="grid size-7 place-items-center rounded-md bg-foreground text-background transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
             {brand.brandLetter}
@@ -59,12 +59,12 @@ export function SiteNav({
             );
           })}
         </nav>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           {extras}
           {cta && (
             <Button asChild size="sm">
               <Link href={cta.href}>
-                {cta.label} <ArrowRight className="size-3.5" />
+                {cta.label} <ArrowRight className="hidden size-3.5 sm:inline" aria-hidden />
               </Link>
             </Button>
           )}
@@ -81,7 +81,7 @@ export function SiteNav({
       </div>
       {open && (
         <div className="border-t border-border/60 bg-background md:hidden">
-          <nav className="mx-auto flex max-w-6xl flex-col px-6 py-2">
+          <nav className="mx-auto flex max-w-6xl flex-col px-4 py-2 sm:px-6">
             {items.map((n) => {
               const on = pathname === n.href || pathname.startsWith(n.href + "/");
               return (
