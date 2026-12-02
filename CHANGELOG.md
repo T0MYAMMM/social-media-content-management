@@ -53,6 +53,13 @@ All notable changes to Cadence. Format follows
   with the rate limits. Settings -> Workspace no longer has its own Copilot
   form (it offered models the server rejects); it links to AI Config.
 
+- **Analytics page.** Admin Panel -> Analytics replaces the demo with the
+  public site's real traffic from `siteAnalytics:overview`: page views,
+  sessions, views per session and CTA clicks against the previous period, a
+  daily views and sessions chart (with a table view), top pages, where
+  visitors came from (including direct), the device split and CTA clicks per
+  button. The range (7, 30 or 90 days) is kept in the URL.
+
 - **Audit entries carry a summary key.** New entries store `summaryKey` and
   `summaryParams` next to the English summary, and `audit:list` returns them
   for every entry (older entries are mapped from their English text), so the

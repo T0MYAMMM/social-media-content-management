@@ -1,5 +1,10 @@
-import { AdminFeatureStubPage } from "@/components/templates/_shared/admin-panel/AdminFeatureStubPage";
+import { Suspense } from "react";
+import { SiteAnalyticsView } from "@/components/templates/_shared/admin-panel/blocks/analytics/SiteAnalyticsView";
 
 export default function Page() {
-  return <AdminFeatureStubPage segment="analytics" />;
+  return (
+    <Suspense>
+      <SiteAnalyticsView />
+    </Suspense>
+  );
 }
