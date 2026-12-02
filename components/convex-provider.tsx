@@ -1,19 +1,19 @@
 "use client";
 
-// SSG-safe Convex auth provider for Next 16 + cacheComponents:true.
+// Convex client + Convex Auth provider for the whole app.
 //
 // Why not ConvexAuthNextjsProvider? Postmortem 5.2: it crashes during static
-// prerender (calls useConvexAuth() with undefined context). This client-only
-// mount + Suspense wrap pattern matches what the si-coder skill ships.
+// prerender (calls useConvexAuth() with undefined context). The plain
+// ConvexAuthProvider is safe to render on the server: it only touches
+// `window` and storage inside effects and callbacks.
 //
 // Auth actions are routed through HTTP (not WebSocket) so signIn / signOut
 // work even when the client hasn't established its WS yet.
 
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { ConvexReactClient, ConvexProvider } from "convex/react";
+import { ConvexReactClient } from "convex/react";
 import { ConvexHttpClient } from "convex/browser";
 import { useState, type ReactNode } from "react";
-import { useMounted } from "@/hooks/use-mounted";
 import { OAUTH_CALLBACK_PATH } from "@/convex/lib/metaOAuth";
 
 // Meta/Threads redirect back with `?code=...`. Convex Auth treats any `?code=`
@@ -22,7 +22,6 @@ import { OAUTH_CALLBACK_PATH } from "@/convex/lib/metaOAuth";
 const handleAuthCode = (): boolean => window.location.pathname !== OAUTH_CALLBACK_PATH;
 
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
-  const mounted = useMounted();
   const [convex] = useState(() => {
     // Always construct a client so `useQuery` ALWAYS has a ConvexProvider above
     // it and can never throw "Could not find Convex client". If the env var is
@@ -41,13 +40,12 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
     return client;
   });
 
-  // Outer ConvexProvider ALWAYS supplies the client, so `useQuery` can never
-  // throw "Could not find Convex client" — during SSR/prerender, during the
-  // mount transition, or under the auth provider. ConvexAuthProvider nests
-  // client-side only (it errors during static prerender).
+  // The auth provider is rendered on the server and on the client alike. It used
+  // to be added only after mount, which moved `children` under a new parent and
+  // made React unmount and remount the whole page once on every load.
   return (
-    <ConvexProvider client={convex}>
-      {mounted ? <ConvexAuthProvider client={convex} shouldHandleCode={handleAuthCode}>{children}</ConvexAuthProvider> : children}
-    </ConvexProvider>
+    <ConvexAuthProvider client={convex} shouldHandleCode={handleAuthCode}>
+      {children}
+    </ConvexAuthProvider>
   );
 }

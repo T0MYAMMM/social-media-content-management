@@ -59,9 +59,8 @@ export function SiteTracker({ children }: { children: React.ReactNode }) {
     [track],
   );
 
-  // One page view per visit. The page mounts twice on load (ConvexClientProvider
-  // moves its children under the auth provider once mounted, and dev mode runs
-  // effects twice), so a repeat for the same path within a moment is dropped.
+  // One page view per visit. React Strict Mode (dev only) runs effects twice,
+  // so a repeat for the same path within a moment is dropped.
   React.useEffect(() => {
     const path = window.location.pathname;
     const now = Date.now();
