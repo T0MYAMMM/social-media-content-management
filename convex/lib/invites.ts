@@ -2,6 +2,8 @@
 // expiry are unit tested in tests/invites.test.ts. Only the SHA-256 of a code
 // is stored; the code itself is shown once to the person who created it.
 
+import { canInvite, type Role } from "./roles";
+
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const CODE_BYTES = 24; // 192 bits -> 32 base64url characters
 
@@ -9,6 +11,8 @@ export const INVITE_INVALID_MESSAGE = "This invite is invalid or has expired.";
 export const INVITE_EMAIL_MISMATCH_MESSAGE = "This invite is for a different email address.";
 export const INVALID_EMAIL_MESSAGE = "Enter a valid email address.";
 export const ALREADY_MEMBER_MESSAGE = "That email already belongs to a member.";
+export const INVITE_REPLACE_FORBIDDEN_MESSAGE =
+  "This email already has a pending invite you can't revoke. Ask an owner to revoke it first.";
 
 export type InviteStatus = "pending" | "accepted" | "revoked" | "expired";
 
@@ -67,4 +71,21 @@ export function checkInviteForSignup(
     return { ok: false, reason: INVITE_EMAIL_MISMATCH_MESSAGE };
   }
   return { ok: true };
+}
+
+/**
+ * A new invite replaces the pending ones for the same email, but only those
+ * the actor could revoke themselves (`actor` null = CLI, which may replace
+ * any). If any pending invite is beyond the actor, nothing is replaced.
+ */
+export function planInviteReplacement<T extends InviteState & { role: Role }>(
+  existing: T[],
+  actor: Role | null,
+  now: number,
+): { ok: true; replace: T[] } | { ok: false; reason: string } {
+  const pending = existing.filter((i) => inviteStatus(i, now) === "pending");
+  if (actor && pending.some((i) => !canInvite(actor, i.role).ok)) {
+    return { ok: false, reason: INVITE_REPLACE_FORBIDDEN_MESSAGE };
+  }
+  return { ok: true, replace: pending };
 }

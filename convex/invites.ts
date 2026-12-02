@@ -25,6 +25,7 @@ import {
   inviteStatus,
   isValidEmail,
   normalizeEmail,
+  planInviteReplacement,
 } from "./lib/invites";
 import { userLabel } from "./users";
 
@@ -109,15 +110,16 @@ export const insert = internalMutation({
     if (!isValidEmail(email)) throw new ConvexError(INVALID_EMAIL_MESSAGE);
     if (await findUserByEmail(ctx.db, rawEmail)) throw new ConvexError(ALREADY_MEMBER_MESSAGE);
 
-    // One live invite per email: a new one replaces any still pending.
+    // One live invite per email: a new one replaces any still pending, as
+    // long as the actor could revoke each of them (lib/invites.ts).
     const now = Date.now();
     const older = await ctx.db
       .query("invites")
       .withIndex("by_email", (q) => q.eq("email", email))
       .collect();
-    for (const o of older) {
-      if (inviteStatus(o, now) === "pending") await ctx.db.patch(o._id, { revokedAt: now, revokedBy: me?.userId });
-    }
+    const plan = planInviteReplacement(older, me?.role ?? null, now);
+    if (!plan.ok) throw new ConvexError(plan.reason);
+    for (const o of plan.replace) await ctx.db.patch(o._id, { revokedAt: now, revokedBy: me?.userId });
 
     const expiresAt = now + INVITE_TTL_MS;
     const inviteId = await ctx.db.insert("invites", {

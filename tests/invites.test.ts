@@ -4,8 +4,10 @@ import {
   INVALID_EMAIL_MESSAGE,
   INVITE_EMAIL_MISMATCH_MESSAGE,
   INVITE_INVALID_MESSAGE,
+  INVITE_REPLACE_FORBIDDEN_MESSAGE,
   INVITE_TTL_MS,
   checkInviteForSignup,
+  planInviteReplacement,
   generateInviteCode,
   hashInviteCode,
   inviteStatus,
@@ -101,5 +103,26 @@ describe("invite server messages are localised", () => {
     expect(translateServerMessage(INVITE_EMAIL_MISMATCH_MESSAGE, en)).toBe(en.server.inviteEmailMismatch);
     expect(translateServerMessage(INVALID_EMAIL_MESSAGE, en)).toBe(en.server.invalidEmail);
     expect(translateServerMessage(ALREADY_MEMBER_MESSAGE, en)).toBe(en.server.alreadyMember);
+  });
+});
+
+describe("planInviteReplacement", () => {
+  const pending = (role: "admin" | "editor" | "viewer", over: Partial<InviteState> = {}) => ({ ...invite(over), role });
+
+  it("replaces the pending invites the actor could revoke", () => {
+    const old = [pending("editor"), pending("viewer"), pending("admin", { revokedAt: NOW - 1 })];
+    expect(planInviteReplacement(old, "admin", NOW)).toEqual({ ok: true, replace: old.slice(0, 2) });
+  });
+
+  it("refuses when a pending invite is beyond the actor, and replaces nothing", () => {
+    const old = [pending("editor"), pending("admin")];
+    expect(planInviteReplacement(old, "admin", NOW)).toEqual({ ok: false, reason: INVITE_REPLACE_FORBIDDEN_MESSAGE });
+    expect(planInviteReplacement(old, "owner", NOW)).toEqual({ ok: true, replace: old });
+  });
+
+  it("ignores expired invites and lets the CLI replace anything", () => {
+    expect(planInviteReplacement([pending("admin", { expiresAt: NOW })], "admin", NOW)).toEqual({ ok: true, replace: [] });
+    const old = [pending("admin")];
+    expect(planInviteReplacement(old, null, NOW)).toEqual({ ok: true, replace: old });
   });
 });
