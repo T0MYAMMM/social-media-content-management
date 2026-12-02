@@ -48,7 +48,7 @@ export function ParentNavItem({
     >
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
-          <SidebarMenuButton isActive={containsActive} tooltip={item.label}>
+          <SidebarMenuButton isActive={containsActive} tooltip={item.label} data-tour={`nav.${item.id}`}>
             {Icon && <Icon className="size-4" />}
             <span className="flex-1 truncate">{item.label}</span>
             <ChevronRight className="ml-auto size-3.5 shrink-0 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -94,7 +94,7 @@ export function LeafNavItem({
   const Icon = item.icon;
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
+      <SidebarMenuButton asChild isActive={active} tooltip={item.label} data-tour={`nav.${item.id}`}>
         <Link href={item.href}>
           {Icon && <Icon className="size-4" />}
           <span>{item.label}</span>

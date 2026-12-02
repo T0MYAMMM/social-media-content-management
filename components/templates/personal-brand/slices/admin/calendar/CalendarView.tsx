@@ -122,7 +122,7 @@ export function CalendarView() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
+          <div data-tour="calendar.month" className="flex flex-wrap items-center gap-3">
             <h2 className="min-w-44 text-xl font-semibold tracking-tight">{monthTitle}</h2>
             <div className="inline-flex items-center gap-1">
               <Button variant="outline" size="icon" className="size-11" onClick={() => shiftMonth(-1)}>
@@ -141,6 +141,7 @@ export function CalendarView() {
           </div>
           <div
             role="group"
+            data-tour="calendar.views"
             aria-label={c.viewLabel}
             className="inline-flex items-center gap-1 rounded-md border border-border bg-card p-1"
           >
@@ -159,7 +160,7 @@ export function CalendarView() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div data-tour="calendar.filters" className="flex flex-wrap items-center gap-3">
           <Select value={platform ?? "all"} onValueChange={(v) => set({ platform: v })}>
             <SelectTrigger className="w-[170px]" aria-label={c.platformLabel}>
               <SelectValue />
@@ -208,7 +209,7 @@ export function CalendarView() {
           {shownMonth && shownMonth.events.length === 0 && (
             <p className="text-sm text-muted-foreground">{fmt(c.monthEmpty, { month: monthTitle })}</p>
           )}
-          <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
+          <div data-tour="calendar.grid" className="overflow-hidden rounded-xl border border-border/60 bg-card">
             <div className="grid grid-cols-7 border-b border-border/60 bg-muted/40">
               {weekdays.map((d) => (
                 <div key={d} className="px-2 py-2 text-center text-xs font-semibold text-muted-foreground">

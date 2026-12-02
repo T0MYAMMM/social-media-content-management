@@ -73,6 +73,7 @@ export function IdeaCard({
                 size="icon-sm"
                 variant="ghost"
                 className="text-muted-foreground"
+                data-tour="ideas.card"
                 aria-label={fmt(i18n.actionsFor, { title: idea.title })}
               >
                 <MoreHorizontal />

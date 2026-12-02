@@ -1307,6 +1307,53 @@ export const id: Dictionary = {
     },
     // @@blocks
   },
+  tours: {
+    ui: {
+      stepOf: "{current} dari {total}",
+      next: "Lanjut",
+      back: "Kembali",
+      done: "Selesai",
+      skip: "Lewati tur",
+      label: "Tur {name}",
+    },
+    pulse: {
+      name: "Pulse",
+      s1: { title: "Ringkasan minggumu", body: "Draf, postingan terjadwal minggu ini, pesan belum dibaca, dan pengikut. Pilih salah satu kotak untuk melihat detailnya." },
+      s2: { title: "Berikutnya", body: "Postingan terdekat di jadwal, jadi kamu selalu tahu apa yang segera tayang." },
+      s3: { title: "Perlu perhatian", body: "Ide yang menunggu dikembangkan, serta komentar dan pesan terbaru yang belum dibaca." },
+      s4: { title: "Tanya Copilot", body: "Buntu cari hook atau caption? Copilot mengenal brand dan postingan lamamu." },
+      s5: { title: "Mulai dari ide", body: "Setiap postingan berawal di Ide. Catat kapan pun inspirasi datang." },
+    },
+    ideas: {
+      name: "Ide",
+      s1: { title: "Papan idemu", body: "Ide bergerak dari kiri ke kanan: Ide mentah, Dijajaki, Disetujui. Arsipkan yang ingin kamu simpan untuk nanti." },
+      s2: { title: "Catat ide", body: "Tulis judul dan hook-nya. Kamu bisa merapikannya kapan saja." },
+      s3: { title: "Gerakkan idenya", body: "Buka menu kartu untuk memindahkannya ke kolom lain, mengubahnya, atau mengirimnya ke Studio." },
+      s4: { title: "Lalu matangkan di Studio", body: "Ide yang disetujui menjadi draf di Studio, tempat kamu menulis caption dan menambah media." },
+    },
+    studio: {
+      name: "Studio",
+      s1: { title: "Draf-drafmu", body: "Semua konten yang sedang diproduksi ada di sini. Pilih draf untuk melanjutkannya." },
+      s2: { title: "Mulai draf baru", body: "Mulai dari nol, atau kirim ide dari papan Ide." },
+      s3: { title: "Tulis dan tambah media", body: "Atur judul, platform, dan format, tulis caption, lalu lampirkan gambar atau slide." },
+      s4: { title: "Jadwalkan atau terbitkan", body: "Pilih waktu untuk menjadwalkan postingan, atau langsung terbitkan sekarang." },
+      s5: { title: "Simpan sambil jalan", body: "Simpan drafmu, atau pindahkan ke Produksi kalau sudah siap ditinjau." },
+    },
+    calendar: {
+      name: "Kalender",
+      s1: { title: "Pindah antarbulan", body: "Maju atau mundur sebulan, atau kembali ke hari ini." },
+      s2: { title: "Bulan atau agenda", body: "Lihat sebulan penuh dalam bentuk kisi, atau beralih ke daftar postingan mendatang." },
+      s3: { title: "Saring tampilan", body: "Tampilkan hanya satu platform atau satu status." },
+      s4: { title: "Buka satu hari", body: "Setiap hari menampilkan postingannya. Klik hari yang berisi untuk melihat semua rencananya." },
+    },
+    accounts: {
+      name: "Akun sosial",
+      s1: { title: "Cara menghubungkan", body: "Tambahkan profil, hubungkan lewat Meta atau Threads, lalu sinkronkan untuk menarik data pengikut dan postingan." },
+      s2: { title: "Tambah akun", body: "Mulai dengan menambahkan profil Instagram atau Threads yang ingin kamu kelola." },
+      s3: { title: "Sekilas tiap akun", body: "Lihat status koneksi, jumlah pengikut, dan kapan terakhir disinkronkan." },
+      s4: { title: "Hubungkan dan sinkronkan", body: "Hubungkan agar bisa menerbitkan, dan sinkronkan untuk memperbarui angka. Hubungkan ulang kalau aksesnya kedaluwarsa." },
+    },
+  },
   roles: {
     owner: "Pemilik",
     admin: "Admin",

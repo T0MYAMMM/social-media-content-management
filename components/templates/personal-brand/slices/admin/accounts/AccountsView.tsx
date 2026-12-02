@@ -163,7 +163,10 @@ function AccountCard({
   // Fixed order on every card: identity, badges, stats, meta, then the actions
   // pinned to the bottom so cards in one grid row line up.
   return (
-    <div className="flex h-full min-w-0 flex-col rounded-lg border border-border/60 bg-card p-4 transition hover:border-border">
+    <div
+      data-tour="accounts.card"
+      className="flex h-full min-w-0 flex-col rounded-lg border border-border/60 bg-card p-4 transition hover:border-border"
+    >
       <div className="flex min-w-0 items-center gap-3">
         <Avatar className="size-11 shrink-0">
           {imageSrc(account.avatarUrl) ? <AvatarImage src={imageSrc(account.avatarUrl)} alt={name} /> : null}
@@ -207,7 +210,10 @@ function AccountCard({
       </div>
 
       {(canManage || canSync) && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+        <div
+          data-tour="accounts.actions"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3"
+        >
           <div className="flex flex-wrap items-center gap-1">
             {canManage && (
               <Button
@@ -276,7 +282,7 @@ function ConnectGuide({ canManage }: { canManage: boolean }) {
     { title: s.sync, body: s.syncBody },
   ];
   return (
-    <Alert role="note" className="gap-y-3">
+    <Alert role="note" data-tour="accounts.guide" className="gap-y-3">
       <ShieldCheck aria-hidden className="text-accent-ink" />
       <AlertTitle className="line-clamp-none">{a.explainerTitle}</AlertTitle>
       <AlertDescription className="gap-3">
@@ -362,7 +368,7 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90">
+        <Button data-tour="accounts.add" className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90">
           <Plus className="size-4" />
           {a.addAccount}
         </Button>

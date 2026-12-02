@@ -3,7 +3,7 @@
 // `tours.<id>.<key>.{title,body}`. Pure (no React), tested in tests/tours.test.ts.
 
 import type { TourId } from "@/convex/lib/onboarding";
-import type { Role } from "@/convex/lib/roles";
+import { hasRole, type Role } from "@/convex/lib/roles";
 
 export type { TourId };
 export { TOUR_IDS } from "@/convex/lib/onboarding";
@@ -19,9 +19,9 @@ export type TourStep = {
 
 export type TourDef = {
   id: TourId;
-  /** Pathname the tour belongs to (exact match after trimming a trailing slash). */
+  /** Pathname the tour belongs to (exact match, trailing slash ignored). */
   route: string;
-  /** Lowest role that sees the page the tour explains. */
+  /** Lowest role the tour auto-starts for. */
   minRole: Role;
   steps: TourStep[];
 };
@@ -34,10 +34,11 @@ export const TOURS: Record<TourId, TourDef> = {
     route: ADMIN,
     minRole: "viewer",
     steps: [
-      { anchor: "pulse.header", key: "s1" },
-      { anchor: "pulse.stats", key: "s2" },
-      { anchor: "pulse.upcoming", key: "s3" },
-      { anchor: "nav.ideas", key: "s4" },
+      { anchor: "pulse.stats", key: "s1" },
+      { anchor: "pulse.upnext", key: "s2" },
+      { anchor: "pulse.attention", key: "s3" },
+      { anchor: "pulse.copilot", key: "s4" },
+      { anchor: "nav.ideas", key: "s5" },
     ],
   },
   ideas: {
@@ -45,9 +46,10 @@ export const TOURS: Record<TourId, TourDef> = {
     route: `${ADMIN}/ideas`,
     minRole: "viewer",
     steps: [
-      { anchor: "ideas.new", key: "s1" },
-      { anchor: "ideas.filters", key: "s2" },
-      { anchor: "ideas.list", key: "s3" },
+      { anchor: "ideas.column", key: "s1" },
+      { anchor: "ideas.new", key: "s2" },
+      { anchor: "ideas.card", key: "s3" },
+      { anchor: "nav.studio", key: "s4" },
     ],
   },
   studio: {
@@ -55,9 +57,11 @@ export const TOURS: Record<TourId, TourDef> = {
     route: `${ADMIN}/studio`,
     minRole: "editor",
     steps: [
-      { anchor: "studio.list", key: "s1" },
-      { anchor: "studio.editor", key: "s2" },
-      { anchor: "studio.publish", key: "s3" },
+      { anchor: "studio.drafts", key: "s1" },
+      { anchor: "studio.new", key: "s2" },
+      { anchor: "studio.editor", key: "s3" },
+      { anchor: "studio.publish", key: "s4" },
+      { anchor: "studio.save", key: "s5" },
     ],
   },
   calendar: {
@@ -65,19 +69,72 @@ export const TOURS: Record<TourId, TourDef> = {
     route: `${ADMIN}/calendar`,
     minRole: "viewer",
     steps: [
-      { anchor: "calendar.nav", key: "s1" },
-      { anchor: "calendar.grid", key: "s2" },
-      { anchor: "calendar.views", key: "s3" },
+      { anchor: "calendar.month", key: "s1" },
+      { anchor: "calendar.views", key: "s2" },
+      { anchor: "calendar.filters", key: "s3" },
+      { anchor: "calendar.grid", key: "s4" },
     ],
   },
+  // Social accounts live in Settings (/dashboard/admin/accounts redirects there).
   accounts: {
     id: "accounts",
     route: `${ADMIN}/account/social`,
     minRole: "viewer",
     steps: [
-      { anchor: "accounts.connect", key: "s1" },
-      { anchor: "accounts.list", key: "s2" },
-      { anchor: "accounts.sync", key: "s3" },
+      { anchor: "accounts.guide", key: "s1" },
+      { anchor: "accounts.add", key: "s2" },
+      { anchor: "accounts.card", key: "s3" },
+      { anchor: "accounts.actions", key: "s4" },
     ],
   },
 };
+
+/** A pathname without its query, hash or trailing slash. */
+export function normalizePath(path: string): string {
+  const bare = path.split(/[?#]/)[0] ?? "";
+  return bare.replace(/\/+$/, "") || "/";
+}
+
+/** The tour that belongs to `pathname`, if any. */
+export function tourForPath(pathname: string): TourDef | null {
+  const path = normalizePath(pathname);
+  return Object.values(TOURS).find((tour) => tour.route === path) ?? null;
+}
+
+/** The selector for a step's target element. */
+export function anchorSelector(anchor: string): string {
+  return `[data-tour="${anchor}"]`;
+}
+
+/** Steps that point into the sidebar, which is a closed sheet on mobile. */
+export function isSidebarAnchor(anchor: string): boolean {
+  return anchor.startsWith("nav.");
+}
+
+/**
+ * The steps that can run now: sidebar steps are dropped on mobile, and a step
+ * whose target is not on the page (role, empty data, other view) is skipped.
+ */
+export function runnableSteps(
+  steps: readonly TourStep[],
+  { isMobile, hasAnchor }: { isMobile: boolean; hasAnchor: (anchor: string) => boolean },
+): TourStep[] {
+  return steps.filter((step) => !(isMobile && isSidebarAnchor(step.anchor)) && hasAnchor(step.anchor));
+}
+
+/**
+ * The tour to start automatically on `pathname`: the page's tour, when the
+ * user's role reaches it and they have neither finished nor skipped it.
+ */
+export function pickAutoStartTour(input: {
+  pathname: string;
+  role: Role;
+  toursDone: readonly string[];
+  toursSkipped: readonly string[];
+}): TourId | null {
+  const tour = tourForPath(input.pathname);
+  if (!tour) return null;
+  if (!hasRole(input.role, tour.minRole)) return null;
+  if (input.toursDone.includes(tour.id) || input.toursSkipped.includes(tour.id)) return null;
+  return tour.id;
+}

@@ -1306,6 +1306,53 @@ export const en = {
     },
     // @@blocks
   },
+  tours: {
+    ui: {
+      stepOf: "{current} of {total}",
+      next: "Next",
+      back: "Back",
+      done: "Done",
+      skip: "Skip tour",
+      label: "{name} tour",
+    },
+    pulse: {
+      name: "Pulse",
+      s1: { title: "Your week at a glance", body: "Drafts, posts scheduled this week, unread messages and followers. Select a tile to see the details." },
+      s2: { title: "Up next", body: "The next posts on the schedule, so you always know what goes out soon." },
+      s3: { title: "Needs attention", body: "Ideas waiting to be developed and the latest unread comments and messages." },
+      s4: { title: "Ask Copilot", body: "Stuck for a hook or a caption? Copilot knows your brand and your past posts." },
+      s5: { title: "Start with an idea", body: "Every post begins in Ideation. Capture one whenever inspiration strikes." },
+    },
+    ideas: {
+      name: "Ideation",
+      s1: { title: "Your idea board", body: "Ideas move left to right: Spark, Exploring, Approved. Archive the ones you want to keep for later." },
+      s2: { title: "Capture an idea", body: "Jot down a title and a hook. You can refine it any time." },
+      s3: { title: "Move it along", body: "Open a card's menu to move it to another column, edit it, or send it to Studio." },
+      s4: { title: "Then shape it in Studio", body: "Approved ideas become drafts in Studio, where you write the caption and add media." },
+    },
+    studio: {
+      name: "Studio",
+      s1: { title: "Your drafts", body: "Everything in production lives here. Pick a draft to keep working on it." },
+      s2: { title: "Start a fresh draft", body: "Begin from scratch, or send an idea over from the Ideation board." },
+      s3: { title: "Write and add media", body: "Set the title, platform and format, write the caption, and attach images or slides." },
+      s4: { title: "Schedule or publish", body: "Choose a time to schedule the post, or publish it right away." },
+      s5: { title: "Save as you go", body: "Save your draft, or move it to Production when it is ready for review." },
+    },
+    calendar: {
+      name: "Calendar",
+      s1: { title: "Move between months", body: "Step back and forth a month at a time, or jump back to today." },
+      s2: { title: "Month or agenda", body: "See the whole month as a grid, or switch to a list of upcoming posts." },
+      s3: { title: "Filter what you see", body: "Narrow the calendar to one platform or one status." },
+      s4: { title: "Open a day", body: "Each day shows its posts. Click a busy day to see everything planned for it." },
+    },
+    accounts: {
+      name: "Social accounts",
+      s1: { title: "How connecting works", body: "Add a profile, connect it with Meta or Threads, then sync to pull in followers and posts." },
+      s2: { title: "Add an account", body: "Start by adding the Instagram or Threads profile you want to manage." },
+      s3: { title: "Each account at a glance", body: "See the connection status, followers and when it last synced." },
+      s4: { title: "Connect and sync", body: "Connect to allow publishing, and sync to refresh the numbers. Reconnect if access expires." },
+    },
+  },
   roles: {
     owner: "Owner",
     admin: "Admin",

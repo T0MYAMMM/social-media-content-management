@@ -180,7 +180,10 @@ export function StudioView() {
         ) : loadingDrafts || (selectedId && fetched === undefined && isSavedId(selectedId)) ? (
           <Skeleton className="min-h-[24rem] w-full rounded-lg" aria-label={t.common.loading} />
         ) : (
-          <div className="flex min-h-[24rem] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 bg-card/40 text-center">
+          <div
+            data-tour="studio.editor"
+            className="flex min-h-[24rem] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 bg-card/40 text-center"
+          >
             <PenLine className="size-7 text-muted-foreground/40" />
             <div className="space-y-1">
               <p className="text-sm font-medium">{s.nothingSelected}</p>
@@ -215,11 +218,11 @@ function DraftRail({
 }) {
   const t = useT();
   return (
-    <aside className="flex min-w-0 flex-col rounded-lg border border-border/60 bg-card">
+    <aside data-tour="studio.drafts" className="flex min-w-0 flex-col rounded-lg border border-border/60 bg-card">
       <div className="flex items-center justify-between gap-2 border-b border-border/60 p-3">
         <h2 className="text-sm font-semibold tracking-tight">{t.studio.drafts}</h2>
         {!readOnly && (
-          <Button onClick={onNew}>
+          <Button onClick={onNew} data-tour="studio.new">
             <Plus />
             {t.studio.new}
           </Button>
@@ -329,7 +332,7 @@ function Editor({
 
   return (
     <div className="min-w-0 rounded-lg border border-border/60 bg-card">
-      <fieldset disabled={readOnly} className="min-w-0 space-y-5 p-4 sm:p-5">
+      <fieldset disabled={readOnly} data-tour="studio.editor" className="min-w-0 space-y-5 p-4 sm:p-5">
         {/* Title */}
         <div className="space-y-1.5">
           <Label htmlFor="studio-title">{s.titleLabel}</Label>
@@ -518,7 +521,7 @@ function Editor({
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <p className="text-xs text-muted-foreground">{fmt(s.stage, { stage: t.stages[item.stage] })}</p>
         {!readOnly && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-tour="studio.save" className="flex flex-wrap items-center gap-2">
             <Button variant="outline" disabled={locked} onClick={() => onSave(buildItem(), s.draftSaved)}>
               <Save />
               {s.saveDraft}

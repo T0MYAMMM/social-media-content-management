@@ -100,7 +100,7 @@ export function PulseView() {
       </div>
 
       {/* Stat row */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div data-tour="pulse.stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {/* Tiles that count a stage carry that stage's mark colour; the rest use the accent. */}
         <StatCard
           icon={PenLine}
@@ -133,6 +133,7 @@ export function PulseView() {
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Up next */}
         <Panel
+          tour="pulse.upnext"
           title={p.upNext}
           icon={CalendarClock}
           href="/dashboard/admin/calendar"
@@ -163,6 +164,7 @@ export function PulseView() {
 
         {/* Needs attention */}
         <Panel
+          tour="pulse.attention"
           title={p.needsAttention}
           icon={Lightbulb}
           href="/dashboard/admin/ideas"
@@ -283,6 +285,7 @@ export function PulseView() {
       {canEdit && (
         <Link
           href="/dashboard/admin/copilot"
+          data-tour="pulse.copilot"
           className="group flex items-center gap-4 rounded-lg border border-border/60 bg-card p-5 transition hover:border-brand/40 hover:bg-accent/30"
         >
           <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
@@ -300,12 +303,15 @@ export function PulseView() {
 }
 
 function Panel({
+  tour,
   title,
   icon: Icon,
   href,
   action,
   children,
 }: {
+  /** `data-tour` anchor for the product tour. */
+  tour?: string;
   title: string;
   icon: React.ComponentType<{ className?: string }>;
   href: string;
@@ -313,7 +319,7 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-lg border border-border/60 bg-card p-4">
+    <section data-tour={tour} className="rounded-lg border border-border/60 bg-card p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Icon className="size-4 text-muted-foreground" />

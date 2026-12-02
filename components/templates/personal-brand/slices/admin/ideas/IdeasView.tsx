@@ -140,7 +140,7 @@ export function IdeasView() {
               <Sparkles className="text-brand" />
               {i18n.generate}
             </Button>
-            <Button onClick={openNew}>
+            <Button onClick={openNew} data-tour="ideas.new">
               <Plus />
               {i18n.newIdea}
             </Button>
@@ -164,7 +164,7 @@ export function IdeasView() {
             const col = board?.[status];
             const list = withId<ContentIdea>(col?.items);
             return (
-              <section key={status} className="flex min-h-[12rem] flex-col rounded-xl bg-muted p-3">
+              <section key={status} data-tour="ideas.column" className="flex min-h-[12rem] flex-col rounded-xl bg-muted p-3">
                 <ColumnHeader status={status} count={col && countLabel(col.count, col.capped)} />
 
                 <div className="flex flex-1 flex-col gap-2.5">

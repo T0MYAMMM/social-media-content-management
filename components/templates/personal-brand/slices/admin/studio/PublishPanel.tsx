@@ -164,7 +164,7 @@ export function PublishPanel({
   };
 
   return (
-    <div className="space-y-4 p-4 sm:p-5" aria-label={p.release}>
+    <div data-tour="studio.publish" className="space-y-4 p-4 sm:p-5" aria-label={p.release}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold tracking-tight">{p.release}</h3>
         <StatusChip stage={item.stage} />
