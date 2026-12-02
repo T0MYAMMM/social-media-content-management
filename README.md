@@ -21,11 +21,19 @@ Built on **Next.js 16 (App Router) · React 19 · Convex · Tailwind 4 · shadcn
 - **Gallery** — media from upload · Google Photos · Drive · URL · Unsplash.
 - **Analytics** — growth, reach, engagement, top content (recharts).
 - **Inbox** — comments / mentions / replies / DMs across accounts.
-- **Accounts** — connect & manage Instagram + Threads.
 - **Brand Profile** — voice, pillars, audience, goals — the spine of the copilot.
 - **Copilot** — a RAG chatbot grounded in your content + brand profile (OpenAI/Voyage embeddings
   + Convex vector search + Claude).
-- **Admin Panel** — Integrations, AI Config, Team, Audit, Webhooks, Settings.
+- **Admin Panel** (owners and admins): Integrations, AI Config, Analytics (public-site traffic),
+  Audit Log, Webhooks.
+- **Settings** (account menu): your account, password and sessions, notifications, Instagram +
+  Threads accounts, and for admins users, roles and invites, the workspace, and backups.
+
+**Roles.** Every member is an owner, admin, editor or viewer, and the server checks the role on
+every call (see "Access rule" in [`docs/README.md`](docs/README.md)). Viewers read only; editors
+work with content and the copilot; admins also manage accounts, settings, members and webhooks;
+only the owner restores a backup or transfers ownership. The first signup is the owner; more
+people join with an invite from Settings -> Users.
 
 ---
 
@@ -111,7 +119,7 @@ and Unsplash/URL assets are).
    (local dev: `http://localhost:3200/dashboard/admin/oauth/callback`; Meta requires HTTPS for Live apps).
 5. **Convex env** (never `NEXT_PUBLIC_`):
    `npx convex env set META_APP_ID ...`, `META_APP_SECRET`, `THREADS_APP_ID`, `THREADS_APP_SECRET`.
-6. In the console: **Accounts** -> add the profile -> **Connect**. The long-lived token (about 60 days) is stored
+6. In the console: **Settings -> Social accounts** -> add the profile -> **Connect**. The long-lived token (about 60 days) is stored
    on the account record server-side (encrypted with `TOKEN_ENCRYPTION_KEY` when set, see below) and is never returned to the browser (public queries and backups are
    redacted). Accounts show "Expires in N days" / "Token expired"; press **Reconnect** before it lapses.
 7. Deploy (`npx convex dev` / `convex deploy`) so the schema change and the cron are registered.

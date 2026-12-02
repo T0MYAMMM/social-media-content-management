@@ -8,9 +8,11 @@ template — fixes here flow to everyone who deploys it.
 - **shadcn/ui primitives only** — no raw `<dialog>`, `<input type="date|file">`, etc.
 - **Auth is `@convex-dev/auth`** (Password). No Clerk.
 - **Convex queries hit an index** (`.withIndex(...)`) — never bare `.collect()`.
-- **Public Convex functions start with `await requireAdmin(ctx)`** (`convex/lib/auth.ts`)
-  unless they are public by design; the current exceptions are listed under
-  "Access rule" in [`docs/README.md`](docs/README.md).
+- **Public Convex functions state a minimum role:** `await requireRole(ctx, "editor")`
+  in queries and mutations, `requireRoleInAction` in actions (`convex/lib/auth.ts`;
+  roles in `convex/lib/roles.ts`). Reads are viewer, content writes editor,
+  workspace settings admin. The functions that are public by design are listed
+  under "Access rule" in [`docs/README.md`](docs/README.md).
 - Keep source files reasonably small; extract when a file gets large.
 - Don't break the **non-coder zero-touch flow** (deploy → `/admin` → claim → seed).
 

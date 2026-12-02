@@ -8,6 +8,62 @@ All notable changes to Cadence. Format follows
 
 ### Added
 
+- **Roles.** Every member is an owner, admin, editor or viewer
+  (`convex/lib/roles.ts`), and every public Convex function states its
+  minimum role on the server. Viewers can read everything they could before
+  but cannot create, edit, move, publish or delete; their pages say so, form
+  fields are disabled and opening an inbox message does not mark it read.
+  Editors work with content, ideas, media, the inbox, the brand profile and
+  the Copilot (including syncing accounts and searching Drive and Photos).
+  Admins also manage accounts, integrations, workspace settings, AI Config,
+  members, invites, webhooks, the audit log, backup export and sample content.
+  Only the owner restores a backup or transfers ownership. The Admin Panel is
+  for owners and admins; editors and viewers get an explanation instead of
+  the tools. Accounts created before roles were stored keep working: the
+  earliest user is the owner and everyone else an editor. Signing up with the
+  setup key creates an editor. A revoked session or a removed member is
+  treated as signed out at once.
+- **Members, invites and ownership.** Settings -> Users lists members with
+  role, join time and last activity. The owner can make admins and change or
+  remove them; admins manage editors and viewers; nobody changes their own
+  role or removes the owner. The owner can transfer ownership, which makes the
+  old owner an admin. An invite (`invites:create`) is a one-time code for one
+  email and a role, valid 7 days, revocable, with only its SHA-256 stored. The
+  invitee opens the link (`?invite=CODE`) or pastes the code on the sign-in
+  page, the email is locked to the invited address, and the invite sets the
+  role. A new invite replaces a pending one for the same email only when the
+  inviter could have revoked that one. `invites:createInternal` creates an
+  invite from the CLI.
+- **Settings area.** The account menu opens Settings
+  (`/dashboard/admin/account`) with Account (display name and password
+  change), Social accounts, Users & roles (admin+), Workspace (admin+),
+  Sessions, Notifications and Danger zone (admin+). Changing the password
+  signs out every other session; Sessions lists the active sessions and ends
+  one or all others. Notifications stores per-member choices for failed
+  publishes, successful publishes, new unread inbox items and expiring
+  account tokens (all on by default except successful publishes). The Danger
+  zone downloads a backup, adds sample content (admin+) and restores a backup
+  (owner only), each after a confirmation. Old routes redirect:
+  `/dashboard/admin/accounts` to Social accounts, `settings/team` and
+  `admin-panel/users` to Users, `settings/site` and `admin-panel/settings` to
+  Workspace, and `settings/ai` to Admin Panel -> AI Config.
+- **Audit log.** An admin+ log written in the same mutation as the change:
+  content delete, schedule, unschedule, mark published and publish now,
+  social account changes, settings, brand and AI config changes (field
+  before and after), member, invite and role changes, password and session
+  changes, webhook changes and backup restore. Secret-looking fields are
+  stored as `[redacted]`. Admin Panel -> Audit Log shows it with action,
+  person and severity filters and numbered pages (`audit:list`).
+- **Numbered pagination.** A shared page bar (page numbers, previous and next,
+  row range, rows per page: 10, 20 or 50, 20 by default; the page, size and
+  filters live in the URL) now pages the Inbox, the Gallery and the Studio
+  media picker, Ideation (the 20 best-scored ideas per column, then "Show all"
+  as a paged list), the Copilot chat history (20 chats per page), the audit
+  log and webhook deliveries (the newest 200, paged in the browser). Totals
+  are exact up to 1,000. Inbox, Gallery and Ideas no longer load every row
+  into the client store. The Pipeline shows the first 20 cards of each
+  column with "Show all N" / "Show fewer".
+
 - **Public site tracker.** The marketing page records a page view on load and
   a click on each main call to action (hero, pricing, integrations, closing)
   through `siteAnalytics:track`. The session id is random and lives in
@@ -50,6 +106,38 @@ All notable changes to Cadence. Format follows
 
 ### Changed
 
+- **Access rule.** Public Convex functions now call `requireRole` (queries and
+  mutations) or `requireRoleInAction` (actions) with a minimum role instead of
+  `requireAdmin`, which only checked that someone was signed in. A member
+  below the minimum gets "Your role does not allow this." `users:listAdmins`
+  returns `[]` for non-admins and `update:triggerDeploy` now throws for them.
+  `settings:get` returns the full row to any signed-in member.
+- **Theme switch in the top bar.** A top-bar button opens System, Light and
+  Dark with a check on the active choice. The account menu keeps the public
+  site, language and sign out.
+- **KPI tiles.** Pulse, Pipeline and Audience analytics share one tile: icon,
+  label, number, a trend pill and a short hint. Pulse tiles that count a stage
+  use that stage's colour.
+- **Pipeline density.** Columns are at least 14.5rem wide and the board
+  scrolls sideways when four do not fit; titles wrap to two lines, dates wrap
+  under the stage and failure messages show in full. The sidebar is 15rem wide.
+- **Integrations cards.** Each card has the same parts in the same order
+  (service mark, name and status, description, keys, actions) and the status
+  reads Configured or Not configured. Marks come from `simple-icons`; OpenAI
+  and Voyage AI, which it does not include, use a letter.
+- **Brand layout.** Do's and don'ts sit side by side above the content pillars.
+- **Chart colours.** Light and dark mode each have their own chart colour
+  steps, in the same order, so neighbouring series stay apart. The audience
+  charts use the chart tokens.
+- **Counts.** Inbox chips and the sidebar badge show "99+" past 99
+  (`interactions:counts` and `unreadSummary` read 100 rows).
+- **Studio and settings forms.** Schedule and Publish now share a row with
+  the date field; Workspace and Copilot settings save from a form footer.
+- **Languages.** The new pages, errors and server messages are in English and
+  Indonesian, including the audit log, webhooks and sign-up refusals. A test
+  fails when a `ConvexError` or `*_MESSAGE` string in `convex/` has no
+  translation.
+
 - **AI Config page.** Admin Panel -> AI Config replaces the demo with the
   real settings: the model picker (from the server's allow-list, with tier
   and whether it uses temperature), temperature, retrieval and extra
@@ -91,6 +179,17 @@ All notable changes to Cadence. Format follows
   singleton targets (settings, brand, AI config, backup) no longer store an
   English label.
 
+- **Behaviour changes to know about.** Signing up with an email that already
+  has an account is refused with a message and a "Sign in with this email"
+  button. After too many wrong setup keys or invite codes, sign-up pauses for
+  up to an hour. Emails are stored in lowercase. Webhook URLs on any port
+  other than 443 are refused (with `WEBHOOKS_ALLOW_LOCALHOST`,
+  `http://localhost` and `http://127.0.0.1` on any port are allowed in
+  development). `interactions:list`, `media:list` and `copilot:listSessions`
+  remain for older clients; the app uses the paged queries.
+- **Dependency.** Added `simple-icons` for the service marks on the
+  Integrations page.
+
 ### Fixed
 
 - **Social accounts explainer by role.** Admins get a link to Admin Panel ->
@@ -111,6 +210,47 @@ All notable changes to Cadence. Format follows
   configured from the client id, but the Drive picker reads
   `GOOGLE_DRIVE_ACCESS_TOKEN` (falling back to `GOOGLE_PHOTOS_ACCESS_TOKEN`).
   The page and the status check now use those tokens.
+
+- **Double mount.** Every page was unmounted and mounted again on load
+  because the auth provider was added above the page after mount. It is now
+  rendered on the server too, so the page mounts once.
+- **Sessions.** `account:sessions` lists the newest active sessions and leaves
+  out expired ones.
+- **Member removal.** Removing a member also deletes their failed sign-in
+  counters and notification preferences.
+- **Analytics change column.** The change column uses text tokens so it reads
+  in dark mode.
+- **Usage cards.** AI Config usage cards stay inside the page on phones.
+
+### Security
+
+- **Sign-up password guessing.** A sign-up for an existing email made
+  `@convex-dev/auth` check the password without the sign-in rate limit and
+  sign the caller in on a match. `convex/authGuard.ts` now decides every
+  sign-up first and refuses an existing email without checking any password.
+  Someone without a key or invite gets the same answer for new and existing
+  emails.
+- **Setup key and invite lockout.** Wrong setup keys and invite codes count
+  together toward a site-wide lockout of 20 per hour (`signupAttempts`). The
+  setup key is compared in constant time.
+- **Emails are case-insensitive.** Emails are stored trimmed and lowercase;
+  sign-in, sign-up de-duplication, invite checks and the `ADMIN_EMAIL`
+  bootstrap match older mixed-case accounts too.
+- **Accounts and content upserts.** `accounts:upsert` ignores `connected`
+  (only OAuth and `setConnected` change it), so an editor cannot mark an
+  account connected. `content:upsert` creates items as drafts only and drops
+  `scheduledAt`, `publishedAt` and `externalId` on create, so the release
+  checks cannot be skipped.
+- **Public analytics limits.** `siteAnalytics:track` limits are per UTC hour
+  (events, new referrer hosts) and per minute (new sessions), with counters
+  split over 8 shards, so one burst cannot use up the day.
+- **Webhook SSRF hardening.** Delivery never reads or stores the reply body
+  and treats a redirect as a failure. URLs must be https on port 443 with no
+  credentials, and IPv6 literals must be global unicast without the ranges
+  that tunnel to IPv4 (NAT64, 6to4, Teredo, IPv4-compatible). Member-caused
+  events are rate limited and an endpoint is turned off after 20 failed
+  attempts in a row.
+- **Backup restore.** `backup:importAll` is owner-only.
 
 ## [1.0.0] - 2026-12-01
 

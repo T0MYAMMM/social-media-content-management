@@ -9,7 +9,11 @@ short map of how the pieces fit.
 
 - **Next.js 16 console** (`app/`) — a public marketing page at `/` and the admin
   console under `/dashboard/admin/*` (Pulse, Ideation, Studio, Pipeline,
-  Calendar, Gallery, Analytics, Inbox, Accounts, Brand, Copilot, Settings).
+  Calendar, Gallery, Analytics, Inbox, Brand, Copilot). Settings
+  (`/dashboard/admin/account`, opened from the account menu) holds Account,
+  Social accounts, Users & roles, Workspace, Sessions, Notifications and
+  Danger zone. The Admin Panel (`/dashboard/admin/admin-panel/*`: Integrations,
+  AI Config, Analytics, Audit Log, Webhooks) is for owners and admins.
   Views live in `components/templates/personal-brand/slices/admin/*` (the folder
   name is a legacy path; it holds Cadence's views). `proxy.ts` is the Next 16
   proxy (the former middleware) and is currently a pass-through stub with no
@@ -18,8 +22,9 @@ short map of how the pieces fit.
   maps Convex rows 1:1 and routes dispatched actions to Convex mutations.
 - **Convex backend** (`convex/`) — schema, queries and mutations per domain
   (`content`, `ideas`, `media`, `accounts`, `interactions`, `analytics`,
-  `brandProfile`, `settings`, `users`, `backup`, ...). See "Access rule" below
-  for which functions require a signed-in admin.
+  `brandProfile`, `settings`, `users`, `members`, `invites`, `audit`,
+  `webhooks`, `siteAnalytics`, `backup`, ...). See "Access rule" below for the
+  minimum role each function needs.
 - **Copilot RAG** (`convex/features/copilot/*`) — embeddings -> indexer ->
   retrieve (vector index `ragChunks` in `convex/schema.ts`) -> chat/generate
   with Claude. Guard rails live in `convex/lib/` (`aiLimits`, `rateLimit`,
@@ -27,7 +32,7 @@ short map of how the pieces fit.
 - **Integrations** (`convex/features/integrations/*`) — all key-guarded; with no
   key set they return a "not configured" notice and the seeded sample data
   keeps the app usable. Instagram and Threads accounts are connected through
-  OAuth from the console (Accounts -> Connect); the token is stored on the
+  OAuth from the console (Settings -> Social accounts -> Connect, admin+); the token is stored on the
   account record. Platform HTTP code is in plain helpers in `convex/lib/`
   (`instagramApi.ts`, `threadsApi.ts`, `metaOAuth.ts`, `metaGraph.ts`) that take
   `fetch` as a parameter.
@@ -35,45 +40,146 @@ short map of how the pieces fit.
   5 minutes. The status machine is `convex/lib/publishState.ts`, the pre-flight
   checks are `convex/lib/publishValidate.ts`, and the failure classification
   (ordinary vs. "may already be live") is `convex/lib/publishOutcome.ts`.
+  The other two crons are listed under "Crons" below.
 
 ### Access rule
 
-`requireAdmin` (`convex/lib/auth.ts`) only checks that the caller is signed in.
-Signups close once an owner exists (unless `ADMIN_SIGNUP_KEY` is set to invite
-more admins), so any signed-in user is an admin. Public (non-internal)
-functions call `requireAdmin` and throw when signed out, with these exceptions:
+Workspace roles are `owner > admin > editor > viewer`, defined with their
+permission rules in `convex/lib/roles.ts` (pure helpers, tested in
+`tests/roles.test.ts`). Every public (non-internal) query, mutation and action
+states its minimum role: `requireRole(ctx, "<role>")` in queries and
+mutations, `requireRoleInAction(ctx, "<role>")` in actions
+(`convex/lib/auth.ts`). A signed-out caller, a removed member or a caller whose
+session was revoked gets "Harus login sebagai admin."; a member below the
+minimum gets "Your role does not allow this." The UI hides controls through
+`users:currentUser` (`capabilities`), but the server check is the one that
+counts. `requireAdmin` (signed in, any role) is deprecated and no longer used
+by the public functions.
 
-- **Public by design, no sign-in check:**
-  - `settings.get` — the marketing site reads branding from it. Signed-out
-    callers get the row with `ownerName`, `contactEmail` and `onboardedAt`
-    removed; signed-in admins get the full row.
-  - `setup.status` — onboarding flags (`ownerClaimed`, `seeded`, `onboarded`,
-    `signupOpen`, `signupKeyRequired`) that the login form and setup banner
-    need before anyone is signed in. Returns no user data.
-  - `setup.bootstrapAdmin` — creates the owner from `ADMIN_EMAIL` /
-    `ADMIN_PASSWORD` on first load. Does nothing when those are unset or an
-    owner already exists.
-  - `siteAnalytics.track` — page views and CTA clicks from the marketing
-    site. Stores only a cleaned public path, the referrer host, a coarse
-    device class and a random per-tab session id (no IP, cookie or user
-    agent); drops admin and unknown paths and anything over the per-session
-    (20/min, 300/day) or site-wide limits (about 4,800 events per hour, 120
-    new sessions per minute, 24 new referrer hosts per hour and 200 per day;
-    a referrer counts once per session, on its first page view), and always
-    returns `null`. The site-wide counters are split over 8 shards to avoid
-    write conflicts, so these limits are approximate. The report,
-    `siteAnalytics.overview`, is admin+.
-  - `signIn`, `signOut` and `isAuthenticated`, exported from `convex/auth.ts`
-    by `@convex-dev/auth`, and the auth HTTP routes it registers in
-    `convex/http.ts` (including the JWKS endpoint).
-- **Same check, softer result:** `users.currentUser` (returns `null`),
-  `users.listAdmins` (returns `[]`) and `update.triggerDeploy` (returns
-  `reason: "unauthorized"`) call `getAuthUserId` directly instead of
-  `requireAdmin`, so a signed-out caller gets an empty result instead of an
-  error.
+| Role | Can do |
+|------|--------|
+| viewer | Read content, ideas, media, inbox, analytics snapshots, brand profile, Copilot chats and the accounts list. Manage their own account: name, password, sessions, notification preferences. |
+| editor | Everything a viewer can, plus create, edit, move, schedule, publish and delete content, ideas, media and inbox items; edit the brand profile; use the Copilot (chat, idea generation, reindex); upload files; sync Instagram and Threads; search Drive and Photos. |
+| admin | Everything an editor can, plus connect and edit social accounts (OAuth, `accounts:upsert`, `remove`, `setConnected`), integrations status, workspace settings, AI Config (`aiConfig:overview`, `providers`, `usage`, `upsert`), site analytics report, audit log, webhooks, members and invites (below), backup export, sample content and the deploy hook. |
+| owner | Everything an admin can, plus backup restore (`backup:importAll`) and ownership transfer. |
+
+Member rules (`convex/members.ts`, `convex/invites.ts`):
+
+- The owner can invite admins, editors and viewers, change the role of any
+  non-owner and remove them. Admins can invite, change and remove editors and
+  viewers only. Nobody changes their own role, removes themselves or removes
+  the owner. Ownership moves only by `members:transferOwnership` (owner only,
+  to another member); the old owner becomes an admin.
+- Where roles come from: the first account to sign up is the owner; a signup
+  with `ADMIN_SIGNUP_KEY` is an editor; an invite sets the invited role. An
+  account with no stored role (created before roles existed) resolves as
+  owner if it is the earliest user and nobody holds a stored owner role, and
+  as editor otherwise.
+- The Admin Panel routes use `RequireCapability` (`manageWorkspace`: admin and
+  owner); editors and viewers see an explanation.
+
+Signups close once an owner exists, unless `ADMIN_SIGNUP_KEY` is set or the
+signup carries a valid invite code (see "Run it").
+
+**Public by design (no sign-in check):**
+
+- `settings:get`: the marketing site reads branding from it. Signed-out callers
+  get the row with `ownerName`, `contactEmail` and `onboardedAt` removed; any
+  signed-in member gets the full row.
+- `setup:status`: onboarding flags (`ownerClaimed`, `seeded`, `onboarded`,
+  `signupOpen`, `signupKeyRequired`) that the login form and setup banner
+  need before anyone is signed in. Returns no user data.
+- `setup:bootstrapAdmin`: creates the owner from `ADMIN_EMAIL` /
+  `ADMIN_PASSWORD` on first load. Does nothing when those are unset or a user
+  already exists.
+- `invites:lookup`: the sign-up form checks an invite code with it and
+  pre-fills the email. Returns `{ valid: false }` unless the code matches a
+  pending invite; then it returns the invited email, role and expiry. Codes
+  longer than 200 characters are not looked up.
+- `siteAnalytics:track`: page views and CTA clicks from the marketing site
+  (see "Site analytics" below). Always returns `null`.
+- `signIn`, `signOut` and `isAuthenticated`, exported from `convex/auth.ts`
+  by `@convex-dev/auth`, and the auth HTTP routes it registers in
+  `convex/http.ts` (including the JWKS endpoint).
+
+**Same check, softer result:** `users:currentUser` returns `null` when signed
+out, and `users:listAdmins` returns `[]` for anyone below admin. They use
+`getMember` directly instead of throwing.
 
 Internal functions (`internalQuery` / `internalMutation` / `internalAction`,
-e.g. the publish cron and the token reads) cannot be called from the browser.
+e.g. the publish cron, the token reads and `invites:createInternal`) cannot be
+called from the browser.
+
+### Invites from the CLI
+
+`invites:createInternal` creates an invite without a signed-in member (for a
+fresh deployment, QA or recovery). It is internal, so run it with the Convex
+CLI:
+
+```bash
+npx convex run invites:createInternal '{"email":"person@example.com","role":"admin"}'
+```
+
+`role` is `admin`, `editor` or `viewer`. The result has `code`, `inviteId`,
+`email` and `expiresAt`. The code is shown once and only its SHA-256 is
+stored. The invite is valid 7 days and is for that email only. Give the person
+the code, or a link `https://<your-domain>/login?invite=<code>`. A new invite
+for the same email replaces any pending one. From the CLI there is no actor,
+so the "only invites the inviter could revoke" rule that applies to members
+is not checked.
+
+## Data added in this release
+
+New tables in `convex/schema.ts`:
+
+| Table | Holds |
+|-------|-------|
+| `users.role` (field, index `by_role`) | The stored role of each member. |
+| `invites` | Invite email, role, `tokenHash`, inviter, expiry, accepted and revoked times. |
+| `auditLog` | Who did what: action, target, severity, summary key and params, field changes (secret-looking values stored as `[redacted]`). |
+| `notificationPrefs` | Per-member in-app alert choices. |
+| `signupAttempts` | The site-wide counter of wrong setup keys and invite codes. |
+| `aiUsage` | Accepted AI requests and tokens per member, bucket and UTC day. |
+| `siteEvents`, `siteSessions`, `siteDaily`, `siteDailyPages`, `siteDailyReferrers`, `siteHourly` | Public site analytics: raw events, per-session counters, daily rollups and hourly limit counters. |
+| `webhookEndpoints`, `webhookDeliveries` | Outgoing webhook endpoints (secret stored encrypted) and delivery attempts. |
+
+Paged lists also use additive indexes (for example on `interactions`,
+`media` and `ideas`). Deploys are additive.
+
+## Crons
+
+`convex/crons.ts` registers three jobs:
+
+| Name | Schedule | Runs |
+|------|----------|------|
+| `publish due content` | every 5 minutes | `content.publishDue` |
+| `prune site analytics` | daily 03:15 UTC | `siteAnalytics.prune`: deletes raw events older than 90 days and session and hourly limit counters older than two days; daily rollups are kept |
+| `prune webhook deliveries` | daily 03:30 UTC | `webhooks.prune`: deletes deliveries older than 30 days |
+
+## Site analytics
+
+The marketing page calls `siteAnalytics:track` on load (page view) and on each
+main call to action (`hero`, `pricing`, `integrations`, `final`). It is
+first-party: no third-party script, no cookie.
+
+- **Stored:** the path without query string or fragment (lower-cased, 200
+  characters at most, only known public paths), the referrer's host name (never
+  the full referrer URL), a device class (`mobile`, `tablet` or `desktop`), the
+  event type and CTA id, a timestamp and a random session id. The session id
+  lives in `sessionStorage`, so it is one per tab and per UTC day, and is not
+  linked to a member or a person.
+- **Not stored:** IP address, user agent, cookies, cross-day or cross-tab
+  identifiers, query strings, and anything from signed-in pages. The
+  dashboard, `/login`, `/setup`, `/admin`, `/api` and unknown paths are
+  rejected, and the tracker skips bots.
+- **Limits:** see the `siteAnalytics.track` limits in
+  `convex/lib/siteAnalytics.ts`: per session 20 events a minute and 300 a day;
+  site-wide about 4,800 events an hour, 120 new sessions a minute, 24 new
+  referrer hosts an hour and 200 a day (a referrer counts once per session, on
+  its first page view). Counters are split over 8 shards, so the limits are
+  approximate. Anything over a limit is dropped without an error.
+- **Report:** `siteAnalytics:overview` (admin+) for 7, 30 or 90 days, shown in
+  Admin Panel -> Analytics.
 
 ## Integrations status
 
@@ -227,12 +333,14 @@ Scripts: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run smoke`.
 The first account to sign up at `/dashboard/admin` becomes owner; after that
 signups close. If `ADMIN_SIGNUP_KEY` is set on the Convex deployment, every
 signup, including the first, must supply it, and signups stay open to anyone
-who has the key; this is how more admins are invited (`convex/auth.ts`).
+who has the key; people who join that way are editors (`convex/auth.ts`).
+A signup with a valid invite code (`/login?invite=<code>`, or the code pasted
+into the form) works with or without the key and gets the invited role.
 `convex/authGuard.ts` checks every signup before the password provider runs:
-the key (compared in constant time) or invite first, then whether the email
+the invite or key (compared in constant time) first, then whether the email
 already has an account, which is refused (sign in instead) without checking
 its password. Wrong setup keys and invite codes count toward a site-wide
-lockout of 20 per hour. Emails are stored lowercase; sign-in still finds
+lockout of 20 per hour (`signupAttempts`). Emails are stored lowercase; sign-in still finds
 older mixed-case accounts. The
 README also documents running against an anonymous local Convex backend with
 no account.
@@ -259,7 +367,11 @@ See [`.env.example`](../.env.example) for the annotated list. Summary:
   - Instagram / Threads: `META_APP_ID`, `META_APP_SECRET`, `THREADS_APP_ID`,
     `THREADS_APP_SECRET`, and `TOKEN_ENCRYPTION_KEY` (generate with
     `openssl rand -base64 32`; losing or changing it makes stored tokens
-    unreadable, so the accounts must be reconnected).
+    unreadable, so the accounts must be reconnected). It also encrypts
+    webhook signing secrets, and webhooks cannot be added while it is unset
+    (existing secrets must then be rotated).
+  - Dev only: `WEBHOOKS_ALLOW_LOCALHOST=true` lets webhooks target
+    `http://localhost` and `http://127.0.0.1`. Leave it unset in production.
   - Sandbox only: `META_GRAPH_BASE_URL`, `THREADS_GRAPH_BASE_URL` (point the
     Graph helpers at `scripts/dev/fake-meta.mjs`).
   - Legacy fallback: `IG_ACCESS_TOKEN`, `IG_USER_ID`, `THREADS_ACCESS_TOKEN`.
@@ -273,7 +385,7 @@ See [`.env.example`](../.env.example) for the annotated list. Summary:
 `vercel.json` sets the build command to `npm run build:auto`. When
 `CONVEX_DEPLOY_KEY` is set it runs `scripts/setup-auth.mjs` and then
 `convex deploy --cmd 'next build'`; otherwise it runs a plain `next build`. The
-Convex deploy also registers the publish cron.
+Convex deploy also registers the crons.
 
 ## Legacy
 
