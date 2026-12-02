@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import { useQuery } from "convex/react";
-import { CalendarClock } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 import { AGENDA_CAP, eventTs, type CalendarStatus } from "@/convex/lib/contentViews";
 import { withId } from "@/components/templates/personal-brand/shared/store";
 import type { ContentItem, Platform } from "@/components/templates/personal-brand/shared/types";
 import { NumberedPagination } from "@/components/shared/numbered-pagination";
+import { EmptyState } from "@/components/templates/_shared/ui/empty-state";
+import { useCanEdit } from "@/hooks/use-me";
 import { useKeepPageInRange, useLastResult } from "@/hooks/use-list-params";
 import { groupByDay, monthRange } from "@/lib/calendar";
 import { PAGE_SIZES, type ParamPatch } from "@/lib/list-params";
@@ -40,6 +41,7 @@ export function CalendarAgenda({
 }) {
   const { t, f } = useI18n();
   const c = t.calendar;
+  const canEdit = useCanEdit();
   const listRef = React.useRef<HTMLDivElement>(null);
   const result = useQuery(api.contentViews.agenda, { ...monthRange(viewDate), platform, status, page, pageSize });
   const shown = useLastResult(result);
@@ -67,11 +69,14 @@ export function CalendarAgenda({
 
   if (shown.total === 0) {
     return (
-      <div className="grid place-items-center rounded-xl border border-dashed border-border/60 bg-muted/30 px-6 py-16 text-center">
-        <CalendarClock className="mb-3 size-8 text-muted-foreground" aria-hidden />
-        <p className="text-sm font-medium">{fmt(c.agendaEmptyTitle, { month: monthTitle })}</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">{c.agendaEmptyBody}</p>
-      </div>
+      <EmptyState
+        className="py-16"
+        title={fmt(c.agendaEmptyTitle, { month: monthTitle })}
+        description={c.agendaEmptyBody}
+        cta={{ label: t.emptyStates.calendar.cta, href: "/dashboard/admin/studio" }}
+        canAct={canEdit}
+        hint={t.emptyStates.calendar.hint}
+      />
     );
   }
 

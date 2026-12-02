@@ -38,6 +38,7 @@ import { imageSrc, initials } from "@/lib/initials";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SettingsHeader } from "@/components/settings/settings-parts";
+import { EmptyState } from "@/components/templates/_shared/ui/empty-state";
 import { useMe } from "@/hooks/use-me";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -512,13 +513,13 @@ export function AccountsView() {
       <ConnectGuide canManage={canManage} />
 
       {accounts.length === 0 ? (
-        <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 bg-card/50 py-12 text-center">
-          <Plug className="size-8 text-muted-foreground/60" />
-          <div className="space-y-1">
-            <p className="text-sm font-medium">{a.emptyTitle}</p>
-            <p className="text-xs text-muted-foreground">{a.emptyBody}</p>
-          </div>
-        </div>
+        <EmptyState
+          className="min-h-48"
+          title={a.emptyTitle}
+          description={a.emptyBody}
+          // Adding an account is the header's Add account dialog; only admins have it.
+          hint={canManage ? undefined : t.emptyStates.accounts.hint}
+        />
       ) : (
         <div className="space-y-8">
           {groups.map(({ platform, rows }) => {
@@ -533,9 +534,7 @@ export function AccountsView() {
                   </Badge>
                 </div>
                 {rows.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
-                    {fmt(a.noPlatformAccounts, { platform: label })}
-                  </p>
+                  <EmptyState size="compact" title={fmt(a.noPlatformAccounts, { platform: label })} />
                 ) : (
                   <div className={cn("grid gap-3", "sm:grid-cols-2")}>
                     {rows.map((acct) => (

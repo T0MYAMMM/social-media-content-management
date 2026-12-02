@@ -1,3 +1,5 @@
+import { emptyStatesEn, helpEn } from "./help.en";
+
 /**
  * English UI strings: the source of truth. `id.ts` must have exactly these keys
  * (the `Dictionary` type enforces it). Placeholders use `{name}` and are filled
@@ -346,21 +348,17 @@ export const en = {
     followers: "Total followers",
     upNext: "Up next",
     calendar: "Calendar",
-    nothingScheduled: "Nothing scheduled. Plan your next post.",
     untitled: "Untitled",
     needsAttention: "Needs attention",
     ideas: "Ideas",
     ideasToDevelop: "Ideas to develop",
-    inboxClear: "Inbox is clear.",
     topMovers: "Top movers",
     analytics: "Analytics",
-    noMetrics: "No post metrics yet.",
     untitledPost: "Untitled post",
     engagement: "engagement",
     accounts: "Accounts",
     manage: "Manage",
     view: "View",
-    noAccounts: "No accounts connected yet.",
     followerCount: "{count} followers",
     connect: "Connect",
     notConnected: "Not connected",
@@ -606,7 +604,6 @@ export const en = {
     allPlatforms: "All platforms",
     statusLabel: "Status",
     allStatuses: "All statuses",
-    monthEmpty: "Nothing scheduled or published in {month} for these filters.",
     monthCapped: "{month} has more than {count} items. Filter by platform or status to see them all.",
     dayCapped: "Showing the first {count} items of this day.",
     agendaCapped: "Showing the first {count} items of this month. Pick a platform or a status to see the rest.",
@@ -1817,6 +1814,8 @@ export const en = {
     toggleMenu: "Toggle menu",
     rights: "All rights reserved.",
   },
+  help: helpEn,
+  emptyStates: emptyStatesEn,
   // @@end
 };
 

@@ -15,6 +15,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SeedGlyph } from "@/components/shared/stage-glyph";
+import { EmptyState } from "@/components/templates/_shared/ui/empty-state";
 import { NumberedPagination } from "@/components/shared/numbered-pagination";
 import { cn } from "@/lib/utils";
 import { IdeaCard } from "./IdeaCard";
@@ -171,10 +172,15 @@ export function IdeasView() {
                   {!col ? (
                     Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-28 w-full rounded-lg" />)
                   ) : list.length === 0 ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong py-8 text-center">
-                      <SeedGlyph size={20} className="text-muted-foreground" />
-                      <p className="text-xs text-muted-foreground">{i18n.emptyColumn}</p>
-                    </div>
+                    <EmptyState
+                      size="compact"
+                      className="flex-1"
+                      title={i18n.emptyColumn}
+                      // New ideas start as sparks, so that column offers the action.
+                      cta={status === "spark" ? { label: t.emptyStates.ideas.sparkCta, onClick: openNew } : undefined}
+                      canAct={canEdit}
+                      hint={status === "spark" ? t.emptyStates.ideas.sparkHint : undefined}
+                    />
                   ) : (
                     list.map((idea) => <IdeaCard key={idea.id} idea={idea} {...handlers} />)
                   )}
@@ -281,10 +287,7 @@ function IdeaColumnList({
           ))}
         </div>
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong py-12 text-center">
-          <SeedGlyph size={20} className="text-muted-foreground" />
-          <p className="text-xs text-muted-foreground">{i18n.emptyColumn}</p>
-        </div>
+        <EmptyState size="compact" className="py-12" title={i18n.emptyColumn} />
       ) : (
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4">
           {list.map((idea) => (

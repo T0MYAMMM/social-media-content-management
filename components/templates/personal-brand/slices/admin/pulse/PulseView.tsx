@@ -26,6 +26,7 @@ import {
 } from "@/components/templates/personal-brand/shared/store";
 import type { ContentItem, PostMetric } from "@/components/templates/personal-brand/shared/types";
 import { StatCard } from "@/components/templates/_shared/ui/stat-card";
+import { EmptyState } from "@/components/templates/_shared/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { StatusChip } from "../pipeline/StatusChip";
 import { platformMeta, stageFill, stageMark } from "../pipeline/shared";
@@ -38,7 +39,7 @@ import { PageTitle } from "@/components/shared/page-title";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
 import { SETTINGS_SOCIAL } from "@/components/settings/settings-nav";
-import { useCanEdit } from "@/hooks/use-me";
+import { useCan, useCanEdit } from "@/hooks/use-me";
 
 const engScore = (m: PostMetric) => m.likes + m.comments + m.shares + m.saves;
 
@@ -51,9 +52,12 @@ export function PulseView() {
   const metrics = useMetrics();
   const brand = useBrand();
   const canEdit = useCanEdit();
+  // Connecting an account is an admin job (Settings, Social accounts).
+  const canManage = !!useCan("manageWorkspace");
 
   const { t, f } = useI18n();
   const p = t.pulse;
+  const e = t.emptyStates.pulse;
   const brandName = usableBrandName(brand?.brandName);
   const today = React.useMemo(
     () => f.date(new Date(), { weekday: "long", month: "long", day: "numeric" }),
@@ -130,7 +134,8 @@ export function PulseView() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* minmax(0, 1fr) tracks: a long Top movers title must not widen the column on phones. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Up next */}
         <Panel
           tour="pulse.upnext"
@@ -140,7 +145,14 @@ export function PulseView() {
           action={p.calendar}
         >
           {upNext.length === 0 ? (
-            <Empty>{p.nothingScheduled}</Empty>
+            <EmptyState
+              size="compact"
+              title={e.upNext.title}
+              description={e.upNext.description}
+              cta={{ label: e.upNext.cta, href: "/dashboard/admin/studio" }}
+              canAct={canEdit}
+              hint={e.upNext.hint}
+            />
           ) : (
             // A small set keeps stage-filled cards (DESIGN.md); text uses the stage ink only.
             <ul className="space-y-2">
@@ -186,7 +198,7 @@ export function PulseView() {
               </span>
             </Link>
             {recentUnread.length === 0 ? (
-              <Empty>{p.inboxClear}</Empty>
+              <EmptyState size="compact" title={e.inbox.title} description={e.inbox.description} />
             ) : (
               <ul className="space-y-2">
                 {recentUnread.map((it) => (
@@ -214,7 +226,14 @@ export function PulseView() {
           action={p.analytics}
         >
           {topMovers.length === 0 ? (
-            <Empty>{p.noMetrics}</Empty>
+            <EmptyState
+              size="compact"
+              title={e.metrics.title}
+              description={e.metrics.description}
+              cta={{ label: e.metrics.cta, href: SETTINGS_SOCIAL }}
+              canAct={canEdit}
+              hint={e.metrics.hint}
+            />
           ) : (
             <ul className="space-y-2">
               {topMovers.map((m) => (
@@ -249,7 +268,14 @@ export function PulseView() {
         {/* Accounts */}
         <Panel title={p.accounts} icon={Users} href={SETTINGS_SOCIAL} action={canEdit ? p.manage : p.view}>
           {accounts.length === 0 ? (
-            <Empty>{p.noAccounts}</Empty>
+            <EmptyState
+              size="compact"
+              title={e.accounts.title}
+              description={e.accounts.description}
+              cta={{ label: e.accounts.cta, href: SETTINGS_SOCIAL }}
+              canAct={canManage}
+              hint={e.accounts.hint}
+            />
           ) : (
             <ul className="space-y-2">
               {accounts.map((a) => (
@@ -334,14 +360,6 @@ function Panel({
       </div>
       {children}
     </section>
-  );
-}
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="rounded-md border border-dashed border-border/60 px-3 py-6 text-center text-sm text-muted-foreground">
-      {children}
-    </p>
   );
 }
 

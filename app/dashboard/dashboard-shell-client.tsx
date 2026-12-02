@@ -16,6 +16,7 @@ import {
 import { useT } from "@/lib/i18n/provider";
 import { openIdeas } from "@/lib/idea-counts";
 import { TourProvider } from "@/components/onboarding/tour/provider";
+import { HelpMenu } from "@/components/help/help-menu";
 
 export function DashboardShellClient({ children }: { children: ReactNode }) {
   const { state } = useStore();
@@ -71,6 +72,7 @@ export function DashboardShellClient({ children }: { children: ReactNode }) {
         primaryNavGroups={primaryNavGroups}
         user={user}
         searchPlaceholder={t.shell.searchPlaceholder}
+        topbarActions={<HelpMenu />}
         sidebar={sidebar}
       >
         {children}

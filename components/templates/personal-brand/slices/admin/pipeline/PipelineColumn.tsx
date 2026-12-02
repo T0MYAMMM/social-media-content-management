@@ -12,6 +12,7 @@ import { useMediaByIds } from "@/components/templates/personal-brand/shared/use-
 import type { ContentItem, Platform, Stage } from "@/components/templates/personal-brand/shared/types";
 import { StageGlyph } from "@/components/shared/stage-glyph";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/templates/_shared/ui/empty-state";
 import { useCursorPages } from "@/hooks/use-cursor-pages";
 import { useLastResult } from "@/hooks/use-list-params";
 import { COLUMN_SEARCH_MAX, COLUMN_STEP, canLoadMoreMatches, nextLimit } from "@/lib/column-cap";
@@ -167,9 +168,11 @@ export function PipelineColumn({
               {rows === undefined ? (
                 <div className="h-40 animate-pulse rounded-lg bg-background/60" aria-label={t.common.loading} />
               ) : items.length === 0 ? (
-                <p className="grid flex-1 place-items-center rounded-lg border border-dashed border-line-strong px-2 py-6 text-center text-sm text-muted-foreground">
-                  {search ? p.noMatches : readOnly ? p.emptyColumn : p.dropHere}
-                </p>
+                <EmptyState
+                  size="compact"
+                  className="flex-1"
+                  title={search ? p.noMatches : readOnly ? p.emptyColumn : p.dropHere}
+                />
               ) : (
                 items.map((item) => (
                   <DraggableCard key={item.id} item={item} onMove={onMove} onDelete={onDelete} readOnly={readOnly} />

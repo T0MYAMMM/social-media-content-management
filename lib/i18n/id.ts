@@ -1,4 +1,5 @@
 import type { Dictionary } from "./en";
+import { emptyStatesId, helpId } from "./help.id";
 
 /**
  * Bahasa Indonesia UI strings. Typed as `Dictionary`, so a missing or extra key
@@ -347,21 +348,17 @@ export const id: Dictionary = {
     followers: "Total pengikut",
     upNext: "Berikutnya",
     calendar: "Kalender",
-    nothingScheduled: "Belum ada jadwal. Rencanakan post berikutnya.",
     untitled: "Tanpa judul",
     needsAttention: "Perlu perhatian",
     ideas: "Ide",
     ideasToDevelop: "Ide untuk dikembangkan",
-    inboxClear: "Kotak masuk kosong.",
     topMovers: "Paling ramai",
     analytics: "Analitik",
-    noMetrics: "Belum ada metrik post.",
     untitledPost: "Post tanpa judul",
     engagement: "engagement",
     accounts: "Akun",
     manage: "Kelola",
     view: "Lihat",
-    noAccounts: "Belum ada akun yang terhubung.",
     followerCount: "{count} pengikut",
     connect: "Hubungkan",
     notConnected: "Belum terhubung",
@@ -607,7 +604,6 @@ export const id: Dictionary = {
     allPlatforms: "Semua platform",
     statusLabel: "Status",
     allStatuses: "Semua status",
-    monthEmpty: "Tidak ada yang terjadwal atau terbit di {month} untuk filter ini.",
     monthCapped: "{month} berisi lebih dari {count} item. Saring per platform atau status untuk melihat semuanya.",
     dayCapped: "Menampilkan {count} item pertama di hari ini.",
     agendaCapped: "Menampilkan {count} item pertama bulan ini. Pilih platform atau status untuk melihat sisanya.",
@@ -1818,5 +1814,7 @@ export const id: Dictionary = {
     toggleMenu: "Buka/tutup menu",
     rights: "Hak cipta dilindungi.",
   },
+  help: helpId,
+  emptyStates: emptyStatesId,
   // @@end
 };

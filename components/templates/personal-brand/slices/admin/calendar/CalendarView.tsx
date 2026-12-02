@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/shared/page-title";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StageGlyph } from "@/components/shared/stage-glyph";
+import { EmptyState } from "@/components/templates/_shared/ui/empty-state";
+import { useCanEdit } from "@/hooks/use-me";
 import { useLastResult, useListParams } from "@/hooks/use-list-params";
 import { dayKey, gridRange, monthGrid, monthParam, parseMonth } from "@/lib/calendar";
 import { cn } from "@/lib/utils";
@@ -32,6 +34,7 @@ type MonthEvent = { _id: string; title: string; stage: Stage; ts: number };
 export function CalendarView() {
   const { t, f } = useI18n();
   const c = t.calendar;
+  const canEdit = useCanEdit();
 
   // Month, view, filters and the Agenda page live in the URL
   // (?month=2026-12&view=agenda&platform=&status=&page=&size=).
@@ -207,7 +210,14 @@ export function CalendarView() {
             </p>
           )}
           {shownMonth && shownMonth.events.length === 0 && (
-            <p className="text-sm text-muted-foreground">{fmt(c.monthEmpty, { month: monthTitle })}</p>
+            <EmptyState
+              size="compact"
+              title={fmt(c.agendaEmptyTitle, { month: monthTitle })}
+              description={c.agendaEmptyBody}
+              cta={{ label: t.emptyStates.calendar.cta, href: "/dashboard/admin/studio" }}
+              canAct={canEdit}
+              hint={t.emptyStates.calendar.hint}
+            />
           )}
           <div data-tour="calendar.grid" className="overflow-hidden rounded-xl border border-border/60 bg-card">
             <div className="grid grid-cols-7 border-b border-border/60 bg-muted/40">
