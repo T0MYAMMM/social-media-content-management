@@ -34,11 +34,33 @@ const SESSION_ID = /^[A-Za-z0-9_-]{8,64}$/;
 /** Events one session may send per minute / per day before they are dropped. */
 export const SESSION_EVENTS_PER_MINUTE = 20;
 export const SESSION_EVENTS_PER_DAY = 300;
-/** All events per UTC day; past this nothing more is recorded that day. */
-export const EVENTS_PER_DAY = 50_000;
+
+// Site-wide limits. Session ids are chosen by the browser, so a script can
+// rotate them to dodge the per-session limit; these bound what it can do:
+// - events per UTC hour (a flood blanks at most the rest of that hour, not
+//   the day),
+// - new sessions per minute,
+// - new referrer hosts per hour and per day (later hosts count as "other").
+//
+// The counters are split over COUNTER_SHARDS rows (picked by session id) so
+// concurrent page views rarely write the same row; each shard enforces its
+// share of a limit. Totals are therefore approximate: a limit can trip a
+// little early when traffic is uneven across shards.
+export const COUNTER_SHARDS = 8;
+export const EVENTS_PER_HOUR = 4_800;
+export const NEW_SESSIONS_PER_MINUTE = 120;
+export const NEW_REFERRERS_PER_HOUR = 24;
 /** Distinct referrer hosts kept per day; later ones are counted as "other". */
 export const REFERRER_HOSTS_PER_DAY = 200;
 export const OTHER_REFERRER = "other";
+
+const perShard = (total: number): number => Math.max(1, Math.floor(total / COUNTER_SHARDS));
+export const SHARD_LIMITS = {
+  eventsPerHour: perShard(EVENTS_PER_HOUR),
+  newSessionsPerMinute: perShard(NEW_SESSIONS_PER_MINUTE),
+  newReferrersPerHour: perShard(NEW_REFERRERS_PER_HOUR),
+  referrerHostsPerDay: perShard(REFERRER_HOSTS_PER_DAY),
+} as const;
 /** Raw events older than this are deleted (rollups stay). */
 export const RAW_EVENT_RETENTION_DAYS = 90;
 
@@ -178,6 +200,59 @@ export function takeSessionSlot(
   };
 }
 
+/** The counter shard for a session id (FNV-1a, stable across calls). */
+export function shardOf(sessionId: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < sessionId.length; i++) {
+    h ^= sessionId.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0) % COUNTER_SHARDS;
+}
+
+/** Hours since the epoch (UTC), the key of the hourly counters. */
+export function utcHour(ms: number): number {
+  return Math.floor(ms / 3_600_000);
+}
+
+/** One shard's counters for one hour. */
+export type HourCounter = { events: number; minuteStart: number; minuteNewSessions: number; newReferrers: number };
+
+/**
+ * Whether the shard takes one more event this hour (and, for a session's
+ * first event, one more new session this minute), and its counter after.
+ * `counter` is null for the shard's first event of the hour.
+ */
+export function takeHourSlot(
+  counter: HourCounter | null,
+  now: number,
+  newSession: boolean,
+): { ok: true; next: HourCounter } | { ok: false } {
+  const cur = counter ?? { events: 0, minuteStart: now, minuteNewSessions: 0, newReferrers: 0 };
+  if (cur.events >= SHARD_LIMITS.eventsPerHour) return { ok: false };
+  const sameMinute = now - cur.minuteStart < 60_000;
+  const minuteNewSessions = sameMinute ? cur.minuteNewSessions : 0;
+  if (newSession && minuteNewSessions >= SHARD_LIMITS.newSessionsPerMinute) return { ok: false };
+  return {
+    ok: true,
+    next: {
+      events: cur.events + 1,
+      minuteStart: sameMinute ? cur.minuteStart : now,
+      minuteNewSessions: minuteNewSessions + (newSession ? 1 : 0),
+      newReferrers: cur.newReferrers,
+    },
+  };
+}
+
+/**
+ * May this event add a referrer host row the site has not seen today? Only a
+ * session's first page view counts toward referrers at all, and new hosts are
+ * capped per hour and per day (per shard); past that they count as "other".
+ */
+export function mayAddReferrerHost(hour: Pick<HourCounter, "newReferrers">, hostsToday: number): boolean {
+  return hour.newReferrers < SHARD_LIMITS.newReferrersPerHour && hostsToday < SHARD_LIMITS.referrerHostsPerDay;
+}
+
 // ---- Report ----------------------------------------------------------------
 
 export const RANGES = [7, 30, 90] as const;
@@ -234,6 +309,28 @@ function sumBy<R extends { day: number }>(rows: R[], from: number, to: number, k
   return out;
 }
 
+/** One row per day: the counter shards of a day (and any older unsharded row) added up. */
+export function mergeDaily(rows: DailyRow[]): Map<number, DailyRow> {
+  const out = new Map<number, DailyRow>();
+  for (const r of rows) {
+    const cur = out.get(r.day);
+    if (!cur) {
+      out.set(r.day, { ...r, ctas: { ...(r.ctas ?? {}) } });
+      continue;
+    }
+    cur.views += r.views;
+    cur.sessions += r.sessions;
+    cur.ctaClicks += r.ctaClicks;
+    cur.mobile = (cur.mobile ?? 0) + (r.mobile ?? 0);
+    cur.tablet = (cur.tablet ?? 0) + (r.tablet ?? 0);
+    cur.desktop = (cur.desktop ?? 0) + (r.desktop ?? 0);
+    const ctas = cur.ctas ?? {};
+    for (const [id, n] of Object.entries(r.ctas ?? {})) ctas[id] = (ctas[id] ?? 0) + n;
+    cur.ctas = ctas;
+  }
+  return out;
+}
+
 /**
  * The analytics report for the `days`-long period ending on `days[last]`,
  * compared with the period of the same length just before it. `periodDays`
@@ -251,7 +348,7 @@ export function buildReport(
   const to = periodDays[periodDays.length - 1];
   const pFrom = previousDays[0];
   const pTo = previousDays[previousDays.length - 1];
-  const byDay = new Map(rows.daily.map((r) => [r.day, r]));
+  const byDay = mergeDaily(rows.daily);
   const cur = periodDays.map((d) => byDay.get(d)).filter((r): r is DailyRow => !!r);
   const prev = previousDays.map((d) => byDay.get(d)).filter((r): r is DailyRow => !!r);
   const totals = totalsOf(cur);

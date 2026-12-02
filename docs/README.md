@@ -57,8 +57,12 @@ functions call `requireAdmin` and throw when signed out, with these exceptions:
     site. Stores only a cleaned public path, the referrer host, a coarse
     device class and a random per-tab session id (no IP, cookie or user
     agent); drops admin and unknown paths and anything over the per-session
-    (20/min, 300/day) or daily (50,000 events) limits, and always returns
-    `null`. The report, `siteAnalytics.overview`, is admin+.
+    (20/min, 300/day) or site-wide limits (about 4,800 events per hour, 120
+    new sessions per minute, 24 new referrer hosts per hour and 200 per day;
+    a referrer counts once per session, on its first page view), and always
+    returns `null`. The site-wide counters are split over 8 shards to avoid
+    write conflicts, so these limits are approximate. The report,
+    `siteAnalytics.overview`, is admin+.
   - `signIn`, `signOut` and `isAuthenticated`, exported from `convex/auth.ts`
     by `@convex-dev/auth`, and the auth HTTP routes it registers in
     `convex/http.ts` (including the JWKS endpoint).

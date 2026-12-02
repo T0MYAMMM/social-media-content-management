@@ -6,14 +6,16 @@ import { internal } from "./_generated/api";
 import { requireRole } from "./lib/auth";
 import { addDays, dayList, dayToIso, utcDay } from "./lib/days";
 import {
-  EVENTS_PER_DAY,
   OTHER_REFERRER,
   RAW_EVENT_RETENTION_DAYS,
-  REFERRER_HOSTS_PER_DAY,
   buildReport,
+  mayAddReferrerHost,
   normaliseEvent,
+  shardOf,
   siteHostFrom,
+  takeHourSlot,
   takeSessionSlot,
+  utcHour,
   type TrackEvent,
 } from "./lib/siteAnalytics";
 
@@ -37,12 +39,8 @@ export const track = mutation({
     if (!event) return null;
     const now = Date.now();
     const day = utcDay(now);
-
-    const daily = await ctx.db
-      .query("siteDaily")
-      .withIndex("by_day", (q) => q.eq("day", day))
-      .unique();
-    if (daily && daily.events >= EVENTS_PER_DAY) return null;
+    const hour = utcHour(now);
+    const shard = shardOf(event.sessionId);
 
     const session = await ctx.db
       .query("siteSessions")
@@ -50,16 +48,33 @@ export const track = mutation({
       .unique();
     const slot = takeSessionSlot(session, now);
     if (!slot.ok) return null;
+    const newSession = !session;
+
+    const hourRow = await ctx.db
+      .query("siteHourly")
+      .withIndex("by_hour_shard", (q) => q.eq("hour", hour).eq("shard", shard))
+      .unique();
+    const hourSlot = takeHourSlot(hourRow, now, newSession);
+    if (!hourSlot.ok) return null;
+
     if (session) await ctx.db.patch(session._id, slot.next);
     else await ctx.db.insert("siteSessions", { day, sessionId: event.sessionId, ...slot.next });
 
-    const newSession = !session;
+    const daily = await ctx.db
+      .query("siteDaily")
+      .withIndex("by_day_shard", (q) => q.eq("day", day).eq("shard", shard))
+      .unique();
+    // Referrers count once per session, on its first page view.
     const referrer =
-      newSession && event.referrerHost
-        ? await countReferrer(ctx, day, event.referrerHost, daily?.referrerHosts ?? 0)
+      newSession && event.type === "pageview" && event.referrerHost
+        ? await countReferrer(ctx, day, event.referrerHost, mayAddReferrerHost(hourSlot.next, daily?.referrerHosts ?? 0))
         : null;
-    await bumpDaily(ctx, day, daily, event, newSession, referrer);
-    if (event.type === "pageview") await bumpPage(ctx, day, event.path);
+    const hourNext = { ...hourSlot.next, newReferrers: hourSlot.next.newReferrers + (referrer === "new" ? 1 : 0) };
+    if (hourRow) await ctx.db.patch(hourRow._id, hourNext);
+    else await ctx.db.insert("siteHourly", { hour, shard, ...hourNext });
+
+    await bumpDaily(ctx, day, shard, daily, event, newSession, referrer);
+    if (event.type === "pageview") await bumpPage(ctx, day, shard, event.path);
 
     await ctx.db.insert("siteEvents", {
       ts: now,
@@ -76,11 +91,12 @@ export const track = mutation({
 });
 
 /**
- * Add a session to the referrer's daily row. Past the per-day host cap, new
- * hosts are counted under "other". Returns whether a new host row was added
- * ("new") so the daily distinct-host counter can follow.
+ * Add a session to the referrer's daily row. A host not seen today gets its
+ * own row only while `mayAddHost` (the hourly and daily new-host limits);
+ * otherwise it is counted under "other". Returns "new" when a host row was
+ * added so the counters can follow.
  */
-async function countReferrer(ctx: MutationCtx, day: number, host: string, hostsToday: number): Promise<"new" | "existing"> {
+async function countReferrer(ctx: MutationCtx, day: number, host: string, mayAddHost: boolean): Promise<"new" | "existing"> {
   const find = (h: string) =>
     ctx.db
       .query("siteDailyReferrers")
@@ -91,7 +107,7 @@ async function countReferrer(ctx: MutationCtx, day: number, host: string, hostsT
     await ctx.db.patch(row._id, { sessions: row.sessions + 1 });
     return "existing";
   }
-  if (hostsToday < REFERRER_HOSTS_PER_DAY) {
+  if (mayAddHost) {
     await ctx.db.insert("siteDailyReferrers", { day, host, sessions: 1 });
     return "new";
   }
@@ -104,12 +120,13 @@ async function countReferrer(ctx: MutationCtx, day: number, host: string, hostsT
 async function bumpDaily(
   ctx: MutationCtx,
   day: number,
+  shard: number,
   daily: Doc<"siteDaily"> | null,
   event: TrackEvent,
   newSession: boolean,
   referrer: "new" | "existing" | null,
 ): Promise<void> {
-  const cur: Omit<Doc<"siteDaily">, "_id" | "_creationTime" | "day"> = daily ?? { events: 0, views: 0, sessions: 0, ctaClicks: 0, mobile: 0, tablet: 0, desktop: 0, ctas: {}, referrerHosts: 0 };
+  const cur: Omit<Doc<"siteDaily">, "_id" | "_creationTime" | "day" | "shard"> = daily ?? { events: 0, views: 0, sessions: 0, ctaClicks: 0, mobile: 0, tablet: 0, desktop: 0, ctas: {}, referrerHosts: 0 };
   const next = {
     events: cur.events + 1,
     views: cur.views + (event.type === "pageview" ? 1 : 0),
@@ -122,16 +139,16 @@ async function bumpDaily(
     referrerHosts: cur.referrerHosts + (referrer === "new" ? 1 : 0),
   };
   if (daily) await ctx.db.patch(daily._id, next);
-  else await ctx.db.insert("siteDaily", { day, ...next });
+  else await ctx.db.insert("siteDaily", { day, shard, ...next });
 }
 
-async function bumpPage(ctx: MutationCtx, day: number, path: string): Promise<void> {
+async function bumpPage(ctx: MutationCtx, day: number, shard: number, path: string): Promise<void> {
   const row = await ctx.db
     .query("siteDailyPages")
-    .withIndex("by_day_path", (q) => q.eq("day", day).eq("path", path))
+    .withIndex("by_day_path_shard", (q) => q.eq("day", day).eq("path", path).eq("shard", shard))
     .unique();
   if (row) await ctx.db.patch(row._id, { views: row.views + 1 });
-  else await ctx.db.insert("siteDailyPages", { day, path, views: 1 });
+  else await ctx.db.insert("siteDailyPages", { day, path, shard, views: 1 });
 }
 
 const PAGE_ROWS_READ = 4000;
@@ -171,7 +188,7 @@ export const overview = query({
 
 const PRUNE_BATCH = 500;
 
-/** Delete raw events past retention and session counters older than two days (cron). */
+/** Delete raw events past retention and session and hourly counters older than two days (cron). */
 export const prune = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -190,9 +207,15 @@ export const prune = internalMutation({
       .take(PRUNE_BATCH);
     for (const s of sessions) await ctx.db.delete(s._id);
 
-    if (old.length === PRUNE_BATCH || sessions.length === PRUNE_BATCH) {
+    const hours = await ctx.db
+      .query("siteHourly")
+      .withIndex("by_hour_shard", (q) => q.lt("hour", utcHour(now) - 48))
+      .take(PRUNE_BATCH);
+    for (const h of hours) await ctx.db.delete(h._id);
+
+    if (old.length === PRUNE_BATCH || sessions.length === PRUNE_BATCH || hours.length === PRUNE_BATCH) {
       await ctx.scheduler.runAfter(0, internal.siteAnalytics.prune, {});
     }
-    return { events: old.length, sessions: sessions.length };
+    return { events: old.length, sessions: sessions.length, hours: hours.length };
   },
 });

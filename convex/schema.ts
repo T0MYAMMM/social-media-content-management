@@ -358,9 +358,13 @@ export default defineSchema({
     minuteStart: v.number(),
     minuteCount: v.number(),
   }).index("by_day_session", ["day", "sessionId"]),
+  // Daily and page counters are split into shards (lib/siteAnalytics.ts
+  // shardOf) so concurrent page views rarely write the same row; a report adds
+  // a day's rows up. Rows from before sharding have no `shard`.
   siteDaily: defineTable({
     day: v.number(),
-    events: v.number(), // everything recorded (for the daily cap)
+    shard: v.optional(v.number()),
+    events: v.number(), // everything recorded
     views: v.number(),
     sessions: v.number(),
     ctaClicks: v.number(),
@@ -368,13 +372,28 @@ export default defineSchema({
     tablet: v.number(),
     desktop: v.number(),
     ctas: v.record(v.string(), v.number()), // clicks per CTA id
-    referrerHosts: v.number(), // distinct hosts in siteDailyReferrers (capped)
-  }).index("by_day", ["day"]),
+    referrerHosts: v.number(), // host rows this shard added to siteDailyReferrers (capped)
+  })
+    .index("by_day", ["day"])
+    .index("by_day_shard", ["day", "shard"]),
   siteDailyPages: defineTable({
     day: v.number(),
     path: v.string(),
+    shard: v.optional(v.number()),
     views: v.number(),
-  }).index("by_day_path", ["day", "path"]),
+  })
+    .index("by_day_path", ["day", "path"])
+    .index("by_day_path_shard", ["day", "path", "shard"]),
+  // Site-wide limits per UTC hour and shard (events, new sessions per minute,
+  // new referrer hosts). Deleted after two days.
+  siteHourly: defineTable({
+    hour: v.number(), // hours since the epoch
+    shard: v.number(),
+    events: v.number(),
+    minuteStart: v.number(),
+    minuteNewSessions: v.number(),
+    newReferrers: v.number(),
+  }).index("by_hour_shard", ["hour", "shard"]),
   // Sessions by the referrer host they arrived with.
   siteDailyReferrers: defineTable({
     day: v.number(),
