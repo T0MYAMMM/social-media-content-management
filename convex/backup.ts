@@ -1,26 +1,27 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireRole } from "./lib/auth";
 import { writeAudit } from "./lib/auditWrite";
 import { stripSecrets } from "./lib/accountTokens";
+import {
+  BACKUP_TABLES,
+  SNAPSHOT_VERSION,
+  remapReferences,
+  validateBackup,
+  type BackupTable,
+  type ValidatorLike,
+} from "./lib/backupValidate";
+import schema from "./schema";
 
 // One-click backup / restore for the owner. Exports a structured JSON snapshot
 // of content (NOT auth tables — never export credentials), which the owner
-// downloads from the admin panel; restore wipes content and re-inserts from a
-// snapshot. Data lives in Convex, so this is the owner's portable copy.
+// downloads from the admin panel; restore checks the snapshot, then wipes
+// content and re-inserts from it. Data lives in Convex, so this is the owner's
+// portable copy.
 
 // Content tables only. Auth tables (users, authAccounts, authSessions, …) are
 // deliberately excluded — secrets never leave the backend.
-const CONTENT_TABLES = [
-  "socialAccounts",
-  "contentIdeas",
-  "contentItems",
-  "mediaAssets",
-  "interactions",
-  "brandProfile",
-] as const;
-
-const SNAPSHOT_VERSION = 2;
+const CONTENT_TABLES = BACKUP_TABLES;
 
 export const exportAll = query({
   args: {},
@@ -37,43 +38,50 @@ export const exportAll = query({
   },
 });
 
-// Strip Convex system fields so a doc can be re-inserted cleanly.
-function clean<T extends Record<string, unknown>>(doc: T): Omit<T, "_id" | "_creationTime"> {
-  const { _id, _creationTime, ...rest } = doc as Record<string, unknown>;
-  void _id;
-  void _creationTime;
-  return rest as Omit<T, "_id" | "_creationTime">;
-}
+/** Table validators from the schema, so restore checks cannot drift from it. */
+const VALIDATORS = Object.fromEntries(
+  BACKUP_TABLES.map((t) => [t, schema.tables[t].validator as unknown as ValidatorLike]),
+) as Record<BackupTable, ValidatorLike>;
 
+/**
+ * Replace content with a snapshot (owner only). The whole snapshot is checked
+ * first (shape, size, every row against the schema); nothing is deleted unless
+ * it passes. References between restored rows (media, ideas, accounts) are
+ * pointed at the new rows.
+ */
 export const importAll = mutation({
   args: { snapshot: v.any() },
   handler: async (ctx, { snapshot }) => {
     const me = await requireRole(ctx, "owner");
-    const tables = (snapshot?.tables ?? {}) as Record<string, Array<Record<string, unknown>>>;
+    // Never accept credentials from an uploaded snapshot either.
+    const checked = validateBackup(snapshot, VALIDATORS, (t, row) => (t === "socialAccounts" ? stripSecrets(row) : row));
+    if (!checked.ok) throw new ConvexError(checked.message);
 
-    // 1. Wipe existing content (replace semantics — the owner is restoring).
+    // 1. Wipe existing content (replace semantics: the owner is restoring).
     for (const t of CONTENT_TABLES) {
       const existing = await ctx.db.query(t).collect();
       for (const row of existing) await ctx.db.delete(row._id);
     }
 
-    // 2. Re-insert. These tables have no cross-table FKs that need remapping
-    //    (contentItems references media/ideas by plain string ids, which we
-    //    keep as-is since the source export preserves them on a full restore).
-    let inserted = 0;
-    for (const t of CONTENT_TABLES) {
-      for (const doc of tables[t] ?? []) {
-        // Never accept credentials from an uploaded snapshot either.
-        await ctx.db.insert(t, clean(t === "socialAccounts" ? stripSecrets(doc) : doc) as never);
-        inserted++;
+    // 2. Re-insert, referenced tables first (BACKUP_TABLES order).
+    const ids = { media: new Map<string, string>(), ideas: new Map<string, string>(), accounts: new Map<string, string>() };
+    const idMap: Partial<Record<BackupTable, Map<string, string>>> = {
+      mediaAssets: ids.media,
+      contentIdeas: ids.ideas,
+      socialAccounts: ids.accounts,
+    };
+    for (const t of BACKUP_TABLES) {
+      for (const { oldId, doc } of checked.tables[t]) {
+        const newId = await ctx.db.insert(t, remapReferences(t, doc, ids) as never);
+        if (oldId) idMap[t]?.set(oldId, newId);
       }
     }
 
     await writeAudit(ctx, me, {
       action: "backup.restore",
       targetType: "backup",
-      summary: { key: "restored", params: { count: inserted } },
+      summary: { key: "restored", params: { count: checked.rows } },
     });
-    return { ok: true as const, inserted };
+    return { ok: true as const, inserted: checked.rows };
   },
 });

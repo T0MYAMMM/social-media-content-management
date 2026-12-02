@@ -84,6 +84,9 @@ const RULES: Rule[] = [
   { key: "messageTooLong", pattern: /^Message is too long \(max (?<max>\d+) characters\)\. Please shorten it\.$/ },
   { key: "tooManyAi", pattern: /^Too many AI requests\. Please try again in about (?<wait>.+)\.$/ },
   { key: "threadsSyncFailed", pattern: /^Threads sync failed: (?<detail>.+)$/ },
+  { key: "backupNotCadence", exact: "This file is not a Cadence backup." },
+  { key: "backupTooLarge", pattern: /^This backup is too large to restore \(more than (?<max>\d+) rows\)\.$/ },
+  { key: "backupBadRow", pattern: /^This backup has an invalid row in (?<table>\w+) \(row (?<row>\d+)\)\.$/ },
 ];
 
 /**

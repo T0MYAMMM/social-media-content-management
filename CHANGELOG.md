@@ -18,6 +18,11 @@ All notable changes to Cadence. Format follows
 
 ### Fixed
 
+- **Restore checks the whole backup first.** `backup:importAll` validates the
+  snapshot (version, known tables, at most 4000 rows, every row against the
+  schema) before deleting anything, and names the table and row of a bad row.
+  Restored posts, inbox items and media now point at the restored rows
+  instead of the ids from the old deployment.
 - **Google Drive status.** Admin -> Integrations listed
   `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` for Drive and reported Drive as
   configured from the client id, but the Drive picker reads

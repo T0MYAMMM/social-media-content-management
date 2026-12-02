@@ -228,6 +228,9 @@ export const en = {
     nameInvalid: "Enter a name of 1 to 80 characters.",
     sessionNotFound: "Session not found.",
     sessionCurrent: "Use Sign out to end this session.",
+    backupNotCadence: "This file is not a Cadence backup.",
+    backupTooLarge: "This backup is too large to restore (more than {max} rows).",
+    backupBadRow: "This backup has an invalid row in {table} (row {row}).",
   },
   storeErrors: {
     accountUpsert: "Couldn't save the account",

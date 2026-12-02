@@ -229,6 +229,9 @@ export const id: Dictionary = {
     nameInvalid: "Masukkan nama sepanjang 1 sampai 80 karakter.",
     sessionNotFound: "Sesi tidak ditemukan.",
     sessionCurrent: "Gunakan Keluar untuk mengakhiri sesi ini.",
+    backupNotCadence: "File ini bukan cadangan Cadence.",
+    backupTooLarge: "Cadangan ini terlalu besar untuk dipulihkan (lebih dari {max} baris).",
+    backupBadRow: "Cadangan ini berisi baris yang tidak valid di {table} (baris {row}).",
   },
   storeErrors: {
     accountUpsert: "Akun gagal disimpan",
