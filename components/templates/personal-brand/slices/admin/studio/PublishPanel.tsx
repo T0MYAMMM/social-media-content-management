@@ -215,40 +215,48 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
       )}
 
       {!locked && (
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1 space-y-1.5">
-            <Label htmlFor="studio-schedule">{p.publishAt}</Label>
+        // Label, then one row where the field and the buttons share the 44 px height,
+        // then the timezone note. Schedule is the primary action (it uses the field);
+        // Publish now is the secondary outline, Unschedule a quiet ghost.
+        <div className="space-y-1.5">
+          <Label htmlFor="studio-schedule">{p.publishAt}</Label>
+          <div className="flex flex-wrap items-center gap-2">
             <Input
               id="studio-schedule"
               type="datetime-local"
               value={when}
               min={minValue}
+              aria-describedby="studio-schedule-tz"
               onChange={(e) => setWhen(e.target.value)}
+              className="h-11 min-w-56 flex-1 basis-56"
             />
-            <p className="text-xs text-muted-foreground">{fmt(p.timezone, { tz })}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              className="bg-brand text-brand-foreground hover:bg-brand/90"
-              disabled={!when || busy !== null}
-              onClick={onSchedule}
-            >
-              {busy === "schedule" ? <Loader2 className="animate-spin" /> : <CalendarClock />}
-              {isScheduled || isFailed ? p.reschedule : p.schedule}
-            </Button>
-            {(isScheduled || isFailed) && !isAmbiguous && (
-              <Button variant="ghost" disabled={busy !== null} onClick={onUnschedule}>
-                <Undo2 />
-                {p.unschedule}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button disabled={!when || busy !== null} onClick={onSchedule} className="min-w-32">
+                {busy === "schedule" ? <Loader2 className="animate-spin" /> : <CalendarClock />}
+                {isScheduled || isFailed ? p.reschedule : p.schedule}
               </Button>
-            )}
-            {!isFailed && (
-              <Button variant="outline" disabled={busy !== null} onClick={() => void doPublishNow(false)}>
-                {busy === "publish" ? <Loader2 className="animate-spin" /> : <Send />}
-                {p.publishNow}
-              </Button>
-            )}
+              {!isFailed && (
+                <Button
+                  variant="outline"
+                  disabled={busy !== null}
+                  onClick={() => void doPublishNow(false)}
+                  className="min-w-32"
+                >
+                  {busy === "publish" ? <Loader2 className="animate-spin" /> : <Send />}
+                  {p.publishNow}
+                </Button>
+              )}
+              {(isScheduled || isFailed) && !isAmbiguous && (
+                <Button variant="ghost" disabled={busy !== null} onClick={onUnschedule}>
+                  <Undo2 />
+                  {p.unschedule}
+                </Button>
+              )}
+            </div>
           </div>
+          <p id="studio-schedule-tz" className="text-xs text-muted-foreground">
+            {fmt(p.timezone, { tz })}
+          </p>
         </div>
       )}
 
