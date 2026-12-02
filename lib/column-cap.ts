@@ -1,15 +1,35 @@
-// A board column that shows its first few cards until it is expanded.
+// Pipeline column state kept on the client: how many cards a column asks the
+// server for, and which columns are collapsed (saved in localStorage).
 // Tested in tests/column-cap.test.ts.
 
-/** Cards a Pipeline column shows before "Show all". */
-export const COLUMN_LIMIT = 20;
+import { BOARD_COLUMNS, COLUMN_MAX, COLUMN_STEP, type BoardColumn } from "@/convex/lib/contentViews";
 
-/** The cards to show and how many stay hidden behind "Show all". */
-export function capColumn<T>(
-  items: readonly T[],
-  expanded: boolean,
-  limit: number = COLUMN_LIMIT,
-): { shown: readonly T[]; hidden: number } {
-  if (expanded || items.length <= limit) return { shown: items, hidden: 0 };
-  return { shown: items.slice(0, limit), hidden: items.length - limit };
+export { COLUMN_STEP };
+
+/** The column size after one more "Load more". */
+export function nextLimit(current: number, step: number = COLUMN_STEP): number {
+  return Math.min(COLUMN_MAX, current + step);
+}
+
+/** localStorage key of the collapsed columns. */
+export const COLLAPSED_KEY = "cadence.pipeline.collapsed";
+
+/** The collapsed columns saved as a JSON array; anything unreadable means none. */
+export function parseCollapsed(raw: string | null | undefined): BoardColumn[] {
+  if (!raw) return [];
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!Array.isArray(value)) return [];
+    return BOARD_COLUMNS.filter((c) => value.includes(c));
+  } catch {
+    return [];
+  }
+}
+
+/** The collapsed columns after toggling `column`, in board order. */
+export function toggleCollapsed(current: readonly BoardColumn[], column: BoardColumn): BoardColumn[] {
+  const next = new Set(current);
+  if (next.has(column)) next.delete(column);
+  else next.add(column);
+  return BOARD_COLUMNS.filter((c) => next.has(c));
 }

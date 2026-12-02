@@ -1,20 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { capColumn } from "../lib/column-cap";
+import { COLUMN_STEP, nextLimit, parseCollapsed, toggleCollapsed } from "../lib/column-cap";
+import { COLUMN_MAX } from "../convex/lib/contentViews";
 
-const items = Array.from({ length: 25 }, (_, i) => i);
+describe("nextLimit", () => {
+  it("adds one step per Load more and stops at the column maximum", () => {
+    expect(nextLimit(COLUMN_STEP)).toBe(COLUMN_STEP * 2);
+    expect(nextLimit(COLUMN_MAX - 5)).toBe(COLUMN_MAX);
+  });
+});
 
-describe("capColumn", () => {
-  it("shows the first `limit` cards and counts the rest", () => {
-    const { shown, hidden } = capColumn(items, false, 20);
-    expect(shown).toEqual(items.slice(0, 20));
-    expect(hidden).toBe(5);
+describe("parseCollapsed", () => {
+  it("reads a saved list in board order and ignores unknown columns", () => {
+    expect(parseCollapsed('["published","nope","ideation"]')).toEqual(["ideation", "published"]);
   });
 
-  it("shows everything once expanded", () => {
-    expect(capColumn(items, true, 20)).toEqual({ shown: items, hidden: 0 });
+  it("treats missing or broken values as nothing collapsed", () => {
+    expect(parseCollapsed(null)).toEqual([]);
+    expect(parseCollapsed("{")).toEqual([]);
+    expect(parseCollapsed('{"a":1}')).toEqual([]);
   });
+});
 
-  it("hides nothing when the column fits", () => {
-    expect(capColumn(items.slice(0, 20), false, 20).hidden).toBe(0);
+describe("toggleCollapsed", () => {
+  it("adds and removes a column", () => {
+    expect(toggleCollapsed([], "published")).toEqual(["published"]);
+    expect(toggleCollapsed(["ideation", "published"], "ideation")).toEqual(["published"]);
   });
 });
