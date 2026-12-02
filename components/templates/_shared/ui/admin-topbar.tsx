@@ -6,10 +6,11 @@ import { Bell, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AdminSidebarMobileTrigger } from "./admin-sidebar";
+import { ThemeMenu } from "./theme-menu";
 import type { AdminNavItem, Brand, User } from "../types/common";
 
 /**
- * Shared admin topbar — search + notifications + actions slot.
+ * Shared admin topbar: search, actions slot, theme menu and notifications.
  *
  * Per-template: pass `actions` slot for things like "New post", "Reset demo",
  * profile menu. Notification count is rendered if > 0.
@@ -51,8 +52,9 @@ export function AdminTopbar({
         <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
         <Input placeholder={searchPlaceholder ?? t.common.search} aria-label={searchPlaceholder ?? t.common.search} className="pl-8" />
       </div>
-      <div className="flex items-center gap-1.5">
+      <div className="ml-auto flex items-center gap-1.5">
         {actions}
+        <ThemeMenu />
         <Button size="icon" variant="ghost" className="relative size-11" aria-label={t.shell.notifications}>
           <Bell className="size-4" />
           {notifCount > 0 && (

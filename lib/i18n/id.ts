@@ -47,6 +47,7 @@ export const id: Dictionary = {
   },
   theme: {
     label: "Tema",
+    choose: "Pilih tema",
     light: "Terang",
     dark: "Gelap",
     system: "Sistem",

@@ -46,6 +46,7 @@ export const en = {
   },
   theme: {
     label: "Theme",
+    choose: "Choose theme",
     light: "Light",
     dark: "Dark",
     system: "System",
