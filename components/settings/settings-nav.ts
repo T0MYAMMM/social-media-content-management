@@ -1,4 +1,4 @@
-import { AtSign, Bell, Building2, MonitorSmartphone, UserRound, UsersRound } from "lucide-react";
+import { AtSign, Bell, Building2, MonitorSmartphone, TriangleAlert, UserRound, UsersRound } from "lucide-react";
 import type { Capability } from "@/hooks/use-me";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { IconComponent } from "@/components/templates/_shared/types/common";
@@ -33,4 +33,5 @@ export const SETTINGS_NAV: SettingsNavItem[] = [
   { id: "workspace", href: SETTINGS_WORKSPACE, icon: Building2, cap: "manageWorkspace" },
   { id: "sessions", href: `${SETTINGS_BASE}/sessions`, icon: MonitorSmartphone },
   { id: "notifications", href: `${SETTINGS_BASE}/notifications`, icon: Bell },
+  { id: "danger", href: `${SETTINGS_BASE}/danger`, icon: TriangleAlert, cap: "manageWorkspace" },
 ];
