@@ -174,10 +174,12 @@ function TeamSettings() {
       <div className="overflow-hidden rounded-lg border border-border/60">
         <Table>
           <TableHeader>
+            {/* Every column starts at the same inset as its header; Role is left-aligned
+                like the others so the header sits over the start of the role pill. */}
             <TableRow>
-              <TableHead>{st.member}</TableHead>
-              <TableHead>{st.email}</TableHead>
-              <TableHead className="text-right">{st.role}</TableHead>
+              <TableHead className="px-4">{st.member}</TableHead>
+              <TableHead className="px-4">{st.email}</TableHead>
+              <TableHead className="w-32 px-4">{st.role}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -198,7 +200,7 @@ function TeamSettings() {
                 const isMe = me?._id === a._id;
                 return (
                   <TableRow key={a._id}>
-                    <TableCell>
+                    <TableCell className="px-4">
                       <div className="flex items-center gap-2">
                         <Avatar className="size-7">
                           <AvatarFallback className="text-xs">{a.initials}</AvatarFallback>
@@ -209,8 +211,8 @@ function TeamSettings() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{a.email ?? st.noEmail}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="px-4 text-sm text-muted-foreground">{a.email ?? st.noEmail}</TableCell>
+                    <TableCell className="px-4">
                       {a.role === "owner" ? (
                         <Badge variant="outline" className="gap-1 font-normal text-brand">
                           <Crown className="size-3" />
