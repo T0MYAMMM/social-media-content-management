@@ -26,11 +26,12 @@ export function SettingsLayout({ children }: { children: React.ReactNode }) {
   const t = useT();
   const s = t.settingsArea;
   const items = SETTINGS_NAV.filter((item) => !item.cap || !!me?.capabilities[item.cap]);
-  // On small screens the menu is a scrolling row: keep the open section in view.
+  // On small screens the menu is a scrolling row: keep the open section in
+  // view. Role-gated items appear once the member loads, hence the count.
   const activeRef = React.useRef<HTMLAnchorElement>(null);
   React.useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [pathname]);
+  }, [pathname, items.length]);
   const isActive = (href: string) =>
     href === SETTINGS_BASE ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 

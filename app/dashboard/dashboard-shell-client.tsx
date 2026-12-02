@@ -10,7 +10,6 @@ import {
   ADMIN_PANEL_BASE,
   OWNER_USER,
   buildAdminNav,
-  buildSettingsNav,
 } from "@/components/templates/personal-brand/shared/nav-config";
 import { useT } from "@/lib/i18n/provider";
 
@@ -46,7 +45,6 @@ export function DashboardShellClient({ children }: { children: ReactNode }) {
       appLabel={t.shell.appLabel}
       homeHref={ADMIN_PANEL_BASE}
       primaryNavGroups={primaryNavGroups}
-      settingsNav={buildSettingsNav(t)}
       user={user}
       searchPlaceholder={t.shell.searchPlaceholder}
     >

@@ -11,9 +11,7 @@ import {
   Lightbulb,
   LineChart,
   PenSquare,
-  Settings,
   Sparkles,
-  Wand2,
 } from "lucide-react";
 import type {
   AdminNavGroup,
@@ -64,14 +62,6 @@ export function buildAdminPrimaryNav(state: State, t: Dictionary): AdminNavItem[
     { id: "inbox", label: l.inbox, href: `${ADMIN_BASE}/inbox`, icon: Inbox, count: unread || null },
     { id: "brand", label: l.brand, href: `${ADMIN_BASE}/brand`, icon: Sparkles, count: null },
     { id: "copilot", label: l.copilot, href: `${ADMIN_BASE}/copilot`, icon: Bot, count: null },
-  ];
-}
-
-export function buildSettingsNav(t: Dictionary): AdminNavItem[] {
-  const l = t.shell.items;
-  return [
-    { id: "ai", label: l.ai, href: `${ADMIN_BASE}/settings/ai`, icon: Wand2 },
-    { id: "site", label: l.site, href: `${ADMIN_BASE}/settings/site`, icon: Settings },
   ];
 }
 

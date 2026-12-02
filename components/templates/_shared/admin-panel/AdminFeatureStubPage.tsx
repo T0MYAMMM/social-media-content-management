@@ -5,7 +5,6 @@ import { AuditLogBlockView } from "./blocks/audit-log/AuditLogBlockView";
 import { AiConfigBlockView } from "./blocks/ai-config/AiConfigBlockView";
 import { AnalyticsBlockView } from "./blocks/analytics/AnalyticsBlockView";
 import { WebhooksBlockView } from "./blocks/webhooks/WebhooksBlockView";
-import { SettingsBlockView } from "./blocks/settings/SettingsBlockView";
 import { IntegrationsView } from "./blocks/integrations/IntegrationsView";
 
 /**
@@ -27,7 +26,6 @@ export function AdminFeatureStubPage({ segment }: { segment: string }) {
   if (segment === "ai-config") return <AiConfigBlockView />;
   if (segment === "analytics") return <AnalyticsBlockView />;
   if (segment === "webhooks") return <WebhooksBlockView />;
-  if (segment === "settings") return <SettingsBlockView />;
   if (segment === "integrations") return <IntegrationsView />;
   return <AdminFeatureCard block={block} />;
 }

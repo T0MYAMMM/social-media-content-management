@@ -1,5 +1,7 @@
-import { SettingsView } from "@/components/templates/personal-brand/slices/admin/settings/SettingsView";
+import { redirect } from "next/navigation";
+import { SETTINGS_WORKSPACE } from "@/components/settings/settings-nav";
 
+// Workspace settings moved into Settings.
 export default function Page() {
-  return <SettingsView section="ai" />;
+  redirect(`${SETTINGS_WORKSPACE}#ai`);
 }

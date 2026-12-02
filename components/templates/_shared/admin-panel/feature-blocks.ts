@@ -3,7 +3,6 @@ import {
   Bot,
   History,
   Plug,
-  Settings2,
   Webhook,
 } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -66,12 +65,6 @@ export const ADMIN_PANEL_BLOCKS: FeatureBlock[] = [
     key: "webhooks",
     segment: "webhooks",
     icon: Webhook,
-  },
-  {
-    id: "settings",
-    key: "settings",
-    segment: "settings",
-    icon: Settings2,
   },
 ];
 
