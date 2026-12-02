@@ -737,6 +737,18 @@ export const id: Dictionary = {
     haveKey: "Punya setup key? Tambah admin",
     signUpOwner: "Daftar sebagai pemilik",
     haveAccount: "Sudah punya akun? Masuk",
+    inviteTitle: "Terima undanganmu",
+    inviteBody: "Buat akun untuk bergabung ke ruang kerja ini.",
+    invitedAs: "Kamu diundang sebagai {role}.",
+    inviteExpires: "Undangan berlaku sampai {date}.",
+    inviteChecking: "Memeriksa undangan…",
+    inviteInvalid: "Undangan ini tidak valid, sudah dipakai, atau kedaluwarsa. Minta undangan baru ke orang yang mengundangmu.",
+    haveInvite: "Punya kode undangan?",
+    inviteCode: "Kode atau tautan undangan",
+    inviteCodeHint: "Tempel kode atau seluruh tautan yang kamu terima.",
+    emailLocked: "Undangan ini untuk alamat email ini.",
+    passwordHint: "8 sampai 128 karakter.",
+    noInvite: "Masuk saja",
   },
   oauth: {
     denied: "Otorisasi dibatalkan atau ditolak: {reason}",
@@ -1034,6 +1046,12 @@ export const id: Dictionary = {
       footer: "Setiap integrasi memeriksa key-nya: tanpa key, fiturnya mati dengan tenang dan data contoh tetap membuat aplikasi bisa dipakai. Atur key dengan {command} dan jangan pernah mengeksposnya sebagai {prefix}.",
     },
     // @@blocks
+  },
+  roles: {
+    owner: "Pemilik",
+    admin: "Admin",
+    editor: "Editor",
+    viewer: "Pelihat",
   },
   landing: {
     nav: { pipeline: "Pipeline", copilot: "Copilot", analytics: "Analitik", pricing: "Harga" },

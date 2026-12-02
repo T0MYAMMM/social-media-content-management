@@ -736,6 +736,18 @@ export const en = {
     haveKey: "Have a setup key? Add an admin",
     signUpOwner: "Sign up as owner",
     haveAccount: "Already have an account? Sign in",
+    inviteTitle: "Accept your invite",
+    inviteBody: "Create your account to join this workspace.",
+    invitedAs: "You're invited as {role}.",
+    inviteExpires: "The invite expires on {date}.",
+    inviteChecking: "Checking the invite…",
+    inviteInvalid: "This invite is invalid, already used or expired. Ask the person who invited you for a new one.",
+    haveInvite: "Have an invite code?",
+    inviteCode: "Invite code or link",
+    inviteCodeHint: "Paste the code or the whole link you received.",
+    emailLocked: "The invite is for this email address.",
+    passwordHint: "8 to 128 characters.",
+    noInvite: "Sign in instead",
   },
   oauth: {
     denied: "Authorization was cancelled or denied: {reason}",
@@ -1033,6 +1045,12 @@ export const en = {
       footer: "Every integration checks for its keys: without them the feature switches off quietly and the sample data keeps the app usable. Set keys with {command} and never expose them as {prefix}.",
     },
     // @@blocks
+  },
+  roles: {
+    owner: "Owner",
+    admin: "Admin",
+    editor: "Editor",
+    viewer: "Viewer",
   },
   landing: {
     nav: { pipeline: "Pipeline", copilot: "Copilot", analytics: "Analytics", pricing: "Pricing" },
