@@ -15,7 +15,7 @@ import {
   actorLabel,
   fieldLabel,
   severityLabel,
-  summaryText,
+  entrySummaryText,
   targetLabel,
   valueText,
 } from "@/lib/audit-text";
@@ -48,7 +48,7 @@ export function AuditRow({ row }: { row: AuditRowData }) {
   const SeverityIcon = style.icon;
   const actor = actorLabel(row.actor.label, t);
   const target = targetLabel(row.target, t);
-  const summary = summaryText(row.summary, t, f);
+  const summary = entrySummaryText(row, t, f);
   const changes = row.changes;
   const diffId = `audit-diff-${row._id}`;
 

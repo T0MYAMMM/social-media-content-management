@@ -3,10 +3,13 @@ import { en } from "../lib/i18n/en";
 import { id } from "../lib/i18n/id";
 import { createFormatter } from "../lib/i18n/format";
 import { AUDIT_ACTION_NAMES } from "../convex/lib/audit";
+import { AUDIT_SUMMARY_PARAMS, englishSummary, type AuditSummaryKey } from "../convex/lib/auditSummary";
 import {
   actionLabel,
   actorLabel,
   auditGroup,
+  entrySummaryText,
+  keyedSummaryText,
   fieldLabel,
   summaryText,
   targetLabel,
@@ -34,7 +37,51 @@ describe("audit action names", () => {
   });
 });
 
-describe("summaryText", () => {
+describe("keyed summaries", () => {
+  it("renders every summary key in both languages without placeholders left over", () => {
+    const params = { role: "editor", count: 2, name: "Ana", platform: "threads", format: "text", stage: "failed", message: "Pick at least one event." };
+    for (const key of Object.keys(AUDIT_SUMMARY_PARAMS) as AuditSummaryKey[]) {
+      for (const [dict, f] of [[en, fEn], [id, fId]] as const) {
+        const text = keyedSummaryText(key, params, dict, f);
+        expect(text, key).toBeTruthy();
+        expect(text, key).not.toMatch(/\{\w+\}/);
+      }
+    }
+  });
+
+  it("translates params and plurals from the key", () => {
+    expect(keyedSummaryText("removedRole", { role: "editor" }, id, fId)).toBe("Dikeluarkan sebagai Editor");
+    expect(keyedSummaryText("restored", { count: 1 }, en, fEn)).toBe("Content replaced with a backup (1 row)");
+    expect(keyedSummaryText("signedOutOthers", { count: 3 }, en, fEn)).toBe("Signed out 3 other sessions");
+    expect(keyedSummaryText("deletedItem", { platform: "instagram", format: "carousel", stage: "scheduled" }, en, fEn)).toBe(
+      "Carousel on Instagram, was Scheduled",
+    );
+    expect(keyedSummaryText("serverMessage", { message: "Text is over 500 characters." }, id, fId)).toBe(
+      id.server.textTooLong.replace("{limit}", "500"),
+    );
+    expect(keyedSummaryText("notAKey", {}, en, fEn)).toBeNull();
+  });
+
+  it("agrees with the legacy text for every key", () => {
+    const params = { role: "admin", count: 4, name: "Ana", platform: "instagram", format: "reel", stage: "published", message: "Something new" };
+    for (const key of Object.keys(AUDIT_SUMMARY_PARAMS) as AuditSummaryKey[]) {
+      expect(keyedSummaryText(key, params, id, fId), key).toBe(summaryText(englishSummary({ key, params }), id, fId));
+    }
+  });
+
+  it("prefers the key and falls back to the stored text", () => {
+    expect(entrySummaryText({ summary: "Removed editor", summaryKey: "joinedAs", summaryParams: { role: "viewer" } }, en, fEn)).toBe(
+      "Joined as Viewer",
+    );
+    expect(entrySummaryText({ summary: "Removed editor", summaryKey: null, summaryParams: null }, en, fEn)).toBe("Removed as Editor");
+    expect(entrySummaryText({ summary: "Removed editor", summaryKey: "fromTheFuture", summaryParams: {} }, en, fEn)).toBe(
+      "Removed as Editor",
+    );
+    expect(entrySummaryText({ summary: null }, en, fEn)).toBeNull();
+  });
+});
+
+describe("summaryText (legacy entries)", () => {
   it("translates the server's fixed and patterned summaries", () => {
     expect(summaryText("Removed editor", id, fId)).toBe("Dikeluarkan sebagai Editor");
     expect(summaryText("Invited as viewer", id, fId)).toBe("Diundang sebagai Pelihat");

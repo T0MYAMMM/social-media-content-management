@@ -78,6 +78,11 @@ All notable changes to Cadence. Format follows
   sample body per event. Without `TOKEN_ENCRYPTION_KEY` the page explains how
   to set it and adding is turned off.
 
+- **Audit log reads the summary key.** Each entry's summary is rendered from
+  `summaryKey` and `summaryParams` through the dictionary (plurals included;
+  server messages go through the server-message translations). Matching the
+  stored English text is kept only as a fallback for entries without a key.
+
 - **Audit entries carry a summary key.** New entries store `summaryKey` and
   `summaryParams` next to the English summary, and `audit:list` returns them
   for every entry (older entries are mapped from their English text), so the

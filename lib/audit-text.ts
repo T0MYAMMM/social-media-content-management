@@ -1,4 +1,5 @@
 import { AUDIT_ACTIONS, REDACTED, type AuditAction, type AuditSeverity } from "../convex/lib/audit";
+import { isAuditSummaryKey, type AuditSummaryParams } from "../convex/lib/auditSummary";
 import type { Dictionary } from "./i18n/dictionaries";
 import { fmt, type Formatter } from "./i18n/format";
 import { translateServerMessage } from "./i18n/server-messages";
@@ -75,7 +76,69 @@ export function targetLabel(target: { type: string; label: string | null }, t: D
 
 const roleName = (role: string, t: Dictionary) => (isKey(t.roles, role) ? t.roles[role as Role] : role);
 
-/** A summary in the reader's language (publish failures use the server messages). */
+const platformName = (platform: string) => PLATFORMS[platform] ?? platform;
+const formatName = (format: string, t: Dictionary) => (isKey(t.formats, format) ? t.formats[format as Format] : format);
+const stageName = (stage: string, t: Dictionary) => (isKey(t.stages, stage) ? t.stages[stage as Stage] : stage);
+
+/**
+ * A structured summary (`summaryKey` + `summaryParams`) in the reader's
+ * language, or null when the key is unknown to this build.
+ */
+export function keyedSummaryText(
+  key: string,
+  params: AuditSummaryParams,
+  t: Dictionary,
+  f: Formatter,
+): string | null {
+  if (!isAuditSummaryKey(key)) return null;
+  const s = t.audit.summaries;
+  const str = (name: string) => String(params[name] ?? "");
+  const num = (name: string) => Number(params[name] ?? 0);
+  switch (key) {
+    case "passwordOthers":
+    case "password":
+    case "signedOutOne":
+    case "joinedWithKey":
+    case "claimedOwnership":
+      return s[key];
+    case "signedOutOthers":
+    case "restored":
+      return f.plural(num("count"), s[key]);
+    case "removedRole":
+    case "invitedAs":
+    case "revokedInvite":
+    case "joinedAs":
+      return fmt(s[key], { role: roleName(str("role"), t) });
+    case "nowAdmin":
+      return fmt(s.nowAdmin, { name: str("name") });
+    case "deletedItem":
+      return fmt(s.deletedItem, {
+        platform: platformName(str("platform")),
+        format: formatName(str("format"), t),
+        stage: stageName(str("stage"), t),
+      });
+    case "serverMessage":
+      return str("message") ? translateServerMessage(str("message"), t) : null;
+  }
+}
+
+/**
+ * An entry's summary for display: from its key when it has one, otherwise
+ * from the stored English text (entries written before keys existed).
+ */
+export function entrySummaryText(
+  entry: { summary: string | null; summaryKey?: string | null; summaryParams?: AuditSummaryParams | null },
+  t: Dictionary,
+  f: Formatter,
+): string | null {
+  if (entry.summaryKey) {
+    const text = keyedSummaryText(entry.summaryKey, entry.summaryParams ?? {}, t, f);
+    if (text !== null) return text;
+  }
+  return summaryText(entry.summary, t, f);
+}
+
+/** Legacy fallback: an English summary matched back to the reader's language. */
 export function summaryText(summary: string | null, t: Dictionary, f: Formatter): string | null {
   if (!summary) return null;
   const s = t.audit.summaries;
