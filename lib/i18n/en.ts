@@ -45,6 +45,15 @@ export const en = {
     demoData: "Demo data",
     ref: "Ref: {digest}",
   },
+  dateTimePicker: {
+    placeholder: "Pick a date and time",
+    time: "Time",
+    hour: "Hour",
+    minute: "Minute",
+    period: "AM or PM",
+    today: "Today",
+    clear: "Clear",
+  },
   theme: {
     label: "Theme",
     choose: "Choose theme",

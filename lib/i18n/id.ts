@@ -46,6 +46,15 @@ export const id: Dictionary = {
     demoData: "Data demo",
     ref: "Ref: {digest}",
   },
+  dateTimePicker: {
+    placeholder: "Pilih tanggal dan waktu",
+    time: "Waktu",
+    hour: "Jam",
+    minute: "Menit",
+    period: "AM atau PM",
+    today: "Hari ini",
+    clear: "Kosongkan",
+  },
   theme: {
     label: "Tema",
     choose: "Pilih tema",
