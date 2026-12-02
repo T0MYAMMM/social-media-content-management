@@ -23,12 +23,11 @@ import {
   useStore,
 } from "@/components/templates/personal-brand/shared/store";
 import type { AnalyticsSnapshot, PostMetric } from "@/components/templates/personal-brand/shared/types";
-import { StatCard } from "@/components/templates/_shared/ui/stat-card";
+import { StatCard, type StatTrend } from "@/components/templates/_shared/ui/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageTitle } from "@/components/shared/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fmt } from "@/lib/i18n/format";
 import type { Formatter } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
 
@@ -374,13 +373,29 @@ function DeltaStat({
   delta: number | null;
 }) {
   const { t, f } = useI18n();
-  const hint =
+  // Every audience metric here is better when it grows.
+  const trend: StatTrend | undefined =
     delta === null
       ? undefined
-      : fmt(delta >= 0 ? t.analytics.deltaUp : t.analytics.deltaDown, {
-          value: f.number(Math.abs(delta), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
-        });
-  return <StatCard icon={icon} label={label} value={value} hint={hint} />;
+      : {
+          text: f.number(delta / 100, {
+            style: "percent",
+            signDisplay: "exceptZero",
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }),
+          direction: delta > 0 ? "up" : delta < 0 ? "down" : "flat",
+          sentiment: delta > 0 ? "good" : delta < 0 ? "bad" : "neutral",
+        };
+  return (
+    <StatCard
+      icon={icon}
+      label={label}
+      value={value}
+      trend={trend}
+      hint={trend ? t.analytics.vsMonthAgo : undefined}
+    />
+  );
 }
 
 function Metric({ label, value }: { label: string; value: number }) {

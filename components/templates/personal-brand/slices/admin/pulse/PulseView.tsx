@@ -27,7 +27,7 @@ import type { PostMetric } from "@/components/templates/personal-brand/shared/ty
 import { StatCard } from "@/components/templates/_shared/ui/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { StatusChip } from "../pipeline/StatusChip";
-import { platformMeta, stageFill } from "../pipeline/shared";
+import { platformMeta, stageFill, stageMark } from "../pipeline/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/hooks/use-now";
 import { PageTitle } from "@/components/shared/page-title";
@@ -103,9 +103,17 @@ export function PulseView() {
 
       {/* Stat row */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={PenLine} label={p.drafts} value={drafts} href="/dashboard/admin/pipeline" />
+        {/* Tiles that count a stage carry that stage's mark colour; the rest use the accent. */}
+        <StatCard
+          icon={PenLine}
+          iconClassName={stageMark.production}
+          label={p.drafts}
+          value={drafts}
+          href="/dashboard/admin/pipeline"
+        />
         <StatCard
           icon={CalendarClock}
+          iconClassName={stageMark.scheduled}
           label={p.scheduledWeek}
           value={scheduledThisWeek}
           href="/dashboard/admin/calendar"

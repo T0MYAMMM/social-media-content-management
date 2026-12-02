@@ -633,8 +633,7 @@ export const id: Dictionary = {
     shares: "Dibagikan",
     saves: "Disimpan",
     engagementLower: "engagement",
-    deltaUp: "▲ {value}% dibanding 30 hari lalu",
-    deltaDown: "▼ {value}% dibanding 30 hari lalu",
+    vsMonthAgo: "dibanding 30 hari lalu",
   },
   copilot: {
     title: "Copilot",

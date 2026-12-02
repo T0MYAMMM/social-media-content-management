@@ -632,8 +632,7 @@ export const en = {
     shares: "Shares",
     saves: "Saves",
     engagementLower: "engagement",
-    deltaUp: "▲ {value}% vs 30 days ago",
-    deltaDown: "▼ {value}% vs 30 days ago",
+    vsMonthAgo: "vs 30 days ago",
   },
   copilot: {
     title: "Copilot",
