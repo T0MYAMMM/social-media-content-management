@@ -5,7 +5,6 @@ import {
   internalMutation,
   internalQuery,
   mutation,
-  query,
   type ActionCtx,
   type MutationCtx,
   type QueryCtx,
@@ -65,18 +64,6 @@ async function emitPostEvent(
   const item = await ctx.db.get(id);
   if (item) await emitWebhook(ctx, event, postEventData(item), actor);
 }
-
-export const list = query({
-  args: {},
-  handler: async (ctx) => {
-    await requireRole(ctx, "viewer");
-    return await ctx.db
-      .query("contentItems")
-      .withIndex("by_createdAt")
-      .order("desc")
-      .take(300);
-  },
-});
 
 export const upsert = mutation({
   args: {

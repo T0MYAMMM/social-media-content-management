@@ -11,10 +11,13 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import {
   nid,
-  useItems,
   useStore,
+  withId,
 } from "@/components/templates/personal-brand/shared/store";
 import type {
   ContentItem,
@@ -27,6 +30,7 @@ import { PageTitle } from "@/components/shared/page-title";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -51,10 +55,16 @@ import { useT } from "@/lib/i18n/provider";
 import { platformMeta } from "../pipeline/shared";
 import { ReadOnlyNote } from "@/components/auth/read-only-note";
 import { useCanEdit } from "@/hooks/use-me";
+import { useCursorPages } from "@/hooks/use-cursor-pages";
 
 const FORMATS: Format[] = ["post", "reel", "carousel", "story", "thread"];
 const STORY_FORMATS = new Set<Format>(["carousel", "story", "thread"]);
 const CAPTION_LIMIT = 2200;
+/** Drafts the rail loads at first and per "Load more". */
+const DRAFTS_STEP = 30;
+
+/** True for a Convex id; a fresh client id from `nid` ("item-x1y2z3") is not saved yet. */
+const isSavedId = (id: string) => !id.includes("-");
 
 type Draft = {
   title: string;
@@ -89,26 +99,27 @@ export function StudioView() {
   const canEdit = useCanEdit();
   const t = useT();
   const s = t.studio;
-  const items = useItems();
 
-  const drafts = React.useMemo(
-    () =>
-      items
-        .filter((i) => i.stage !== "published")
-        .sort((a, b) => b.createdAt - a.createdAt),
-    [items],
-  );
+  // Drafts (every stage but published), newest first, paged on the server.
+  const draftPages = useCursorPages(api.contentViews.drafts, {}, DRAFTS_STEP);
+  const draftRows = draftPages.results;
+  const drafts = React.useMemo(() => withId<ContentItem>(draftRows), [draftRows]);
+  const loadingDrafts = draftPages.status === "LoadingFirstPage";
 
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
-  const selected = React.useMemo(
-    () => items.find((i) => i.id === selectedId) ?? null,
-    [items, selectedId],
+  // The open item is also read on its own, so it stays open (without a reload)
+  // after it publishes and leaves the drafts.
+  const inDrafts = drafts.find((i) => i.id === selectedId) ?? null;
+  const fetched = useQuery(
+    api.contentViews.item,
+    selectedId && isSavedId(selectedId) ? { id: selectedId as Id<"contentItems"> } : "skip",
   );
+  const selected = inDrafts ?? (fetched ? withId<ContentItem>([fetched])[0] : null);
 
   // Auto-select the first draft when nothing is selected (or the selection vanished).
   if (!selectedId && drafts.length > 0) {
     setSelectedId(drafts[0].id);
-  } else if (selectedId && !items.some((i) => i.id === selectedId)) {
+  } else if (selectedId && !inDrafts && !loadingDrafts && (!isSavedId(selectedId) || fetched === null)) {
     setSelectedId(drafts[0]?.id ?? null);
   }
 
@@ -123,9 +134,12 @@ export function StudioView() {
         {!canEdit && <ReadOnlyNote />}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <DraftRail
-          drafts={drafts}
+          drafts={loadingDrafts ? undefined : drafts}
+          canLoadMore={draftPages.status === "CanLoadMore" || draftPages.status === "LoadingMore"}
+          loadingMore={draftPages.status === "LoadingMore"}
+          onLoadMore={draftPages.loadMore}
           selectedId={selectedId}
           onSelect={setSelectedId}
           readOnly={!canEdit}
@@ -163,6 +177,8 @@ export function StudioView() {
             }}
             saveNow={(item) => perform({ type: "item.upsert", item })}
           />
+        ) : loadingDrafts || (selectedId && fetched === undefined && isSavedId(selectedId)) ? (
+          <Skeleton className="min-h-[24rem] w-full rounded-lg" aria-label={t.common.loading} />
         ) : (
           <div className="flex min-h-[24rem] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 bg-card/40 text-center">
             <PenLine className="size-7 text-muted-foreground/40" />
@@ -179,12 +195,19 @@ export function StudioView() {
 
 function DraftRail({
   drafts,
+  canLoadMore,
+  loadingMore,
+  onLoadMore,
   selectedId,
   onSelect,
   onNew,
   readOnly,
 }: {
-  drafts: ContentItem[];
+  /** Undefined while the first page loads. */
+  drafts: ContentItem[] | undefined;
+  canLoadMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onNew: () => void;
@@ -192,7 +215,7 @@ function DraftRail({
 }) {
   const t = useT();
   return (
-    <aside className="flex flex-col rounded-lg border border-border/60 bg-card">
+    <aside className="flex min-w-0 flex-col rounded-lg border border-border/60 bg-card">
       <div className="flex items-center justify-between gap-2 border-b border-border/60 p-3">
         <h2 className="text-sm font-semibold tracking-tight">{t.studio.drafts}</h2>
         {!readOnly && (
@@ -202,9 +225,16 @@ function DraftRail({
           </Button>
         )}
       </div>
-      <ScrollArea className="max-h-[28rem]">
-        <div className="space-y-1.5 p-2">
-          {drafts.length === 0 ? (
+      {/* The viewport's table wrapper would grow with long titles; block keeps it to the rail's width. */}
+      <ScrollArea className="max-h-[28rem] min-w-0 [&_[data-slot=scroll-area-viewport]>div]:!block">
+        <div className="min-w-0 space-y-1.5 p-2">
+          {drafts === undefined ? (
+            <div className="space-y-1.5" aria-label={t.common.loading}>
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          ) : drafts.length === 0 ? (
             <p className="px-2 py-8 text-center text-xs text-muted-foreground">
               {t.studio.noDrafts}
             </p>
@@ -216,14 +246,15 @@ function DraftRail({
                   key={d.id}
                   type="button"
                   onClick={() => onSelect(d.id)}
-                  className={`w-full rounded-md border px-3 py-2 text-left transition ${
-                    active
-                      ? "border-brand/40 bg-brand/5"
-                      : "border-transparent hover:border-border/60 hover:bg-accent/40"
-                  }`}
+                  className={cn(
+                    "block w-full min-w-0 rounded-md border px-3 py-2 text-left transition",
+                    active ? "border-brand/40 bg-brand/5" : "border-transparent hover:border-border/60 hover:bg-accent/40",
+                  )}
                 >
-                  <p className="truncate text-sm font-medium">{d.title || t.studio.untitledDraft}</p>
-                  <div className="mt-1 flex items-center gap-1.5">
+                  <p className="truncate text-sm font-medium" title={d.title || undefined}>
+                    {d.title || t.studio.untitledDraft}
+                  </p>
+                  <div className="mt-1 flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-xs text-muted-foreground">
                       {platformMeta(d.platform).label}, {t.formats[d.format]}
                     </span>
@@ -232,6 +263,11 @@ function DraftRail({
                 </button>
               );
             })
+          )}
+          {drafts && canLoadMore && (
+            <Button variant="ghost" size="sm" className="w-full" disabled={loadingMore} onClick={onLoadMore}>
+              {loadingMore ? t.common.loading : t.studio.loadMoreDrafts}
+            </Button>
           )}
         </div>
       </ScrollArea>
@@ -292,7 +328,7 @@ function Editor({
   const locked = item.stage === "publishing";
 
   return (
-    <div className="rounded-lg border border-border/60 bg-card">
+    <div className="min-w-0 rounded-lg border border-border/60 bg-card">
       <fieldset disabled={readOnly} className="min-w-0 space-y-5 p-4 sm:p-5">
         {/* Title */}
         <div className="space-y-1.5">
