@@ -39,7 +39,7 @@ export function SettingsLayout({ children }: { children: React.ReactNode }) {
       <PageTitle>{s.title}</PageTitle>
       <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
         <nav aria-label={s.menuLabel} className="min-w-0">
-          <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] md:sticky md:top-0 md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0">
+          <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:sticky md:top-0 md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0">
             {items.map((item) => {
               const active = isActive(item.href);
               const Icon = item.icon;

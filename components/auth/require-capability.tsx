@@ -17,10 +17,13 @@ export function RequireCapability({
   cap,
   children,
   backHref = "/dashboard/admin",
+  headingLevel = 1,
 }: {
   cap: Capability;
   children: React.ReactNode;
   backHref?: string;
+  /** 2 inside an area that already has its own h1 (Settings). */
+  headingLevel?: 1 | 2;
 }) {
   const me = useMe();
   const t = useT();
@@ -34,10 +37,11 @@ export function RequireCapability({
   }
   if (me?.capabilities[cap]) return <>{children}</>;
   const r = t.readOnly;
+  const Heading = headingLevel === 1 ? "h1" : "h2";
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
       <ShieldOff className="size-6 text-muted-foreground" aria-hidden />
-      <h1 className="text-xl font-semibold">{r.noAccessTitle}</h1>
+      <Heading className="text-xl font-semibold">{r.noAccessTitle}</Heading>
       <p className="text-sm text-muted-foreground">
         {fmt(r.noAccessBody, { role: me ? t.roles[me.role] : "" })}
       </p>

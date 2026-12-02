@@ -4,7 +4,6 @@ import {
   History,
   Plug,
   Settings2,
-  Users,
   Webhook,
 } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -54,13 +53,6 @@ export const ADMIN_PANEL_BLOCKS: FeatureBlock[] = [
     key: "integrations",
     segment: "integrations",
     icon: Plug,
-  },
-  {
-    id: "users",
-    key: "users",
-    segment: "users",
-    icon: Users,
-    poweredBy: "rbac-roles",
   },
   {
     id: "audit-log",

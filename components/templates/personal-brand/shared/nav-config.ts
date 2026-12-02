@@ -13,7 +13,6 @@ import {
   PenSquare,
   Settings,
   Sparkles,
-  Users,
   Wand2,
 } from "lucide-react";
 import type {
@@ -72,7 +71,6 @@ export function buildSettingsNav(t: Dictionary): AdminNavItem[] {
   const l = t.shell.items;
   return [
     { id: "ai", label: l.ai, href: `${ADMIN_BASE}/settings/ai`, icon: Wand2 },
-    { id: "team", label: l.team, href: `${ADMIN_BASE}/settings/team`, icon: Users },
     { id: "site", label: l.site, href: `${ADMIN_BASE}/settings/site`, icon: Settings },
   ];
 }

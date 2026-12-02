@@ -1,5 +1,7 @@
-import { AdminFeatureStubPage } from "@/components/templates/_shared/admin-panel/AdminFeatureStubPage";
+import { redirect } from "next/navigation";
+import { SETTINGS_USERS } from "@/components/settings/settings-nav";
 
+// Members and invites moved into Settings.
 export default function Page() {
-  return <AdminFeatureStubPage segment="users" />;
+  redirect(SETTINGS_USERS);
 }
