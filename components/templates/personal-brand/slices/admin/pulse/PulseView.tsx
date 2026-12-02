@@ -31,6 +31,8 @@ import { StatusChip } from "../pipeline/StatusChip";
 import { platformMeta, stageFill, stageMark } from "../pipeline/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/hooks/use-now";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { imageSrc, initials } from "@/lib/initials";
 import { useLastResult } from "@/hooks/use-list-params";
 import { PageTitle } from "@/components/shared/page-title";
 import { fmt } from "@/lib/i18n/format";
@@ -215,13 +217,17 @@ export function PulseView() {
             <ul className="space-y-2">
               {topMovers.map((m) => (
                 <li key={m.id} className="flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={m.thumbUrl}
-                    alt=""
-                    className="size-10 shrink-0 rounded-md object-cover"
-                    loading="lazy"
-                  />
+                  {imageSrc(m.thumbUrl) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={imageSrc(m.thumbUrl)}
+                      alt=""
+                      className="size-10 shrink-0 rounded-md object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span aria-hidden className="size-10 shrink-0 rounded-md bg-muted" />
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{m.caption || p.untitledPost}</p>
                     <Badge variant="outline" className="mt-0.5 text-xs capitalize">
@@ -246,13 +252,10 @@ export function PulseView() {
             <ul className="space-y-2">
               {accounts.map((a) => (
                 <li key={a.id} className="flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={a.avatarUrl}
-                    alt=""
-                    className="size-9 shrink-0 rounded-full object-cover"
-                    loading="lazy"
-                  />
+                  <Avatar className="size-9 shrink-0" aria-hidden>
+                    {imageSrc(a.avatarUrl) ? <AvatarImage src={imageSrc(a.avatarUrl)} alt="" /> : null}
+                    <AvatarFallback className="text-xs">{initials(a.displayName || a.handle)}</AvatarFallback>
+                  </Avatar>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">@{a.handle}</p>
                     <p className="text-xs text-muted-foreground">{platformMeta(a.platform).label}</p>

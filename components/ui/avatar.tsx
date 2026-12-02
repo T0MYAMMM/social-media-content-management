@@ -27,12 +27,15 @@ function Avatar({
 
 function AvatarImage({
   className,
+  src,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
       className={cn("aspect-square size-full", className)}
+      // A blank URL means no image: the fallback shows instead of an empty src.
+      src={typeof src === "string" && !src.trim() ? undefined : src}
       {...props}
     />
   )

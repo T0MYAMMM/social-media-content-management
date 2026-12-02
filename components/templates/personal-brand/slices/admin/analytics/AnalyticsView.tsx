@@ -30,6 +30,7 @@ import { PageTitle } from "@/components/shared/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Formatter } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
+import { imageSrc } from "@/lib/initials";
 
 const ALL = "all";
 
@@ -261,13 +262,17 @@ export function AnalyticsView() {
                 className="flex items-center gap-3 border-border/60 p-3 transition hover:bg-accent/40 [&:not(:last-child)]:border-b"
               >
                 <span className="w-4 text-sm font-medium text-muted-foreground">{i + 1}</span>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={m.thumbUrl}
-                  alt=""
-                  className="size-11 shrink-0 rounded-md object-cover"
-                  loading="lazy"
-                />
+                {imageSrc(m.thumbUrl) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={imageSrc(m.thumbUrl)}
+                    alt=""
+                    className="size-11 shrink-0 rounded-md object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <span aria-hidden className="size-11 shrink-0 rounded-md bg-muted" />
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{m.caption || a.untitledPost}</p>
                   <Badge variant="outline" className="mt-1 text-xs">

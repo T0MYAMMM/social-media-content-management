@@ -34,6 +34,7 @@ import {
 } from "@/components/templates/personal-brand/shared/store";
 import type { SocialAccount, Platform } from "@/components/templates/personal-brand/shared/types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { imageSrc, initials } from "@/lib/initials";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SettingsHeader } from "@/components/settings/settings-parts";
@@ -77,12 +78,6 @@ const platformMeta: Record<Platform, { label: string; icon: React.ComponentType<
   instagram: { label: "Instagram", icon: Instagram },
   threads: { label: "Threads", icon: AtSign },
 };
-
-function initials(name: string): string {
-  const clean = name.replace(/^@/, "").replace(/[._-]+/g, " ").trim();
-  const parts = clean.split(/\s+/).filter(Boolean);
-  return (parts[0]?.[0] ?? "?").concat(parts[1]?.[0] ?? "").toUpperCase();
-}
 
 
 /* -------------------------------------------------------------------------- */
@@ -171,7 +166,7 @@ function AccountCard({
     <div className="flex h-full min-w-0 flex-col rounded-lg border border-border/60 bg-card p-4 transition hover:border-border">
       <div className="flex min-w-0 items-center gap-3">
         <Avatar className="size-11 shrink-0">
-          {account.avatarUrl ? <AvatarImage src={account.avatarUrl} alt={name} /> : null}
+          {imageSrc(account.avatarUrl) ? <AvatarImage src={imageSrc(account.avatarUrl)} alt={name} /> : null}
           <AvatarFallback>{initials(name)}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">

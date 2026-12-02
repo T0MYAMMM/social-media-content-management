@@ -25,6 +25,7 @@ import type {
   Sentiment,
 } from "@/components/templates/personal-brand/shared/types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { imageSrc, initials } from "@/lib/initials";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -87,12 +88,6 @@ const sentimentMeta: Record<Sentiment, { dot: string; text: string }> = {
   neg: { dot: "bg-stage-failed-mark", text: "text-danger-text" },
 };
 
-function initials(name: string): string {
-  const clean = name.replace(/^@/, "").replace(/[._-]+/g, " ").trim();
-  const parts = clean.split(/\s+/).filter(Boolean);
-  return (parts[0]?.[0] ?? "?").concat(parts[1]?.[0] ?? "").toUpperCase();
-}
-
 /* -------------------------------------------------------------------------- */
 /* Row                                                                        */
 /* -------------------------------------------------------------------------- */
@@ -139,7 +134,7 @@ function Row({
     >
       <div className="flex items-start gap-3">
         <Avatar className="size-9 shrink-0">
-          {it.authorAvatar ? <AvatarImage src={it.authorAvatar} alt={it.author} /> : null}
+          {imageSrc(it.authorAvatar) ? <AvatarImage src={imageSrc(it.authorAvatar)} alt={it.author} /> : null}
           <AvatarFallback className="text-xs">{initials(it.author)}</AvatarFallback>
         </Avatar>
 
@@ -434,7 +429,7 @@ export function InboxView() {
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2">
                   <Avatar className="size-7">
-                    {open.authorAvatar ? <AvatarImage src={open.authorAvatar} alt={open.author} /> : null}
+                    {imageSrc(open.authorAvatar) ? <AvatarImage src={imageSrc(open.authorAvatar)} alt={open.author} /> : null}
                     <AvatarFallback className="text-xs">{initials(open.author)}</AvatarFallback>
                   </Avatar>
                   {open.author}
