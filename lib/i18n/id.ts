@@ -290,6 +290,8 @@ export const id: Dictionary = {
     itemCount: { one: "{count} item", other: "{count} item" },
     dropHere: "Taruh item di sini",
     emptyColumn: "Belum ada isi",
+    showAll: "Lihat semua {count}",
+    showFewer: "Tampilkan lebih sedikit",
     untitledCard: "Kartu tanpa judul",
     srInstructions: "Untuk memindah kartu ini, tekan Spasi. Pakai tombol panah untuk memilih tahap, tekan Spasi lagi untuk menaruhnya, atau tekan Escape untuk batal.",
     srPickedUp: "{title} diangkat. Pakai tombol panah untuk memilih tahap.",

@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AMBIGUOUS_LOCKED_REASON } from "@/convex/lib/publishState";
 import { cn } from "@/lib/utils";
+import { COLUMN_LIMIT, capColumn } from "@/lib/column-cap";
 import { AmbiguousConfirmDialog } from "./AmbiguousConfirmDialog";
 import {
   STAGES,
@@ -320,12 +321,23 @@ function DraggableCard({
 function Column({
   stage,
   items,
+  hidden,
+  expanded,
+  onToggle,
+  total,
   onMove,
   onDelete,
   readOnly,
 }: {
   stage: Stage;
-  items: ContentItem[];
+  /** The cards on show: the first COLUMN_LIMIT unless the column is expanded. */
+  items: readonly ContentItem[];
+  /** Cards left out until "Show all". */
+  hidden: number;
+  expanded: boolean;
+  onToggle: () => void;
+  /** Every card in the column. */
+  total: number;
   onMove: (id: string, stage: Stage) => void;
   onDelete: (id: string) => void;
   readOnly: boolean;
@@ -346,8 +358,8 @@ function Column({
           <h2 className="text-base font-semibold">{t.stages[stage]}</h2>
         </div>
         <span className="grid h-6 min-w-7 place-items-center rounded-full border-[1.5px] border-current px-1.5 text-xs font-bold tabular-nums">
-          <span className="sr-only">{f.plural(items.length, t.pipeline.itemCount)}</span>
-          <span aria-hidden>{items.length}</span>
+          <span className="sr-only">{f.plural(total, t.pipeline.itemCount)}</span>
+          <span aria-hidden>{f.number(total)}</span>
         </span>
       </div>
       <div ref={setNodeRef} className="flex min-h-40 flex-1 flex-col gap-2">
@@ -361,6 +373,11 @@ function Column({
           ))
         )}
       </div>
+      {(hidden > 0 || (expanded && total > COLUMN_LIMIT)) && (
+        <Button variant="ghost" size="sm" className="mt-2 w-full" aria-expanded={expanded} onClick={onToggle}>
+          {expanded ? t.pipeline.showFewer : fmt(t.pipeline.showAll, { count: f.number(total) })}
+        </Button>
+      )}
     </div>
   );
 }
@@ -457,12 +474,6 @@ export function PipelineView() {
     [items, filter],
   );
 
-  const thumbIds = React.useMemo(
-    () => visible.flatMap((i) => (i.mediaAssetIds[0] ? [i.mediaAssetIds[0]] : [])),
-    [visible],
-  );
-  const thumbs = useMediaByIds(thumbIds);
-
   const byStage = React.useMemo(() => {
     const map: Record<Stage, ContentItem[]> = {
       ideation: [],
@@ -475,6 +486,24 @@ export function PipelineView() {
     for (const it of visible) map[columnOf(it.stage)].push(it);
     return map;
   }, [visible]);
+
+  // Long columns (Published above all) show their newest COLUMN_LIMIT cards until expanded.
+  const [expanded, setExpanded] = React.useState<Partial<Record<Stage, boolean>>>({});
+  const columns = React.useMemo(
+    () =>
+      Object.fromEntries(STAGE_KEYS.map((k) => [k, capColumn(byStage[k], !!expanded[k])])) as Record<
+        Stage,
+        ReturnType<typeof capColumn<ContentItem>>
+      >,
+    [byStage, expanded],
+  );
+
+  // Thumbnails only for the cards on show.
+  const thumbIds = React.useMemo(
+    () => STAGE_KEYS.flatMap((k) => columns[k].shown.flatMap((i) => (i.mediaAssetIds[0] ? [i.mediaAssetIds[0]] : []))),
+    [columns],
+  );
+  const thumbs = useMediaByIds(thumbIds);
 
   const move = React.useCallback(
     (id: string, stage: Stage) => {
@@ -593,7 +622,11 @@ export function PipelineView() {
                 <Column
                   key={s.key}
                   stage={s.key}
-                  items={byStage[s.key]}
+                  items={columns[s.key].shown}
+                  hidden={columns[s.key].hidden}
+                  total={byStage[s.key].length}
+                  expanded={!!expanded[s.key]}
+                  onToggle={() => setExpanded((e) => ({ ...e, [s.key]: !e[s.key] }))}
                   onMove={move}
                   onDelete={remove}
                   readOnly={!canEdit}

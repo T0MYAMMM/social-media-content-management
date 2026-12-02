@@ -289,6 +289,8 @@ export const en = {
     itemCount: { one: "{count} item", other: "{count} items" },
     dropHere: "Drop items here",
     emptyColumn: "Nothing here yet",
+    showAll: "Show all {count}",
+    showFewer: "Show fewer",
     untitledCard: "Untitled card",
     srInstructions: "To move this card, press Space. Use the arrow keys to pick a stage, press Space again to drop it there, or press Escape to cancel.",
     srPickedUp: "Picked up {title}. Use the arrow keys to pick a stage.",
