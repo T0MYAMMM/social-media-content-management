@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ACTION_META } from "./seed";
 import { useAuditLogBindings } from "./bindings";
 import { EventRow, SeverityCard } from "./event-row";
 import { BlockHeader } from "../../ui/block-header";
