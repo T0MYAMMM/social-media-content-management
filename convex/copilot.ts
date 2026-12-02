@@ -3,7 +3,27 @@ import { internalMutation, mutation, query } from "./_generated/server";
 import { requireRole } from "./lib/auth";
 import { consumeRateLimit } from "./lib/rateLimit";
 import { bumpUsage } from "./lib/aiUsage";
+import { PAGE_SCAN_CAP, pageWindow, slicePage } from "./lib/paging";
 
+/** One page of chat history, newest chat first, with numbered-page totals. */
+export const sessionsPage = query({
+  args: { page: v.optional(v.number()), pageSize: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, "viewer");
+    const win = pageWindow(args.page, args.pageSize);
+    const matches = await ctx.db
+      .query("copilotSessions")
+      .withIndex("by_startedAt")
+      .order("desc")
+      .take(PAGE_SCAN_CAP + 1);
+    return slicePage(matches, win);
+  },
+});
+
+/**
+ * @deprecated The newest 100, for clients built before chat history had
+ * pages. The app reads `sessionsPage`.
+ */
 export const listSessions = query({
   args: {},
   handler: async (ctx) => {

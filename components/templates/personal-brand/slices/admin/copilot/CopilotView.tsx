@@ -27,11 +27,21 @@ import { useCanEdit } from "@/hooks/use-me";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n, useT } from "@/lib/i18n/provider";
 import { translateServerMessage } from "@/lib/i18n/server-messages";
+import { NumberedPagination } from "@/components/shared/numbered-pagination";
+import { useKeepPageInRange, useLastResult, useListParams } from "@/hooks/use-list-params";
 
 type SessionId = Id<"copilotSessions">;
 
+/** Chats per page in the history rail (narrow, so no page-size menu). */
+const SESSIONS_PAGE_SIZE = 20;
+
 export function CopilotView() {
-  const sessions = useQuery(api.copilot.listSessions);
+  // Chat history grows without bound, so the rail reads one page at a time.
+  const { page, set } = useListParams();
+  const sessionsResult = useQuery(api.copilot.sessionsPage, { page, pageSize: SESSIONS_PAGE_SIZE });
+  const sessionsPage = useLastResult(sessionsResult);
+  const sessions = sessionsPage?.items;
+  useKeepPageInRange(page, sessionsResult, set);
   const startSession = useMutation(api.copilot.startSession);
   const addMessage = useMutation(api.copilot.addMessage);
   const removeSession = useMutation(api.copilot.removeSession);
@@ -60,7 +70,7 @@ export function CopilotView() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [messages, pending]);
 
-  // Auto-select the most recent session when none is active.
+  // Auto-select the newest session on the page when none is active.
   if (!activeId && sessions && sessions.length > 0) {
     setActiveId(sessions[0]._id);
   }
@@ -75,6 +85,7 @@ export function CopilotView() {
   async function handleNewChat() {
     const id = (await startSession({ title: c.newChat })) as SessionId;
     setActiveId(id);
+    set({ page: 1 }); // the new chat is the newest, at the top of page 1
     setInput("");
     setNotice(null);
   }
@@ -288,6 +299,17 @@ export function CopilotView() {
               )}
             </div>
           </ScrollArea>
+          {sessionsPage && sessionsPage.totalPages > 1 && (
+            <NumberedPagination
+              compact
+              className="mt-2 border-t border-border/60 pt-2"
+              page={sessionsPage.page}
+              totalPages={sessionsPage.totalPages}
+              total={sessionsPage.total}
+              pageSize={sessionsPage.pageSize}
+              onPageChange={(next) => set({ page: next })}
+            />
+          )}
         </Card>
 
         {/* Chat thread */}
