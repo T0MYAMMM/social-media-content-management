@@ -15,6 +15,7 @@ import {
 } from "@/components/templates/personal-brand/shared/nav-config";
 import { useT } from "@/lib/i18n/provider";
 import { openIdeas } from "@/lib/idea-counts";
+import { TourProvider } from "@/components/onboarding/tour/provider";
 
 export function DashboardShellClient({ children }: { children: ReactNode }) {
   const { state } = useStore();
@@ -62,16 +63,18 @@ export function DashboardShellClient({ children }: { children: ReactNode }) {
   ) : undefined;
 
   return (
-    <DashboardShell
-      brand={brand}
-      appLabel={t.shell.appLabel}
-      homeHref={ADMIN_PANEL_BASE}
-      primaryNavGroups={primaryNavGroups}
-      user={user}
-      searchPlaceholder={t.shell.searchPlaceholder}
-      sidebar={sidebar}
-    >
-      {children}
-    </DashboardShell>
+    <TourProvider>
+      <DashboardShell
+        brand={brand}
+        appLabel={t.shell.appLabel}
+        homeHref={ADMIN_PANEL_BASE}
+        primaryNavGroups={primaryNavGroups}
+        user={user}
+        searchPlaceholder={t.shell.searchPlaceholder}
+        sidebar={sidebar}
+      >
+        {children}
+      </DashboardShell>
+    </TourProvider>
   );
 }
