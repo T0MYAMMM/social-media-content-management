@@ -26,6 +26,7 @@ const RULES: Rule[] = [
   { key: "autoStatus", exact: "That status is set automatically while publishing." },
   { key: "pickTimeFirst", exact: "Pick a publish time first (Studio → Schedule)." },
   { key: "pickFutureTime", exact: "Pick a time in the future." },
+  { key: "rangeTooLong", exact: "Pick a shorter date range." },
   { key: "newItemStage", exact: "New items start as drafts. Schedule or publish them from Studio." },
   { key: "onlyUnschedule", exact: "Only scheduled or failed items can be unscheduled." },
   { key: "nothingToPublish", exact: "Nothing to publish: the item is not due or is already being published." },

@@ -181,6 +181,7 @@ export const id: Dictionary = {
     autoStatus: "Status itu diatur otomatis saat menerbitkan.",
     pickTimeFirst: "Pilih waktu terbit dulu (Studio → Jadwalkan).",
     pickFutureTime: "Pilih waktu di masa depan.",
+    rangeTooLong: "Pilih rentang tanggal yang lebih pendek.",
     newItemStage: "Item baru selalu dimulai sebagai draf. Jadwalkan atau terbitkan dari Studio.",
     onlyUnschedule: "Hanya item terjadwal atau gagal yang bisa dibatalkan jadwalnya.",
     nothingToPublish: "Tidak ada yang diterbitkan: item belum waktunya atau sedang diterbitkan.",

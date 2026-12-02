@@ -180,6 +180,7 @@ export const en = {
     autoStatus: "That status is set automatically while publishing.",
     pickTimeFirst: "Pick a publish time first (Studio → Schedule).",
     pickFutureTime: "Pick a time in the future.",
+    rangeTooLong: "Pick a shorter date range.",
     newItemStage: "New items start as drafts. Schedule or publish them from Studio.",
     onlyUnschedule: "Only scheduled or failed items can be unscheduled.",
     nothingToPublish: "Nothing to publish: the item is not due or is already being published.",

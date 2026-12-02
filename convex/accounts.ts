@@ -27,10 +27,9 @@ export const scheduledCount = query({
     const CAP = 200;
     const rows = await ctx.db
       .query("contentItems")
-      .withIndex("by_stage_scheduledAt", (q) => q.eq("stage", "scheduled"))
+      .withIndex("by_platform_stage_scheduledAt", (q) => q.eq("platform", platform).eq("stage", "scheduled"))
       .take(CAP + 1);
-    const count = rows.filter((r) => r.platform === platform).length;
-    return { count, capped: rows.length > CAP };
+    return { count: Math.min(rows.length, CAP), capped: rows.length > CAP };
   },
 });
 

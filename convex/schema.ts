@@ -113,7 +113,15 @@ export default defineSchema({
     .index("by_stage_scheduledAt", ["stage", "scheduledAt"])
     .index("by_externalId", ["externalId"])
     .index("by_platform", ["platform"])
-    .index("by_createdAt", ["createdAt"]),
+    .index("by_createdAt", ["createdAt"])
+    // Pipeline columns, the Calendar and Pulse (contentViews.ts). Platform comes
+    // first so a platform filter is an index range; "all" merges the two.
+    .index("by_platform_stage_createdAt", ["platform", "stage", "createdAt"])
+    .index("by_platform_stage_scheduledAt", ["platform", "stage", "scheduledAt"])
+    .index("by_platform_stage_publishedAt", ["platform", "stage", "publishedAt"])
+    // Pipeline search box: title and caption, filtered by column stage and platform.
+    .searchIndex("search_title", { searchField: "title", filterFields: ["stage", "platform"] })
+    .searchIndex("search_caption", { searchField: "caption", filterFields: ["stage", "platform"] }),
 
   // --- Media gallery: upload / google photos / drive / url / unsplash ---
   mediaAssets: defineTable({
