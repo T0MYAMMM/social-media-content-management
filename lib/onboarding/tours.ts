@@ -112,6 +112,15 @@ export function isSidebarAnchor(anchor: string): boolean {
 }
 
 /**
+ * Whether the page itself has rendered something the tour can point at (a
+ * non-sidebar target). Without one, a tour would be a lone sidebar step, so it
+ * does not start.
+ */
+export function hasPageAnchor(steps: readonly TourStep[], hasAnchor: (anchor: string) => boolean): boolean {
+  return steps.some((step) => !isSidebarAnchor(step.anchor) && hasAnchor(step.anchor));
+}
+
+/**
  * The steps that can run now: sidebar steps are dropped on mobile, and a step
  * whose target is not on the page (role, empty data, other view) is skipped.
  */

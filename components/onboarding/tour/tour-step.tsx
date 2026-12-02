@@ -28,7 +28,8 @@ const PAD = 6;
 
 /** One tour step: a spotlight and popover on desktop, a bottom sheet on mobile. */
 export function TourStepView(props: TourStepViewProps) {
-  const { rect, elRef } = useTargetRect(props.step.anchor);
+  // The mobile sheet does not point at the target, so it skips the tracking.
+  const { rect, elRef } = useTargetRect(props.step.anchor, { enabled: !props.mobile });
   const found = rect !== null;
 
   // Bring each new target into view (looked up directly: elRef still holds

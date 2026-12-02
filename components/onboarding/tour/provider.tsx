@@ -5,9 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useOnboardingOverlayOpen } from "@/hooks/use-onboarding-overlay";
 import {
   TOURS,
-  isSidebarAnchor,
+  hasPageAnchor,
   normalizePath,
   pickAutoStartTour,
   runnableSteps,
@@ -34,7 +35,7 @@ const TourContext = React.createContext<TourContextValue>({
 
 /** Wait after the page loads before an automatic tour starts. */
 const AUTO_START_DELAY = 900;
-/** Give the page this long to render its targets before running with what is there. */
+/** Give the page this long to render its targets; without any, the tour does not start. */
 const READY_TIMEOUT = 6000;
 const POLL_MS = 200;
 
@@ -44,7 +45,8 @@ type Running = { id: TourId; steps: TourStep[]; index: number };
 /**
  * Runs product tours (lib/onboarding/tours.ts). Mounted once in the dashboard
  * shell. A page's tour starts by itself once per user (until finished or
- * skipped), and any tour can be replayed with `startTour`.
+ * skipped) and at most once per session, and any tour can be replayed with
+ * `startTour`. Leaving the page mid-tour counts as skipping it.
  */
 export function TourProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -54,11 +56,16 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const progress = useQuery(api.onboarding.progress);
   const completeTour = useMutation(api.onboarding.completeTour);
   const skipTour = useMutation(api.onboarding.skipTour);
+  const overlayOpen = useOnboardingOverlayOpen();
 
   const [request, setRequest] = React.useState<Request | null>(null);
   const [running, setRunning] = React.useState<Running | null>(null);
+  /** A tour the member walked away from (left its page), to record as skipped. */
+  const [left, setLeft] = React.useState<{ id: TourId } | null>(null);
   /** The page view that already had its one automatic tour attempt. */
   const autoTriedPath = React.useRef<string | null>(null);
+  /** Tours that already started (or tried to) in this session: none auto-starts twice. */
+  const attempted = React.useRef(new Set<TourId>());
   /** Where focus was before the tour, to hand it back afterwards. */
   const returnFocus = React.useRef<HTMLElement | null>(null);
   const mobileRef = React.useRef(isMobile);
@@ -66,17 +73,33 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     mobileRef.current = isMobile;
   }, [isMobile]);
 
-  // Leaving the page ends its tour (nothing is recorded) and drops a pending auto start.
+  // Leaving the page ends its tour, recorded as skipped (it can be replayed
+  // from Help), and drops a pending auto start.
   const [seenPath, setSeenPath] = React.useState(pathname);
   if (seenPath !== pathname) {
     setSeenPath(pathname);
-    if (running && TOURS[running.id].route !== pathname) setRunning(null);
+    if (running && TOURS[running.id].route !== pathname) {
+      setRunning(null);
+      setLeft({ id: running.id });
+    }
     if (request?.auto) setRequest(null);
   }
-
-  // Auto start: once per page view, after a short delay, for a tour not yet done or skipped.
   React.useEffect(() => {
-    if (request || running || !me || !progress) return;
+    if (left) skipTour({ tourId: left.id }).catch(() => {});
+  }, [left, skipTour]);
+
+  // The welcome dialog or setup wizard owns this page view: a pending automatic
+  // tour is dropped, so closing it ("Later") starts nothing. "Take the tour"
+  // starts the tour itself through startTour.
+  if (overlayOpen && request?.auto) setRequest(null);
+  React.useEffect(() => {
+    if (overlayOpen) autoTriedPath.current = pathname;
+  }, [overlayOpen, pathname]);
+
+  // Auto start: once per page view and per session, after a short delay, for a
+  // tour not yet done or skipped.
+  React.useEffect(() => {
+    if (overlayOpen || request || running || !me || !progress) return;
     if (autoTriedPath.current === pathname) return;
     const id = pickAutoStartTour({
       pathname,
@@ -84,17 +107,18 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       toursDone: progress.toursDone,
       toursSkipped: progress.toursSkipped,
     });
-    if (!id) {
+    if (!id || attempted.current.has(id)) {
       autoTriedPath.current = pathname;
       return;
     }
     // Re-armed if progress changes meanwhile (e.g. the tour was just finished elsewhere).
     const timer = window.setTimeout(() => {
       autoTriedPath.current = pathname;
+      attempted.current.add(id);
       setRequest({ id, auto: true });
     }, AUTO_START_DELAY);
     return () => window.clearTimeout(timer);
-  }, [pathname, request, running, me, progress]);
+  }, [pathname, request, running, me, progress, overlayOpen]);
 
   // A requested tour starts once its page is showing, nothing else is on top
   // of it, and its targets have rendered.
@@ -106,18 +130,19 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     const since = Date.now();
+    const hasAnchor = (anchor: string) => findAnchor(anchor) !== null;
     const timer = window.setInterval(() => {
       if (tourBlocked()) return;
-      const ready = tour.steps.some((s) => !isSidebarAnchor(s.anchor) && findAnchor(s.anchor) !== null);
+      const ready = hasPageAnchor(tour.steps, hasAnchor);
       if (!ready && Date.now() - since < READY_TIMEOUT) return;
       window.clearInterval(timer);
-      const steps = runnableSteps(tour.steps, {
-        isMobile: mobileRef.current,
-        hasAnchor: (anchor) => findAnchor(anchor) !== null,
-      });
       setRequest(null);
       // One tour per page view: a manual start also uses up the automatic one.
       autoTriedPath.current = tour.route;
+      // Nothing on the page to point at (it never loaded): stop without recording
+      // anything rather than run a sidebar-only tour and mark it done.
+      if (!ready) return;
+      const steps = runnableSteps(tour.steps, { isMobile: mobileRef.current, hasAnchor });
       if (steps.length === 0) return;
       returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setRunning({ id: tour.id, steps, index: 0 });
@@ -126,6 +151,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   }, [request, pathname, router]);
 
   const startTour = React.useCallback((id: TourId) => {
+    attempted.current.add(id);
     setRunning(null);
     setRequest({ id, auto: false });
   }, []);

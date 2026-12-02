@@ -5,6 +5,7 @@ import { TOUR_IDS } from "../convex/lib/onboarding";
 import {
   TOURS,
   anchorSelector,
+  hasPageAnchor,
   isSidebarAnchor,
   normalizePath,
   pickAutoStartTour,
@@ -145,6 +146,13 @@ describe("runnableSteps", () => {
 
   it("returns nothing when no target is on the page", () => {
     expect(runnableSteps(steps, { isMobile: false, hasAnchor: () => false })).toEqual([]);
+  });
+
+  it("needs a page target, not only the sidebar, before a tour may start", () => {
+    expect(hasPageAnchor(steps, all)).toBe(true);
+    expect(hasPageAnchor(steps, (a) => a === "nav.ideas")).toBe(false);
+    expect(hasPageAnchor(steps, (a) => a === "pulse.copilot")).toBe(true);
+    expect(hasPageAnchor(steps, () => false)).toBe(false);
   });
 
   it("recognises sidebar anchors and builds selectors", () => {
