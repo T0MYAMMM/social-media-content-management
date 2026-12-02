@@ -221,6 +221,10 @@ export const en = {
     ownerRemove: "The owner cannot be removed.",
     selfChange: "You cannot change your own role or remove yourself.",
     memberNotFound: "Member not found.",
+    inviteInvalid: "This invite is invalid or has expired.",
+    inviteEmailMismatch: "This invite is for a different email address.",
+    invalidEmail: "Enter a valid email address.",
+    alreadyMember: "That email already belongs to a member.",
   },
   storeErrors: {
     accountUpsert: "Couldn't save the account",

@@ -222,6 +222,10 @@ export const id: Dictionary = {
     ownerRemove: "Pemilik tidak bisa dihapus.",
     selfChange: "Anda tidak bisa mengubah peran sendiri atau menghapus diri sendiri.",
     memberNotFound: "Anggota tidak ditemukan.",
+    inviteInvalid: "Undangan ini tidak valid atau sudah kedaluwarsa.",
+    inviteEmailMismatch: "Undangan ini untuk alamat email lain.",
+    invalidEmail: "Masukkan alamat email yang valid.",
+    alreadyMember: "Email itu sudah dipakai anggota lain.",
   },
   storeErrors: {
     accountUpsert: "Akun gagal disimpan",

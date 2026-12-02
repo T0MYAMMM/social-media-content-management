@@ -244,6 +244,23 @@ export default defineSchema({
       filterFields: ["sourceType"],
     }),
 
+  // --- Member invites (lib/invites.ts). Only the SHA-256 of the code is stored. ---
+  invites: defineTable({
+    email: v.string(), // normalised (trimmed, lower-case)
+    role: v.union(v.literal("admin"), v.literal("editor"), v.literal("viewer")),
+    tokenHash: v.string(),
+    invitedBy: v.optional(v.id("users")), // absent when created from the CLI
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    acceptedAt: v.optional(v.number()),
+    acceptedBy: v.optional(v.id("users")),
+    revokedAt: v.optional(v.number()),
+    revokedBy: v.optional(v.id("users")),
+  })
+    .index("by_tokenHash", ["tokenHash"])
+    .index("by_email", ["email"])
+    .index("by_createdAt", ["createdAt"]),
+
   // --- Audit log: who did what (lib/audit.ts). Never holds secrets or tokens. ---
   auditLog: defineTable({
     ts: v.number(),
