@@ -81,7 +81,9 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_status_createdAt", ["status", "createdAt"])
-    .index("by_createdAt", ["createdAt"]),
+    .index("by_createdAt", ["createdAt"])
+    // Ideation columns, best score first (ties: newest first).
+    .index("by_status_score", ["status", "score"]),
 
   // --- Pipeline unit: a concrete piece of content moving through stages ---
   contentItems: defineTable({

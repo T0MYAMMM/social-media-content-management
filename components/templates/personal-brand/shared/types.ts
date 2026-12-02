@@ -145,7 +145,6 @@ export type AiConfig = {
 
 export type State = {
   accounts: SocialAccount[];
-  ideas: ContentIdea[];
   items: ContentItem[];
   snapshots: AnalyticsSnapshot[];
   metrics: PostMetric[];

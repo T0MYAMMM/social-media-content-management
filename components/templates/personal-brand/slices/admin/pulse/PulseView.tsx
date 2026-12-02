@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { openIdeas } from "@/lib/idea-counts";
 import { usableBrandName } from "@/lib/brand";
 import {
   ArrowRight,
@@ -18,7 +19,6 @@ import {
 
 import {
   useAccounts,
-  useIdeas,
   useItems,
   useMetrics,
   useStore,
@@ -44,7 +44,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export function PulseView() {
   const { ready } = useStore();
   const items = useItems();
-  const ideas = useIdeas();
+  const ideaCounts = useQuery(api.ideas.counts);
   // The Inbox is paged, so the unread count and newest unread come from their own query.
   const unreadSummary = useQuery(api.interactions.unreadSummary);
   const accounts = useAccounts();
@@ -76,7 +76,7 @@ export function PulseView() {
     [items],
   );
 
-  const needsIdeas = ideas.filter((i) => i.status === "spark" || i.status === "exploring").length;
+  const needsIdeas = ideaCounts ? openIdeas(ideaCounts) : undefined;
   const recentUnread = unreadSummary?.recent ?? [];
 
   const topMovers = React.useMemo(
@@ -84,7 +84,7 @@ export function PulseView() {
     [metrics],
   );
 
-  if (!ready || unreadSummary === undefined) return <PulseSkeleton />;
+  if (!ready || unreadSummary === undefined || needsIdeas === undefined) return <PulseSkeleton />;
 
   return (
     <div className="reveal space-y-6">
@@ -180,7 +180,11 @@ export function PulseView() {
                 <Lightbulb className="size-4 text-muted-foreground" />
                 {p.ideasToDevelop}
               </span>
-              <span className="text-sm font-semibold">{needsIdeas}</span>
+              <span className="text-sm font-semibold">
+                {needsIdeas.capped
+                  ? fmt(t.pagination.countCapped, { count: f.number(needsIdeas.count) })
+                  : needsIdeas.count}
+              </span>
             </Link>
             {recentUnread.length === 0 ? (
               <Empty>{p.inboxClear}</Empty>

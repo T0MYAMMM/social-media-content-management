@@ -43,7 +43,7 @@ export const OWNER_USER: User = {
 export type NavCount = { count: number; capped: boolean };
 
 /** Sidebar counts for tables the store does not load in full. */
-export type NavBadges = { unread?: NavCount };
+export type NavBadges = { unread?: NavCount; openIdeas?: NavCount };
 
 /**
  * Build admin primary nav with live counts from the store and the badge
@@ -52,14 +52,20 @@ export type NavBadges = { unread?: NavCount };
  */
 export function buildAdminPrimaryNav(state: State, t: Dictionary, badges: NavBadges = {}): AdminNavItem[] {
   const l = t.shell.items;
-  const sparks = state.ideas.filter((i) => i.status === "spark" || i.status === "exploring").length;
   const inProduction = state.items.filter((i) => i.stage === "production").length;
   const scheduled = state.items.filter(
     (i) => i.stage === "scheduled" || i.stage === "publishing" || i.stage === "failed",
   ).length;
   return [
     { id: "pulse", label: l.pulse, href: ADMIN_BASE, icon: LayoutDashboard, count: null },
-    { id: "ideas", label: l.ideas, href: `${ADMIN_BASE}/ideas`, icon: Lightbulb, count: sparks || null },
+    {
+      id: "ideas",
+      label: l.ideas,
+      href: `${ADMIN_BASE}/ideas`,
+      icon: Lightbulb,
+      count: badges.openIdeas?.count || null,
+      countCapped: badges.openIdeas?.capped,
+    },
     { id: "studio", label: l.studio, href: `${ADMIN_BASE}/studio`, icon: PenSquare, count: inProduction || null },
     { id: "pipeline", label: l.pipeline, href: `${ADMIN_BASE}/pipeline`, icon: Columns3, count: null },
     { id: "calendar", label: l.calendar, href: `${ADMIN_BASE}/calendar`, icon: CalendarDays, count: scheduled || null },

@@ -11,7 +11,6 @@ import type {
   AiConfig,
   AnalyticsSnapshot,
   BrandProfile,
-  ContentIdea,
   ContentItem,
   PostMetric,
   SocialAccount,
@@ -103,28 +102,26 @@ const FAILURE_TITLE: Record<Action["type"], keyof Dictionary["storeErrors"]> = {
 function Provider({ children }: { children: React.ReactNode }) {
   const t = useT();
   const accounts = useQuery(api.accounts.list, {});
-  const ideas = useQuery(api.ideas.list, {});
   const items = useQuery(api.content.list, {});
   const snapshots = useQuery(api.analytics.snapshots, {});
   const metrics = useQuery(api.analytics.metrics, {});
   const brand = useQuery(api.brandProfile.get, {});
   const aiConfig = useQuery(api.aiConfig.get, {});
 
-  const queries = [accounts, ideas, items, snapshots, metrics, brand, aiConfig];
+  const queries = [accounts, items, snapshots, metrics, brand, aiConfig];
   const ready = queries.every((q) => q !== undefined);
   const progress = Math.round((queries.filter((q) => q !== undefined).length / queries.length) * 100);
 
   const state = React.useMemo<State>(
     () => ({
       accounts: withId<SocialAccount>(accounts),
-      ideas: withId<ContentIdea>(ideas),
       items: withId<ContentItem>(items),
       snapshots: withId<AnalyticsSnapshot>(snapshots),
       metrics: withId<PostMetric>(metrics),
       brand: oneWithId<BrandProfile>(brand),
       aiConfig: oneWithId<AiConfig>(aiConfig),
     }),
-    [accounts, ideas, items, snapshots, metrics, brand, aiConfig],
+    [accounts, items, snapshots, metrics, brand, aiConfig],
   );
 
   // ---- mutations ----
@@ -149,7 +146,6 @@ function Provider({ children }: { children: React.ReactNode }) {
   const knownIds = React.useMemo(
     () => ({
       accounts: new Set(state.accounts.map((a) => a.id)),
-      ideas: new Set(state.ideas.map((i) => i.id)),
       items: new Set(state.items.map((i) => i.id)),
     }),
     [state],
@@ -174,7 +170,7 @@ function Provider({ children }: { children: React.ReactNode }) {
           return;
         case "idea.upsert": {
           const { id, createdAt: _c, ...d } = action.idea;
-          await (knownIds.ideas.has(id) ? mIdeaUpsert({ id: id as Id<"contentIdeas">, ...d }) : mIdeaUpsert(d));
+          await (isServerId(id) ? mIdeaUpsert({ id: id as Id<"contentIdeas">, ...d }) : mIdeaUpsert(d));
           return;
         }
         case "idea.delete":
@@ -268,7 +264,6 @@ export { useStore };
 
 // ---- Convenience derived selectors ----
 export const useAccounts = () => useStore().state.accounts;
-export const useIdeas = () => useStore().state.ideas;
 export const useItems = () => useStore().state.items;
 export const useSnapshots = () => useStore().state.snapshots;
 export const useMetrics = () => useStore().state.metrics;

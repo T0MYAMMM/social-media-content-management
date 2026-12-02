@@ -12,16 +12,19 @@ import {
   buildAdminNav,
 } from "@/components/templates/personal-brand/shared/nav-config";
 import { useT } from "@/lib/i18n/provider";
+import { openIdeas } from "@/lib/idea-counts";
 
 export function DashboardShellClient({ children }: { children: ReactNode }) {
   const { state } = useStore();
   const me = useQuery(api.users.currentUser);
   const settings = useQuery(api.settings.get);
   const t = useT();
+  // Inbox and Ideation are paged, so their badges come from count queries.
   const unread = useQuery(api.interactions.unreadSummary);
+  const ideaCounts = useQuery(api.ideas.counts);
   const primaryNavGroups = buildAdminNav(state, t, {
     showAdminPanel: !!me?.capabilities.manageWorkspace,
-    badges: { unread },
+    badges: { unread, openIdeas: ideaCounts && openIdeas(ideaCounts) },
   });
 
   // Real signed-in admin (falls back to the template default before load).
