@@ -101,16 +101,19 @@ export const upsert = mutation({
     avatarUrl: v.string(),
     followers: v.number(),
     following: v.number(),
-    connected: v.boolean(),
+    // Accepted for older clients but ignored: an account is connected only by
+    // the OAuth flow and disconnected only by setConnected (which forgets the token).
+    connected: v.optional(v.boolean()),
     lastSyncedAt: v.optional(v.number()),
   },
-  handler: async (ctx, { id, ...data }) => {
+  handler: async (ctx, { id, connected, ...data }) => {
     const me = await requireRole(ctx, "admin");
+    void connected;
     if (id) {
       await ctx.db.patch(id, data);
       return id;
     }
-    const newId = await ctx.db.insert("socialAccounts", data);
+    const newId = await ctx.db.insert("socialAccounts", { ...data, connected: false });
     await writeAudit(ctx, me, {
       action: "social.add",
       targetType: "socialAccount",
