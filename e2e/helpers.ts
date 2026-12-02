@@ -42,10 +42,14 @@ export async function signIn(page: Page, role: Role) {
   await expect(page.locator('[data-tour="pulse.stats"]')).toBeVisible({ timeout: 30_000 });
 }
 
+/** Longer than the tour engine's auto-start delay plus a poll, so a tour that was going to start has. */
+export const AUTO_START_WINDOW_MS = 2_500;
+
 /**
  * Sign in a freshly reset account and land on Pulse with its tour running.
- * A non-owner member sees the welcome dialog first; it is closed with "Later",
- * which is when the tour is allowed to start.
+ * A non-owner member sees the welcome dialog first; "Later" closes it without
+ * starting a tour (checked here), and the tour then starts by itself on the
+ * next page view (a reload).
  */
 export async function signInFresh(page: Page, role: Role) {
   await signIn(page, role);
@@ -55,6 +59,9 @@ export async function signInFresh(page: Page, role: Role) {
   if (await welcome.isVisible()) {
     await welcome.getByRole("button", { name: "Later" }).click();
     await expect(welcome).toBeHidden();
+    await page.waitForTimeout(AUTO_START_WINDOW_MS);
+    await expect(skip).toHaveCount(0);
+    await page.reload();
   }
   await expect(skip).toBeVisible();
 }
