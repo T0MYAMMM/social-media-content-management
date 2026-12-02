@@ -140,7 +140,7 @@ export function WebhooksView() {
       <Tabs value={tab} onValueChange={(v) => update({ tab: v, page: 1 })}>
         <TabsList
           aria-label={c.title}
-          className="max-w-full justify-start overflow-x-auto group-data-[orientation=horizontal]/tabs:h-[50px]"
+          className="max-w-full justify-start overflow-x-auto overflow-y-hidden group-data-[orientation=horizontal]/tabs:h-[50px]"
         >
           {TABS.map((key) => (
             <TabsTrigger key={key} value={key} className="min-w-11 flex-none px-3">

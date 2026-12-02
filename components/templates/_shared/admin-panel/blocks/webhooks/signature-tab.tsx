@@ -190,7 +190,7 @@ export function SignatureTab({ config }: { config: WebhookConfig }) {
         <Tabs value={sample} onValueChange={setSample} className="min-w-0">
           <TabsList
             aria-label={c.samplesLabel}
-            className="w-full justify-start overflow-x-auto group-data-[orientation=horizontal]/tabs:h-[50px]"
+            className="w-full justify-start overflow-x-auto overflow-y-hidden group-data-[orientation=horizontal]/tabs:h-[50px]"
           >
             {samples.map((event) => (
               <TabsTrigger key={event} value={event} className="flex-none px-3">
