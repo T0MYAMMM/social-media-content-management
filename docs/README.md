@@ -116,21 +116,26 @@ same mutation as the change (`lib/webhookEmit.ts`) and sent by
   once, on create and on rotate; it is stored encrypted with
   `TOKEN_ENCRYPTION_KEY`, so creating an endpoint is refused while that key is
   unset (and changing the key makes existing secrets unreadable: rotate them).
-- **Delivery:** 10 s timeout, redirects are not followed, only the first 500
-  characters of the reply are kept. Failures are retried after 1 min, 5 min,
-  30 min and 2 h, then marked failed; an endpoint shows as unhealthy after 5
-  failed attempts in a row. "Send test" makes one attempt; a failed delivery
-  can be sent again. Deliveries are deleted after 30 days (daily cron).
-- **URL checks:** https only; no user name or password; no `localhost`,
-  `.local`, `.internal` (and similar) hosts or private, loopback, link-local,
-  CGNAT or multicast IP literals, including encoded forms. With
-  `WEBHOOKS_ALLOW_LOCALHOST=true` (dev only) `http://localhost` and
-  `http://127.0.0.1` are allowed.
+- **Delivery:** 10 s timeout, redirects are not followed (a 3xx, or a reply
+  that came through a redirect, is a failure). Only the status code and
+  timing are kept; the reply body is never read or stored. Failures are
+  retried after 1 min, 5 min, 30 min and 2 h, then marked failed; an endpoint
+  shows as unhealthy after 5 failed attempts in a row. "Send test" makes one
+  attempt; a failed delivery can be sent again.
+  Deliveries are deleted after 30 days (daily cron).
+- **URL checks:** https on port 443 only; no user name or password; no
+  `localhost`, `.local`, `.internal` (and similar) hosts or private, loopback,
+  link-local, CGNAT or multicast IP literals, including encoded forms. IPv6
+  literals must be global unicast, without the ranges that reach IPv4 (NAT64
+  `64:ff9b::/96`, 6to4 `2002::/16`, Teredo, IPv4-compatible `::a.b.c.d`).
+  With `WEBHOOKS_ALLOW_LOCALHOST=true` (dev only) `http://localhost` and
+  `http://127.0.0.1` on any port are allowed.
 - **Limitation:** Convex does not expose the address a host name resolves to,
   so a public name that resolves to a private address (DNS rebinding) can't be
-  blocked. Only admins can add endpoints, and the audit log records each
-  change by host name (paths and query strings, which often hold the
-  receiver's own secret, stay out of the log).
+  blocked; the request stays blind because no reply body is kept. Only
+  admins can add endpoints, and the audit log records each change by host
+  name (paths and query strings, which often hold the receiver's own secret,
+  stay out of the log).
 
 ## Publishing today
 

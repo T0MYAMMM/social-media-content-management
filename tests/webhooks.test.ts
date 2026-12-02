@@ -7,12 +7,17 @@ import {
   WEBHOOK_URL_CREDENTIALS_MESSAGE,
   WEBHOOK_URL_HTTPS_MESSAGE,
   WEBHOOK_URL_INVALID_MESSAGE,
+  REDIRECTED_MESSAGE,
+  WEBHOOK_URL_PORT_MESSAGE,
   WEBHOOK_URL_PRIVATE_MESSAGE,
   attemptError,
+  attemptStatus,
   buildBody,
   generateSecret,
   inboxEventData,
+  ipv6Groups,
   isAllowLocalhost,
+  isPrivateIPv6,
   nextRetryDelay,
   normaliseEvents,
   payloadSummary,
@@ -78,6 +83,36 @@ describe("validateWebhookUrl", () => {
     ]) {
       expect(message(raw), raw).toBe(WEBHOOK_URL_PRIVATE_MESSAGE);
     }
+  });
+
+  it("rejects IPv6 forms that reach IPv4 or local networks", () => {
+    for (const raw of [
+      "https://[::]/",
+      "https://[::127.0.0.1]/", // IPv4-compatible, parsed to ::7f00:1
+      "https://[::7f00:1]/",
+      "https://[::a9fe:a9fe]/",
+      "https://[64:ff9b::7f00:1]/", // NAT64
+      "https://[64:ff9b::808:808]/",
+      "https://[64:ff9b:1::1]/",
+      "https://[2002:7f00:1::1]/", // 6to4
+      "https://[2001:0:4136:e378::1]/", // Teredo
+      "https://[2001:db8::1]/",
+      "https://[ff02::1]/",
+      "https://[::ffff:0:7f00:1]/",
+      "https://[100::1]/",
+    ]) {
+      expect(message(raw), raw).toBe(WEBHOOK_URL_PRIVATE_MESSAGE);
+    }
+    expect(message("https://[2a00:1450:4001::200e]/hook")).toBe("ok");
+    expect(message("https://[::ffff:8.8.8.8]/hook")).toBe("ok");
+  });
+
+  it("only talks to port 443", () => {
+    expect(message("https://hooks.example.com:443/x")).toBe("ok");
+    expect(message("https://hooks.example.com:8443/x")).toBe(WEBHOOK_URL_PORT_MESSAGE);
+    expect(message("https://hooks.example.com:22/x")).toBe(WEBHOOK_URL_PORT_MESSAGE);
+    expect(message("https://8.8.8.8:6379/")).toBe(WEBHOOK_URL_PORT_MESSAGE);
+    expect(message("http://localhost:4000/hook", true)).toBe("ok");
   });
 
   it("allows only localhost and 127.0.0.1 with the dev flag", () => {
@@ -198,5 +233,34 @@ describe("payloads", () => {
     expect(payloadSummary(data)).toBe("@ana");
     expect(payloadSummary(postEventData(item))).toBe("Launch day");
     expect(payloadSummary({ message: "test" })).toBeNull();
+  });
+});
+
+describe("ipv6Groups / isPrivateIPv6", () => {
+  it("expands compressed forms and dotted tails", () => {
+    expect(ipv6Groups("[::1]")).toEqual([0, 0, 0, 0, 0, 0, 0, 1]);
+    expect(ipv6Groups("::ffff:1.2.3.4")).toEqual([0, 0, 0, 0, 0, 0xffff, 0x0102, 0x0304]);
+    expect(ipv6Groups("2001:db8:0:0:0:0:0:1")).toEqual([0x2001, 0xdb8, 0, 0, 0, 0, 0, 1]);
+    expect(ipv6Groups("1::2::3")).toBeNull();
+    expect(ipv6Groups("::g")).toBeNull();
+    expect(ipv6Groups("example.com")).toBeNull();
+  });
+
+  it("treats an unparseable literal as private and a host name as not IPv6", () => {
+    expect(isPrivateIPv6("[1::2::3]")).toBe(true);
+    expect(isPrivateIPv6("hooks.example.com")).toBe(false);
+    expect(isPrivateIPv6("[2606:4700::1111]")).toBe(false);
+  });
+});
+
+describe("attemptStatus", () => {
+  it("counts a direct 2xx as delivered and anything else as failed", () => {
+    expect(attemptStatus({ status: 204 })).toEqual({ ok: true });
+    expect(attemptStatus({ status: 500 })).toEqual({ ok: false, error: "HTTP 500" });
+    expect(attemptStatus({ status: 302 })).toEqual({ ok: false, error: attemptError(302) });
+  });
+
+  it("fails a reply that came through a followed redirect, whatever its status", () => {
+    expect(attemptStatus({ status: 200, redirected: true })).toEqual({ ok: false, error: REDIRECTED_MESSAGE });
   });
 });

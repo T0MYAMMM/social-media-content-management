@@ -28,16 +28,15 @@ import {
   WEBHOOK_LIMIT_MESSAGE,
   WEBHOOK_NOT_FOUND_MESSAGE,
   attemptError,
+  attemptStatus,
   buildBody,
   generateSecret,
   isAllowLocalhost,
-  isSuccessStatus,
   nextRetryDelay,
   normaliseEvents,
   secretHint,
   signBody,
   signatureHeader,
-  snippet,
   testEventData,
   urlLabel,
   validateWebhookUrl,
@@ -158,14 +157,18 @@ export const deliveries = query({
   },
 });
 
-/** One delivery with the body sent and the start of the reply (admin+). */
+/**
+ * One delivery with the body sent (admin+). The reply body is not kept;
+ * `responseSnippet` stays null (older rows may still hold one, and it is not
+ * shown).
+ */
 export const delivery = query({
   args: { id: v.id("webhookDeliveries") },
   handler: async (ctx, { id }) => {
     await requireRole(ctx, "admin");
     const d = await ctx.db.get(id);
     if (!d) return null;
-    return { ...deliveryRow(d), body: d.body, responseSnippet: d.responseSnippet ?? null };
+    return { ...deliveryRow(d), body: d.body, responseSnippet: null as string | null };
   },
 });
 
@@ -407,35 +410,6 @@ export const loadForDelivery = internalQuery({
   },
 });
 
-const MAX_READ_BYTES = 4096;
-
-/** Read at most a few KB of the reply, then stop. */
-async function readSnippet(res: Response): Promise<string> {
-  if (!res.body) return "";
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (size < MAX_READ_BYTES) {
-      const { done, value } = await reader.read();
-      if (done || !value) break;
-      chunks.push(value);
-      size += value.length;
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-  }
-  const all = new Uint8Array(Math.min(size, MAX_READ_BYTES));
-  let at = 0;
-  for (const c of chunks) {
-    const part = c.subarray(0, all.length - at);
-    all.set(part, at);
-    at += part.length;
-    if (at >= all.length) break;
-  }
-  return snippet(new TextDecoder().decode(all));
-}
-
 /** One attempt at one delivery. Records the outcome and schedules any retry. */
 export const deliver = internalAction({
   args: { deliveryId: v.id("webhookDeliveries") },
@@ -446,7 +420,7 @@ export const deliver = internalAction({
     const { delivery, endpoint } = loaded;
     if (delivery.status === "delivered" || delivery.status === "failed") return;
     const attempt: number = delivery.attempts + 1;
-    type Outcome = { ok: boolean; httpStatus?: number; durationMs?: number; error?: string; responseSnippet?: string; final?: boolean };
+    type Outcome = { ok: boolean; httpStatus?: number; durationMs?: number; error?: string; final?: boolean };
     const record = async (r: Outcome): Promise<void> => {
       await ctx.runMutation(internal.webhooks.recordAttempt, { deliveryId, attempt, ...r });
     };
@@ -485,16 +459,12 @@ export const deliver = internalAction({
         },
         body: delivery.body,
       });
-      const responseSnippet = await readSnippet(res).catch(() => "");
+      // The reply body is never read or stored: a URL whose name resolves to
+      // a private address would otherwise let an admin read internal pages.
+      await res.body?.cancel().catch(() => undefined);
       const durationMs = Date.now() - started;
-      const ok = isSuccessStatus(res.status);
-      await record({
-        ok,
-        httpStatus: res.status,
-        durationMs,
-        responseSnippet,
-        ...(ok ? {} : { error: attemptError(res.status) }),
-      });
+      const outcome = attemptStatus(res);
+      await record({ ok: outcome.ok, httpStatus: res.status, durationMs, ...(outcome.error ? { error: outcome.error } : {}) });
     } catch (e) {
       await record({ ok: false, durationMs: Date.now() - started, error: attemptError(null, e) });
     } finally {
@@ -511,7 +481,6 @@ export const recordAttempt = internalMutation({
     httpStatus: v.optional(v.number()),
     durationMs: v.optional(v.number()),
     error: v.optional(v.string()),
-    responseSnippet: v.optional(v.string()),
     final: v.optional(v.boolean()),
   },
   handler: async (ctx, { deliveryId, attempt, ok, final, ...result }) => {
@@ -528,7 +497,6 @@ export const recordAttempt = internalMutation({
       httpStatus: result.httpStatus,
       durationMs: result.durationMs,
       error: ok ? undefined : result.error,
-      responseSnippet: result.responseSnippet,
       nextAttemptAt: delay === null ? undefined : now + delay,
     });
     if (delay !== null) await ctx.scheduler.runAfter(delay, internal.webhooks.deliver, { deliveryId });

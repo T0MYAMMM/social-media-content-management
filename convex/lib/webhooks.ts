@@ -8,7 +8,9 @@
 // Limitation: only the URL is checked. A public host name that resolves to a
 // private address (DNS rebinding) cannot be detected from Convex, which does
 // not expose the resolved address. Keep admin+ as the only role that can add
-// endpoints.
+// endpoints. To keep such a request blind, Cadence never stores or shows the
+// reply body (status code and timing only), only talks to port 443, and
+// treats any redirect as a failure without following it.
 
 export const WEBHOOK_EVENTS = ["post.published", "post.failed", "post.scheduled", "inbox.received"] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
@@ -21,13 +23,14 @@ export const MAX_DESCRIPTION_LENGTH = 200;
 export const TIMEOUT_MS = 10_000;
 /** Bodies over this are cut down to the post or message id. */
 export const MAX_PAYLOAD_BYTES = 64 * 1024;
-export const MAX_SNIPPET_CHARS = 500;
+const MAX_SNIPPET_CHARS = 500;
 const MAX_TEXT_CHARS = 2000;
 /** Wait before attempt 2, 3, 4 and 5; after the 5th failure the delivery is failed. */
 export const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 3_600_000] as const;
 export const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
 /** Failed attempts in a row after which an endpoint is shown as unhealthy. */
 export const UNHEALTHY_AFTER = 5;
+export const REDIRECTED_MESSAGE = "The reply came through a redirect, which is not followed.";
 export const DELIVERY_RETENTION_DAYS = 30;
 export const SIGNATURE_HEADER = "X-Cadence-Signature";
 
@@ -35,6 +38,7 @@ export const WEBHOOK_URL_INVALID_MESSAGE = "Enter a full webhook URL.";
 export const WEBHOOK_URL_HTTPS_MESSAGE = "Webhook URLs must start with https://.";
 export const WEBHOOK_URL_CREDENTIALS_MESSAGE = "Remove the user name and password from the webhook URL.";
 export const WEBHOOK_URL_PRIVATE_MESSAGE = "Webhook URLs can't point to a private or local address.";
+export const WEBHOOK_URL_PORT_MESSAGE = "Webhook URLs must use the standard HTTPS port (443).";
 export const WEBHOOK_EVENTS_REQUIRED_MESSAGE = "Pick at least one event.";
 export const WEBHOOK_DESCRIPTION_LONG_MESSAGE = "Keep the description under 200 characters.";
 export const WEBHOOK_LIMIT_MESSAGE = "You can add up to 20 webhooks.";
@@ -74,34 +78,56 @@ export function isPrivateIPv4(host: string): boolean {
   );
 }
 
-/** For a bracketed or bare IPv6 literal: loopback, unspecified, ULA, link-local or a mapped private IPv4. */
-export function isPrivateIPv6(host: string): boolean {
-  const h = host.replace(/^\[|\]$/g, "").toLowerCase();
-  if (!h.includes(":")) return false;
-  if (h === "::" || h === "::1") return true;
-  if (/^f[cd][0-9a-f]{0,2}:/.test(h)) return true; // fc00::/7
-  if (/^fe[89ab][0-9a-f]?:/.test(h)) return true; // fe80::/10
-  if (/^ff/.test(h)) return true; // multicast
-  const mapped = /^::ffff:(.+)$/.exec(h);
-  if (mapped) {
-    const tail = mapped[1];
-    if (ipv4Parts(tail)) return isPrivateIPv4(tail);
-    const hex = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(tail);
-    if (hex) {
-      const n = (parseInt(hex[1], 16) << 16) | parseInt(hex[2], 16);
-      return isPrivateIPv4([n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join("."));
-    }
-    return true;
+/** The eight 16-bit groups of an IPv6 literal (dotted IPv4 tail allowed), or null. */
+export function ipv6Groups(host: string): number[] | null {
+  let h = host.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!h.includes(":")) return null;
+  const lastColon = h.lastIndexOf(":");
+  const tail = h.slice(lastColon + 1);
+  if (tail.includes(".")) {
+    const p = ipv4Parts(tail);
+    if (!p) return null;
+    h = `${h.slice(0, lastColon + 1)}${((p[0] << 8) | p[1]).toString(16)}:${((p[2] << 8) | p[3]).toString(16)}`;
   }
+  const halves = h.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const rest = halves.length === 2 ? (halves[1] ? halves[1].split(":") : []) : null;
+  if (rest !== null && head.length + rest.length > 7) return null;
+  const groups = rest === null ? head : [...head, ...Array(8 - head.length - rest.length).fill("0"), ...rest];
+  if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return null;
+  return groups.map((g) => parseInt(g, 16));
+}
+
+/**
+ * For a bracketed or bare IPv6 literal: anything outside global unicast
+ * (2000::/3, which leaves out loopback, unspecified, IPv4-compatible forms
+ * such as ::7f00:1, NAT64 64:ff9b::/96, ULA, link-local and multicast), plus
+ * the ranges inside it that tunnel to IPv4 (6to4 2002::/16, Teredo
+ * 2001::/32) or are for documentation. An IPv4-mapped address (::ffff:a.b.c.d)
+ * is judged by its IPv4 part; an unparseable literal counts as private.
+ */
+export function isPrivateIPv6(host: string): boolean {
+  if (!host.includes(":")) return false;
+  const g = ipv6Groups(host);
+  if (!g) return true;
+  const [a, b] = g;
+  if (g.slice(0, 5).every((n) => n === 0) && g[5] === 0xffff) {
+    return isPrivateIPv4([g[6] >> 8, g[6] & 255, g[7] >> 8, g[7] & 255].join("."));
+  }
+  if ((a & 0xe000) !== 0x2000) return true;
+  if (a === 0x2002) return true; // 6to4
+  if (a === 0x2001 && (b === 0 || b === 0x0db8)) return true; // Teredo, documentation
   return false;
 }
 
 export type UrlCheck = { ok: true; url: string } | { ok: false; message: string };
 
 /**
- * Whether Cadence may deliver to `raw`. `allowLocalhost` (the
- * WEBHOOKS_ALLOW_LOCALHOST dev flag) lets http(s)://localhost and 127.0.0.1
- * through for testing against a local listener; nothing else private ever is.
+ * Whether Cadence may deliver to `raw`: https on port 443 to a public host.
+ * `allowLocalhost` (the WEBHOOKS_ALLOW_LOCALHOST dev flag) lets
+ * http(s)://localhost and 127.0.0.1 on any port through for testing against a
+ * local listener; nothing else private ever is.
  */
 export function validateWebhookUrl(raw: unknown, allowLocalhost = false): UrlCheck {
   if (typeof raw !== "string" || !raw.trim() || raw.trim().length > MAX_URL_LENGTH) {
@@ -121,6 +147,8 @@ export function validateWebhookUrl(raw: unknown, allowLocalhost = false): UrlChe
     return { ok: true, url: url.toString() };
   }
   if (url.protocol !== "https:") return { ok: false, message: WEBHOOK_URL_HTTPS_MESSAGE };
+  // URL drops the default port, so "" means 443.
+  if (url.port !== "") return { ok: false, message: WEBHOOK_URL_PORT_MESSAGE };
   if (
     !host ||
     host === "localhost" ||
@@ -205,6 +233,16 @@ export function nextRetryDelay(attempts: number): number | null {
 
 export function isSuccessStatus(status: number): boolean {
   return status >= 200 && status < 300;
+}
+
+/**
+ * Whether a reply counts as delivered: a 2xx that came straight from the
+ * endpoint. If the runtime followed a redirect despite `redirect: "manual"`
+ * (`redirected`), the reply came from somewhere else and is a failure.
+ */
+export function attemptStatus(res: { status: number; redirected?: boolean }): { ok: boolean; error?: string } {
+  if (res.redirected) return { ok: false, error: REDIRECTED_MESSAGE };
+  return isSuccessStatus(res.status) ? { ok: true } : { ok: false, error: attemptError(res.status) };
 }
 
 /** Short, single-line error text from a failed attempt. */

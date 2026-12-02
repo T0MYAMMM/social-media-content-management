@@ -430,7 +430,7 @@ export default defineSchema({
     httpStatus: v.optional(v.number()),
     durationMs: v.optional(v.number()),
     error: v.optional(v.string()),
-    responseSnippet: v.optional(v.string()), // first 500 characters of the reply
+    responseSnippet: v.optional(v.string()), // no longer written: reply bodies are not kept
     nextAttemptAt: v.optional(v.number()),
     lastAttemptAt: v.optional(v.number()),
     test: v.optional(v.boolean()), // "Send test": one attempt, no retries
