@@ -17,12 +17,15 @@ import { IdeaFormDialog } from "./IdeaFormDialog";
 import { PageTitle } from "@/components/shared/page-title";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
+import { ReadOnlyNote } from "@/components/auth/read-only-note";
+import { useCanEdit } from "@/hooks/use-me";
 
 const COLUMNS: IdeaStatus[] = ["spark", "exploring", "approved", "archived"];
 
 /** Ideation board — a Kanban of content ideas across four maturity columns. */
 export function IdeasView() {
   const { dispatch } = useStore();
+  const canEdit = useCanEdit();
   const ideas = useIdeas();
   const { t, f } = useI18n();
   const i18n = t.ideas;
@@ -100,19 +103,23 @@ export function IdeasView() {
             <span className="ml-2 tabular-nums text-muted-foreground">{f.plural(ideas.length, i18n.count)}</span>
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() => toast(i18n.generateToast)}
-          >
-            <Sparkles className="text-brand" />
-            {i18n.generate}
-          </Button>
-          <Button onClick={openNew}>
-            <Plus />
-            {i18n.newIdea}
-          </Button>
-        </div>
+        {canEdit ? (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => toast(i18n.generateToast)}
+            >
+              <Sparkles className="text-brand" />
+              {i18n.generate}
+            </Button>
+            <Button onClick={openNew}>
+              <Plus />
+              {i18n.newIdea}
+            </Button>
+          </div>
+        ) : (
+          <ReadOnlyNote />
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -155,6 +162,7 @@ export function IdeasView() {
                       onEdit={openEdit}
                       onDelete={handleDelete}
                       onSendToStudio={handleSendToStudio}
+                      readOnly={!canEdit}
                     />
                   ))
                 )}

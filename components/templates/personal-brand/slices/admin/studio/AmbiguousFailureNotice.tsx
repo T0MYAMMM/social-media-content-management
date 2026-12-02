@@ -19,12 +19,15 @@ export function AmbiguousFailureNotice({
   busy,
   onMarkPublished,
   onPublishAgain,
+  readOnly = false,
 }: {
   item: ContentItem;
   /** The panel's running action, if any (disables the buttons). */
   busy: string | null;
   onMarkPublished: () => void;
   onPublishAgain: () => void;
+  /** Viewers: the facts and the link to check, no actions. */
+  readOnly?: boolean;
 }) {
   const platform = platformMeta(item.platform).label;
   const t = useT();
@@ -55,14 +58,18 @@ export function AmbiguousFailureNotice({
             </a>
           </Button>
         )}
-        <Button size="sm" variant="outline" disabled={busy !== null} onClick={onMarkPublished}>
-          {busy === "markPublished" ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
-          {p.markConfirm}
-        </Button>
-        <Button size="sm" variant="ghost" disabled={busy !== null} onClick={onPublishAgain}>
-          {busy === "publish" ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-          {p.againConfirm}
-        </Button>
+        {!readOnly && (
+          <>
+            <Button size="sm" variant="outline" disabled={busy !== null} onClick={onMarkPublished}>
+              {busy === "markPublished" ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
+              {p.markConfirm}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={busy !== null} onClick={onPublishAgain}>
+              {busy === "publish" ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+              {p.againConfirm}
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );

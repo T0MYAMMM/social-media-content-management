@@ -28,6 +28,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/shared/page-title";
+import { ReadOnlyNote } from "@/components/auth/read-only-note";
+import { useCanEdit } from "@/hooks/use-me";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -107,12 +109,15 @@ function Row({
   onReply,
   onArchive,
   onDelete,
+  readOnly,
 }: {
   it: Interaction;
   onOpen: () => void;
   onReply: () => void;
   onArchive: () => void;
   onDelete: () => void;
+  /** Viewers: the message opens, but there is no reply, archive or delete. */
+  readOnly: boolean;
 }) {
   const [replying, setReplying] = React.useState(false);
   const [draft, setDraft] = React.useState("");
@@ -162,68 +167,72 @@ function Row({
         </button>
       </div>
 
-      <div className="mt-2 flex items-center gap-1 pl-12">
-        {!replying ? (
-          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => setReplying(true)}>
-            <CornerUpLeft className="size-3.5" />
-            {ib.reply}
-          </Button>
-        ) : null}
-        {it.status !== "archived" ? (
-          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={onArchive}>
-            <Archive className="size-3.5" />
-            {ib.archive}
-          </Button>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-destructive"
-          onClick={onDelete}
-        >
-          <Trash2 className="size-3.5" />
-          {t.common.delete}
-        </Button>
-      </div>
-
-      {replying ? (
-        <div className="mt-2 space-y-2 pl-12">
-          <Textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={fmt(ib.replyTo, { name: it.author })}
-            aria-label={fmt(ib.replyTo, { name: it.author })}
-            rows={2}
-            className="resize-none text-sm"
-          />
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              className="h-7 gap-1.5 bg-brand text-brand-foreground text-xs hover:bg-brand/90"
-              disabled={!draft.trim()}
-              onClick={() => {
-                onReply();
-                setDraft("");
-                setReplying(false);
-              }}
-            >
-              <Send className="size-3.5" />
-              {ib.send}
-            </Button>
+      {!readOnly && (
+        <>
+          <div className="mt-2 flex items-center gap-1 pl-12">
+            {!replying ? (
+              <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => setReplying(true)}>
+                <CornerUpLeft className="size-3.5" />
+                {ib.reply}
+              </Button>
+            ) : null}
+            {it.status !== "archived" ? (
+              <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={onArchive}>
+                <Archive className="size-3.5" />
+                {ib.archive}
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 text-xs"
-              onClick={() => {
-                setReplying(false);
-                setDraft("");
-              }}
+              className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-destructive"
+              onClick={onDelete}
             >
-              {t.common.cancel}
+              <Trash2 className="size-3.5" />
+              {t.common.delete}
             </Button>
           </div>
-        </div>
-      ) : null}
+
+          {replying ? (
+            <div className="mt-2 space-y-2 pl-12">
+              <Textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={fmt(ib.replyTo, { name: it.author })}
+                aria-label={fmt(ib.replyTo, { name: it.author })}
+                rows={2}
+                className="resize-none text-sm"
+              />
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  className="h-7 gap-1.5 bg-brand text-brand-foreground text-xs hover:bg-brand/90"
+                  disabled={!draft.trim()}
+                  onClick={() => {
+                    onReply();
+                    setDraft("");
+                    setReplying(false);
+                  }}
+                >
+                  <Send className="size-3.5" />
+                  {ib.send}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => {
+                    setReplying(false);
+                    setDraft("");
+                  }}
+                >
+                  {t.common.cancel}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
@@ -235,6 +244,7 @@ function Row({
 export function InboxView() {
   const interactions = useInteractions();
   const { dispatch } = useStore();
+  const canEdit = useCanEdit();
   const [segment, setSegment] = React.useState<Segment>("all");
   const [platform, setPlatform] = React.useState<PlatformFilter>("all");
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -295,6 +305,7 @@ export function InboxView() {
       <div className="space-y-1">
         <PageTitle>{ib.title}</PageTitle>
         <p className="text-sm text-muted-foreground">{ib.intro}</p>
+        {!canEdit && <ReadOnlyNote className="mt-2" />}
       </div>
 
       {/* Toolbar */}
@@ -366,13 +377,14 @@ export function InboxView() {
               it={it}
               onOpen={() => {
                 setOpenId(it.id);
-                if (it.status === "unread") {
+                if (canEdit && it.status === "unread") {
                   dispatch({ type: "interaction.setStatus", id: it.id, status: "replied" });
                 }
               }}
               onReply={() => markReplied(it)}
               onArchive={() => archive(it)}
               onDelete={() => setPendingDelete(it.id)}
+              readOnly={!canEdit}
             />
           ))}
         </div>
@@ -404,38 +416,48 @@ export function InboxView() {
                   </Badge>
                 ) : null}
                 <p className="text-sm leading-relaxed">{open.text}</p>
-                <Separator />
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground">{ib.quickReplies}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {QUICK_REPLIES.map((q) => (
-                      <Button
-                        key={q}
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-xs"
-                        onClick={() => markReplied(open)}
-                      >
-                        {ib.quick[q]}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
+                {canEdit && (
+                  <>
+                    <Separator />
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground">{ib.quickReplies}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {QUICK_REPLIES.map((q) => (
+                          <Button
+                            key={q}
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={() => markReplied(open)}
+                          >
+                            {ib.quick[q]}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
-              <SheetFooter className="flex-row gap-2">
-                <Button
-                  className="flex-1 gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90"
-                  onClick={() => markReplied(open)}
-                >
-                  <Send className="size-4" />
-                  {ib.markReplied}
-                </Button>
-                <Button variant="outline" className="gap-1.5" onClick={() => archive(open)}>
-                  <Archive className="size-4" />
-                  {ib.archive}
-                </Button>
-              </SheetFooter>
+              {canEdit ? (
+                <SheetFooter className="flex-row gap-2">
+                  <Button
+                    className="flex-1 gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90"
+                    onClick={() => markReplied(open)}
+                  >
+                    <Send className="size-4" />
+                    {ib.markReplied}
+                  </Button>
+                  <Button variant="outline" className="gap-1.5" onClick={() => archive(open)}>
+                    <Archive className="size-4" />
+                    {ib.archive}
+                  </Button>
+                </SheetFooter>
+              ) : (
+                <SheetFooter>
+                  <ReadOnlyNote />
+                </SheetFooter>
+              )}
             </>
           ) : null}
         </SheetContent>

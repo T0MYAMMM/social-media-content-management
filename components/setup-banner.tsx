@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
+import { useCan } from "@/hooks/use-me";
 import { useT } from "@/lib/i18n/provider";
 
 /**
@@ -16,11 +17,13 @@ import { useT } from "@/lib/i18n/provider";
 export function SetupBanner() {
   const setup = useQuery(api.setup.status);
   const seedSample = useMutation(api.seed.seedSample);
+  // Loading sample content is an admin task (seed:seedSample needs admin).
+  const canSeed = useCan("manageWorkspace");
   const [busy, setBusy] = React.useState(false);
   const [done, setDone] = React.useState(false);
   const t = useT();
 
-  if (!setup || setup.seeded || done) return null;
+  if (!setup || setup.seeded || done || !canSeed) return null;
 
   async function fill() {
     setBusy(true);

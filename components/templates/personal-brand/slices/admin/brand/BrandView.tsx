@@ -13,6 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PillarLabel } from "@/components/shared/pillar-label";
+import { ReadOnlyNote } from "@/components/auth/read-only-note";
+import { useCanEdit } from "@/hooks/use-me";
 import { cn } from "@/lib/utils";
 import { fmt } from "@/lib/i18n/format";
 import { useT } from "@/lib/i18n/provider";
@@ -61,10 +63,13 @@ function ChipEditor({
   values,
   onChange,
   placeholder,
+  readOnly,
 }: {
   values: string[];
   onChange: (v: string[]) => void;
   placeholder: string;
+  /** Viewers: the list only, without remove or add. */
+  readOnly: boolean;
 }) {
   const [draft, setDraft] = React.useState("");
   const t = useT();
@@ -84,36 +89,42 @@ function ChipEditor({
           {values.map((v, i) => (
             <li key={v}>
               <PillarLabel name={v} index={i}>
-                <button
-                  type="button"
-                  onClick={() => onChange(values.filter((x) => x !== v))}
-                  className="-ml-1 grid size-8 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground touch:size-11"
-                  aria-label={fmt(t.brand.removeItem, { item: v })}
-                >
-                  <X className="size-3.5" />
-                </button>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    onClick={() => onChange(values.filter((x) => x !== v))}
+                    className="-ml-1 grid size-8 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground touch:size-11"
+                    aria-label={fmt(t.brand.removeItem, { item: v })}
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
               </PillarLabel>
             </li>
           ))}
         </ul>
+      ) : readOnly ? (
+        <p className="text-sm text-muted-foreground">{t.brand.noneYet}</p>
       ) : null}
-      <div className="flex gap-2">
-        <Input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              add();
-            }
-          }}
-          placeholder={placeholder}
-          aria-label={placeholder}
-        />
-        <Button type="button" variant="outline" size="icon" onClick={add} aria-label={t.common.add}>
-          <Plus className="size-4" />
-        </Button>
-      </div>
+      {!readOnly && (
+        <div className="flex gap-2">
+          <Input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                add();
+              }
+            }}
+            placeholder={placeholder}
+            aria-label={placeholder}
+          />
+          <Button type="button" variant="outline" size="icon" onClick={add} aria-label={t.common.add}>
+            <Plus className="size-4" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -123,11 +134,14 @@ function ListEditor({
   onChange,
   placeholder,
   tone,
+  readOnly,
 }: {
   values: string[];
   onChange: (v: string[]) => void;
   placeholder: string;
   tone: "do" | "dont";
+  /** Viewers: the list only, without remove or add. */
+  readOnly: boolean;
 }) {
   const [draft, setDraft] = React.useState("");
   const t = useT();
@@ -150,35 +164,41 @@ function ListEditor({
             >
               <Icon className={cn("size-3.5 shrink-0", accent)} />
               <span className="min-w-0 flex-1 wrap-break-word">{v}</span>
-              <button
-                type="button"
-                onClick={() => onChange(values.filter((_, idx) => idx !== i))}
-                className="-my-1 -mr-1 grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-danger-text touch:size-11"
-                aria-label={fmt(t.brand.removeItem, { item: v })}
-              >
-                <X className="size-3.5" />
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => onChange(values.filter((_, idx) => idx !== i))}
+                  className="-my-1 -mr-1 grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-danger-text touch:size-11"
+                  aria-label={fmt(t.brand.removeItem, { item: v })}
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
+      ) : readOnly ? (
+        <p className="text-sm text-muted-foreground">{t.brand.noneYet}</p>
       ) : null}
-      <div className="flex gap-2">
-        <Input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              add();
-            }
-          }}
-          placeholder={placeholder}
-          aria-label={placeholder}
-        />
-        <Button type="button" variant="outline" size="icon" onClick={add} aria-label={t.common.add}>
-          <Plus className="size-4" />
-        </Button>
-      </div>
+      {!readOnly && (
+        <div className="flex gap-2">
+          <Input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                add();
+              }
+            }}
+            placeholder={placeholder}
+            aria-label={placeholder}
+          />
+          <Button type="button" variant="outline" size="icon" onClick={add} aria-label={t.common.add}>
+            <Plus className="size-4" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -190,6 +210,7 @@ function ListEditor({
 export function BrandView() {
   const brand = useBrand();
   const { dispatch } = useStore();
+  const canEdit = useCanEdit();
   const [form, setForm] = React.useState<Form>(() => fromProfile(brand));
   const t = useT();
   const b = t.brand;
@@ -241,6 +262,7 @@ export function BrandView() {
       <div className="space-y-1">
         <PageTitle>{b.title}</PageTitle>
         <p className="text-sm text-muted-foreground">{b.intro}</p>
+        {!canEdit && <ReadOnlyNote className="mt-2" />}
       </div>
 
       <Card className="border-border/60 bg-accent/30">
@@ -263,7 +285,7 @@ export function BrandView() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <fieldset disabled={!canEdit} className="grid min-w-0 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{b.identityTitle}</CardTitle>
@@ -346,6 +368,7 @@ export function BrandView() {
                 onChange={(v) => set("dos", v)}
                 placeholder={b.doPlaceholder}
                 tone="do"
+                readOnly={!canEdit}
               />
             </section>
             <section aria-labelledby="brand-donts" className="space-y-2">
@@ -357,6 +380,7 @@ export function BrandView() {
                 onChange={(v) => set("donts", v)}
                 placeholder={b.dontPlaceholder}
                 tone="dont"
+                readOnly={!canEdit}
               />
             </section>
           </CardContent>
@@ -372,21 +396,24 @@ export function BrandView() {
               values={form.pillars}
               onChange={(v) => set("pillars", v)}
               placeholder={b.pillarPlaceholder}
+              readOnly={!canEdit}
             />
           </CardContent>
         </Card>
-      </div>
+      </fieldset>
 
       {/* Sticky save bar */}
-      <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/95 px-4 py-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/80">
-        <span className="text-xs text-muted-foreground">
-          {fmt(b.fieldsComplete, { filled: filledCount, total: fields.length })}
-        </span>
-        <Button className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90" onClick={save}>
-          <Check className="size-4" />
-          {b.saveProfile}
-        </Button>
-      </div>
+      {canEdit && (
+        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/95 px-4 py-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/80">
+          <span className="text-xs text-muted-foreground">
+            {fmt(b.fieldsComplete, { filled: filledCount, total: fields.length })}
+          </span>
+          <Button className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90" onClick={save}>
+            <Check className="size-4" />
+            {b.saveProfile}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

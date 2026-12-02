@@ -41,7 +41,16 @@ type Pending =
  * A failure that may already be live (`failureAmbiguous`) gets its own notice,
  * and every way out of it goes through a confirm dialog.
  */
-export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst: () => Promise<void> }) {
+export function PublishPanel({
+  item,
+  saveFirst,
+  readOnly = false,
+}: {
+  item: ContentItem;
+  saveFirst: () => Promise<void>;
+  /** Viewers: release status only, no schedule or publish controls. */
+  readOnly?: boolean;
+}) {
   const scheduleItem = useMutation(api.content.schedule);
   const unscheduleItem = useMutation(api.content.unschedule);
   const setStage = useMutation(api.content.setStage);
@@ -198,6 +207,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
           busy={busy}
           onMarkPublished={() => ask({ kind: "markPublished", notice: translateServerMessage(AMBIGUOUS_LOCKED_REASON, t) })}
           onPublishAgain={() => void doPublishNow(false)}
+          readOnly={readOnly}
         />
       )}
 
@@ -207,14 +217,16 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
             <p className="text-xs font-semibold">{p.failed}</p>
             <p className="text-xs">{item.lastError ? translateServerMessage(item.lastError, t) : p.unknownError}</p>
           </div>
-          <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void doPublishNow(false)}>
-            {busy === "publish" ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-            {p.retry}
-          </Button>
+          {!readOnly && (
+            <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void doPublishNow(false)}>
+              {busy === "publish" ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+              {p.retry}
+            </Button>
+          )}
         </div>
       )}
 
-      {!locked && (
+      {!locked && !readOnly && (
         // Label, then one row where the field and the buttons share the 44 px height,
         // then the timezone note. Schedule is the primary action (it uses the field);
         // Publish now is the secondary outline, Unschedule a quiet ghost.

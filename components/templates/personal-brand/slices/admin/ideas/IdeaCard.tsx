@@ -39,12 +39,15 @@ export function IdeaCard({
   onEdit,
   onDelete,
   onSendToStudio,
+  readOnly = false,
 }: {
   idea: ContentIdea;
   onMove: (id: string, status: IdeaStatus) => void;
   onEdit: (idea: ContentIdea) => void;
   onDelete: (id: string) => void;
   onSendToStudio: (idea: ContentIdea) => void;
+  /** Viewers: no actions menu. */
+  readOnly?: boolean;
 }) {
   const idx = ORDER.indexOf(idea.status);
   const prev = idx > 0 ? ORDER[idx - 1] : null;
@@ -63,45 +66,47 @@ export function IdeaCard({
         >
           {idea.score}
         </span>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              className="text-muted-foreground"
-              aria-label={fmt(i18n.actionsFor, { title: idea.title })}
-            >
-              <MoreHorizontal />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            {next && (
-              <DropdownMenuItem onClick={() => onMove(idea.id, next)}>
-                <ArrowRight /> {fmt(i18n.moveTo, { status: t.ideaStatus[next] })}
+        {!readOnly && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="text-muted-foreground"
+                aria-label={fmt(i18n.actionsFor, { title: idea.title })}
+              >
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {next && (
+                <DropdownMenuItem onClick={() => onMove(idea.id, next)}>
+                  <ArrowRight /> {fmt(i18n.moveTo, { status: t.ideaStatus[next] })}
+                </DropdownMenuItem>
+              )}
+              {prev && (
+                <DropdownMenuItem onClick={() => onMove(idea.id, prev)}>
+                  <ArrowLeft /> {fmt(i18n.moveTo, { status: t.ideaStatus[prev] })}
+                </DropdownMenuItem>
+              )}
+              {idea.status === "approved" && (
+                <DropdownMenuItem onClick={() => onSendToStudio(idea)}>
+                  <Send /> {i18n.sendToStudio}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => onEdit(idea)}>
+                <Pencil /> {t.common.edit}
               </DropdownMenuItem>
-            )}
-            {prev && (
-              <DropdownMenuItem onClick={() => onMove(idea.id, prev)}>
-                <ArrowLeft /> {fmt(i18n.moveTo, { status: t.ideaStatus[prev] })}
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => onDelete(idea.id)}
+              >
+                <Trash2 /> {t.common.delete}
               </DropdownMenuItem>
-            )}
-            {idea.status === "approved" && (
-              <DropdownMenuItem onClick={() => onSendToStudio(idea)}>
-                <Send /> {i18n.sendToStudio}
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => onEdit(idea)}>
-              <Pencil /> {t.common.edit}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => onDelete(idea.id)}
-            >
-              <Trash2 /> {t.common.delete}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
 
       <h3 className="mt-1.5 text-sm font-semibold leading-snug">{idea.title}</h3>

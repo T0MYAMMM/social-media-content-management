@@ -11,6 +11,8 @@ import {
 } from "@/components/templates/personal-brand/shared/store";
 import type { MediaAsset, MediaSource } from "@/components/templates/personal-brand/shared/types";
 import { ImageField } from "@/components/image-field";
+import { ReadOnlyNote } from "@/components/auth/read-only-note";
+import { useCan, useCanEdit } from "@/hooks/use-me";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/shared/page-title";
@@ -51,6 +53,9 @@ const SOURCES: MediaSource[] = ["upload", "google-photos", "gdrive", "url", "uns
 
 export function GalleryView() {
   const { ready, dispatch } = useStore();
+  const canEdit = useCanEdit();
+  // The hint points at Integrations, which is in the Admin Panel.
+  const canManage = useCan("manageWorkspace");
   const media = useMedia();
   const { t, f } = useI18n();
   const g = t.gallery;
@@ -113,9 +118,13 @@ export function GalleryView() {
               {ready ? f.plural(media.length, g.assetCount) : g.loading}
             </p>
           </div>
-          <div className="w-full max-w-[180px] sm:w-auto">
-            <ImageField label={g.addMedia} size="default" onUploaded={handleAdd} />
-          </div>
+          {canEdit ? (
+            <div className="w-full max-w-[180px] sm:w-auto">
+              <ImageField label={g.addMedia} size="default" onUploaded={handleAdd} />
+            </div>
+          ) : (
+            <ReadOnlyNote />
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -143,9 +152,11 @@ export function GalleryView() {
             </SelectContent>
           </Select>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {g.sourcesHint}
-        </p>
+        {canManage && (
+          <p className="text-xs text-muted-foreground">
+            {g.sourcesHint}
+          </p>
+        )}
       </div>
 
       {/* Grid */}
@@ -156,7 +167,7 @@ export function GalleryView() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState hasMedia={media.length > 0} onAdd={handleAdd} />
+        <EmptyState hasMedia={media.length > 0} onAdd={canEdit ? handleAdd : undefined} />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {filtered.map((m) => (
@@ -182,14 +193,16 @@ export function GalleryView() {
                   <Badge variant="secondary" className="text-xs">
                     {sourceLabel(m.source)}
                   </Badge>
-                  <button
-                    type="button"
-                    onClick={() => setPendingDelete(m)}
-                    aria-label={fmt(g.deleteNamed, { name: m.alt || g.mediaAsset })}
-                    className="pointer-events-auto inline-flex size-7 items-center justify-center rounded-md bg-background text-danger-text transition hover:bg-muted touch:size-11"
-                  >
-                    <Trash2 className="size-3.5" aria-hidden />
-                  </button>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => setPendingDelete(m)}
+                      aria-label={fmt(g.deleteNamed, { name: m.alt || g.mediaAsset })}
+                      className="pointer-events-auto inline-flex size-7 items-center justify-center rounded-md bg-background text-danger-text transition hover:bg-muted touch:size-11"
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                    </button>
+                  )}
                 </div>
                 {m.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1">
@@ -251,14 +264,16 @@ export function GalleryView() {
                     <p className="text-sm text-muted-foreground">{g.noTags}</p>
                   )}
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full gap-1.5 text-danger-text hover:text-danger-text"
-                  onClick={() => setPendingDelete(active)}
-                >
-                  <Trash2 className="size-3.5" /> {t.common.delete}
-                </Button>
+                {canEdit && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full gap-1.5 text-danger-text hover:text-danger-text"
+                    onClick={() => setPendingDelete(active)}
+                  >
+                    <Trash2 className="size-3.5" /> {t.common.delete}
+                  </Button>
+                )}
               </div>
             </div>
           )}
@@ -301,7 +316,8 @@ function EmptyState({
   onAdd,
 }: {
   hasMedia: boolean;
-  onAdd: (url: string) => void;
+  /** Left out for viewers: no upload, and the hint says who adds images. */
+  onAdd?: (url: string) => void;
 }) {
   const g = useT().gallery;
   return (
@@ -311,9 +327,9 @@ function EmptyState({
       </div>
       <div className="space-y-1">
         <p className="font-medium">{hasMedia ? g.noMatch : g.empty}</p>
-        <p className="text-sm text-muted-foreground">{hasMedia ? g.noMatchHint : g.emptyHint}</p>
+        <p className="text-sm text-muted-foreground">{hasMedia ? g.noMatchHint : onAdd ? g.emptyHint : g.emptyHintViewer}</p>
       </div>
-      {!hasMedia && (
+      {!hasMedia && onAdd && (
         <div className="w-[180px]">
           <ImageField label={g.addMedia} onUploaded={onAdd} />
         </div>

@@ -26,3 +26,11 @@ export function useCan(cap: Capability): boolean | undefined {
   if (me === undefined) return undefined
   return !!me?.capabilities[cap]
 }
+
+/**
+ * Whether to show controls that change content (editor and up). False while
+ * loading, so a viewer never sees a control that would fail.
+ */
+export function useCanEdit(): boolean {
+  return !!useCan("editContent")
+}

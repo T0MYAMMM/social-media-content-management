@@ -34,6 +34,7 @@ import { PageTitle } from "@/components/shared/page-title";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
 import { SETTINGS_SOCIAL } from "@/components/settings/settings-nav";
+import { useCanEdit } from "@/hooks/use-me";
 
 const engScore = (m: PostMetric) => m.likes + m.comments + m.shares + m.saves;
 
@@ -47,6 +48,7 @@ export function PulseView() {
   const accounts = useAccounts();
   const metrics = useMetrics();
   const brand = useBrand();
+  const canEdit = useCanEdit();
 
   const { t, f } = useI18n();
   const p = t.pulse;
@@ -240,7 +242,7 @@ export function PulseView() {
         </Panel>
 
         {/* Accounts */}
-        <Panel title={p.accounts} icon={Users} href={SETTINGS_SOCIAL} action={p.manage}>
+        <Panel title={p.accounts} icon={Users} href={SETTINGS_SOCIAL} action={canEdit ? p.manage : p.view}>
           {accounts.length === 0 ? (
             <Empty>{p.noAccounts}</Empty>
           ) : (
@@ -260,6 +262,8 @@ export function PulseView() {
                   </div>
                   {a.connected ? (
                     <span className="text-xs text-muted-foreground">{fmt(p.followerCount, { count: f.compact(a.followers) })}</span>
+                  ) : !canEdit ? (
+                    <span className="text-xs text-muted-foreground">{p.notConnected}</span>
                   ) : (
                     <Link
                       href={SETTINGS_SOCIAL}
@@ -275,20 +279,22 @@ export function PulseView() {
         </Panel>
       </div>
 
-      {/* Ask Copilot */}
-      <Link
-        href="/dashboard/admin/copilot"
-        className="group flex items-center gap-4 rounded-lg border border-border/60 bg-card p-5 transition hover:border-brand/40 hover:bg-accent/30"
-      >
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-          <Sparkles className="size-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">{p.askCopilot}</p>
-          <p className="text-sm text-muted-foreground">{p.askCopilotBody}</p>
-        </div>
-        <ArrowRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-brand" />
-      </Link>
+      {/* Ask Copilot (chatting needs an editor role) */}
+      {canEdit && (
+        <Link
+          href="/dashboard/admin/copilot"
+          className="group flex items-center gap-4 rounded-lg border border-border/60 bg-card p-5 transition hover:border-brand/40 hover:bg-accent/30"
+        >
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+            <Sparkles className="size-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{p.askCopilot}</p>
+            <p className="text-sm text-muted-foreground">{p.askCopilotBody}</p>
+          </div>
+          <ArrowRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-brand" />
+        </Link>
+      )}
     </div>
   );
 }

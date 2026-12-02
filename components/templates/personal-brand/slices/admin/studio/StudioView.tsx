@@ -49,6 +49,8 @@ import { StatusChip } from "../pipeline/StatusChip";
 import { fmt } from "@/lib/i18n/format";
 import { useT } from "@/lib/i18n/provider";
 import { platformMeta } from "../pipeline/shared";
+import { ReadOnlyNote } from "@/components/auth/read-only-note";
+import { useCanEdit } from "@/hooks/use-me";
 
 const FORMATS: Format[] = ["post", "reel", "carousel", "story", "thread"];
 const STORY_FORMATS = new Set<Format>(["carousel", "story", "thread"]);
@@ -84,6 +86,7 @@ function draftFromItem(item: ContentItem): Draft {
 /** Studio — a two-pane composer for turning drafts into platform-ready content. */
 export function StudioView() {
   const { dispatch, perform } = useStore();
+  const canEdit = useCanEdit();
   const t = useT();
   const s = t.studio;
   const items = useItems();
@@ -122,6 +125,7 @@ export function StudioView() {
           <PageTitle>{s.title}</PageTitle>
           <p className="text-sm text-muted-foreground">{s.intro}</p>
         </div>
+        {!canEdit && <ReadOnlyNote />}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
@@ -129,6 +133,7 @@ export function StudioView() {
           drafts={drafts}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          readOnly={!canEdit}
           onNew={() => {
             const id = nid("item");
             void dispatch({
@@ -156,6 +161,7 @@ export function StudioView() {
             key={selected.id}
             item={selected}
             mediaById={mediaById}
+            readOnly={!canEdit}
             onSave={(item, msg) => {
               void dispatch({ type: "item.upsert", item }).then((ok) => {
                 if (ok) toast.success(msg);
@@ -182,21 +188,25 @@ function DraftRail({
   selectedId,
   onSelect,
   onNew,
+  readOnly,
 }: {
   drafts: ContentItem[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onNew: () => void;
+  readOnly: boolean;
 }) {
   const t = useT();
   return (
     <aside className="flex flex-col rounded-lg border border-border/60 bg-card">
       <div className="flex items-center justify-between gap-2 border-b border-border/60 p-3">
         <h2 className="text-sm font-semibold tracking-tight">{t.studio.drafts}</h2>
-        <Button onClick={onNew}>
-          <Plus />
-          {t.studio.new}
-        </Button>
+        {!readOnly && (
+          <Button onClick={onNew}>
+            <Plus />
+            {t.studio.new}
+          </Button>
+        )}
       </div>
       <ScrollArea className="max-h-[28rem]">
         <div className="space-y-1.5 p-2">
@@ -240,8 +250,11 @@ function Editor({
   mediaById,
   onSave,
   saveNow,
+  readOnly,
 }: {
   item: ContentItem;
+  /** Viewers: fields are disabled and every action is hidden. */
+  readOnly: boolean;
   mediaById: Map<string, ReturnType<typeof useMedia>[number]>;
   onSave: (item: ContentItem, msg: string) => void;
   /** Save without toasts; rejects with the server error (used before a release action). */
@@ -286,7 +299,7 @@ function Editor({
 
   return (
     <div className="rounded-lg border border-border/60 bg-card">
-      <div className="space-y-5 p-4 sm:p-5">
+      <fieldset disabled={readOnly} className="min-w-0 space-y-5 p-4 sm:p-5">
         {/* Title */}
         <div className="space-y-1.5">
           <Label htmlFor="studio-title">{s.titleLabel}</Label>
@@ -409,10 +422,12 @@ function Editor({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label>{s.media}</Label>
-            <Button variant="outline" onClick={() => setPickerOpen(true)}>
-              <ImagePlus />
-              {s.attachMedia}
-            </Button>
+            {!readOnly && (
+              <Button variant="outline" onClick={() => setPickerOpen(true)}>
+                <ImagePlus />
+                {s.attachMedia}
+              </Button>
+            )}
           </div>
           {draft.mediaAssetIds.length === 0 ? (
             <p className="rounded-md border border-dashed border-border/60 px-3 py-4 text-center text-xs text-muted-foreground">
@@ -439,54 +454,58 @@ function Editor({
                         {s.missing}
                       </div>
                     )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        set(
-                          "mediaAssetIds",
-                          draft.mediaAssetIds.filter((x) => x !== id),
-                        )
-                      }
-                      className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-background/80 text-muted-foreground opacity-0 transition hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100"
-                      aria-label={s.removeMedia}
-                    >
-                      <X className="size-3" />
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          set(
+                            "mediaAssetIds",
+                            draft.mediaAssetIds.filter((x) => x !== id),
+                          )
+                        }
+                        className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-background/80 text-muted-foreground opacity-0 transition hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100"
+                        aria-label={s.removeMedia}
+                      >
+                        <X className="size-3" />
+                      </button>
+                    )}
                   </div>
                 );
               })}
             </div>
           )}
         </div>
-      </div>
+      </fieldset>
 
       <Separator />
 
       {/* Release: schedule / publish now / status */}
-      <PublishPanel item={item} saveFirst={() => saveNow(buildItem())} />
+      <PublishPanel item={item} saveFirst={() => saveNow(buildItem())} readOnly={readOnly} />
 
       <Separator />
 
       {/* Footer actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <p className="text-xs text-muted-foreground">{fmt(s.stage, { stage: t.stages[item.stage] })}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" disabled={locked} onClick={() => onSave(buildItem(), s.draftSaved)}>
-            <Save />
-            {s.saveDraft}
-          </Button>
-          {(item.stage === "ideation" || item.stage === "production") && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                onSave(buildItem({ stage: "production" }), s.movedToProduction);
-              }}
-            >
-              <Send />
-              {s.moveToProduction}
+        {!readOnly && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" disabled={locked} onClick={() => onSave(buildItem(), s.draftSaved)}>
+              <Save />
+              {s.saveDraft}
             </Button>
-          )}
-        </div>
+            {(item.stage === "ideation" || item.stage === "production") && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  onSave(buildItem({ stage: "production" }), s.movedToProduction);
+                }}
+              >
+                <Send />
+                {s.moveToProduction}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       <MediaPickerDialog

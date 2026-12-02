@@ -32,6 +32,8 @@ import {
 import { useItems, useMedia } from "@/components/templates/personal-brand/shared/store";
 import type { ContentItem, Platform, Stage } from "@/components/templates/personal-brand/shared/types";
 import { StageGlyph } from "@/components/shared/stage-glyph";
+import { ReadOnlyNote } from "@/components/auth/read-only-note";
+import { useCanEdit } from "@/hooks/use-me";
 import { useStore } from "@/components/templates/personal-brand/shared/store";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/shared/page-title";
@@ -121,12 +123,15 @@ function CardInner({
   onDelete,
   dragging,
   handleProps,
+  readOnly,
 }: {
   item: ContentItem;
   onMove: (id: string, stage: Stage) => void;
   onDelete: (id: string) => void;
   dragging?: boolean;
   handleProps?: React.HTMLAttributes<HTMLButtonElement>;
+  /** Viewers: no card menu and no drag handle. */
+  readOnly?: boolean;
 }) {
   // A failure that may already be live: the only manual move is "mark published".
   const ambiguous = item.stage === "failed" && Boolean(item.failureAmbiguous);
@@ -174,60 +179,64 @@ function CardInner({
           )}
           {when && <span className={cn("font-medium whitespace-nowrap", subtle)}>{when}</span>}
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className={cn(
-                "shrink-0",
-                filled ? cn("hover:bg-transparent hover:ring-1 hover:ring-current", focusOnFill) : subtle,
-              )}
-            >
-              <MoreHorizontal className="size-4" />
-              <span className="sr-only">{fmt(t.pipeline.actionsFor, { title: item.title })}</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            {ambiguous ? (
-              <DropdownMenuItem onSelect={() => onMove(item.id, "published")}>
-                <CheckCircle2 className="size-4" />
-                {t.pipeline.markPublishedMenu}
-              </DropdownMenuItem>
-            ) : (
-              <>
-                <DropdownMenuLabel>{t.pipeline.moveTo}</DropdownMenuLabel>
-                {STAGES.filter((s) => s.key !== item.stage && item.stage !== "publishing").map((s) => (
-                  <DropdownMenuItem key={s.key} onSelect={() => onMove(item.id, s.key)}>
-                    <ArrowRight className="size-4" />
-                    {t.stages[s.key]}
+        {!readOnly && (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className={cn(
+                    "shrink-0",
+                    filled ? cn("hover:bg-transparent hover:ring-1 hover:ring-current", focusOnFill) : subtle,
+                  )}
+                >
+                  <MoreHorizontal className="size-4" />
+                  <span className="sr-only">{fmt(t.pipeline.actionsFor, { title: item.title })}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                {ambiguous ? (
+                  <DropdownMenuItem onSelect={() => onMove(item.id, "published")}>
+                    <CheckCircle2 className="size-4" />
+                    {t.pipeline.markPublishedMenu}
                   </DropdownMenuItem>
-                ))}
-              </>
+                ) : (
+                  <>
+                    <DropdownMenuLabel>{t.pipeline.moveTo}</DropdownMenuLabel>
+                    {STAGES.filter((s) => s.key !== item.stage && item.stage !== "publishing").map((s) => (
+                      <DropdownMenuItem key={s.key} onSelect={() => onMove(item.id, s.key)}>
+                        <ArrowRight className="size-4" />
+                        {t.stages[s.key]}
+                      </DropdownMenuItem>
+                    ))}
+                  </>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={item.stage === "publishing"}
+                  onSelect={() => onDelete(item.id)}
+                >
+                  <Trash2 className="size-4" />
+                  {t.common.delete}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {item.stage !== "publishing" && (
+              <button
+                type="button"
+                aria-label={fmt(t.pipeline.dragTo, { title: item.title })}
+                className={cn(
+                  "-mr-1 grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-sm active:cursor-grabbing touch:size-11",
+                  filled ? focusOnFill : subtle,
+                )}
+                {...handleProps}
+              >
+                <GripVertical className="size-4" aria-hidden />
+              </button>
             )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              disabled={item.stage === "publishing"}
-              onSelect={() => onDelete(item.id)}
-            >
-              <Trash2 className="size-4" />
-              {t.common.delete}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {item.stage !== "publishing" && (
-          <button
-            type="button"
-            aria-label={fmt(t.pipeline.dragTo, { title: item.title })}
-            className={cn(
-              "-mr-1 grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-sm active:cursor-grabbing touch:size-11",
-              filled ? focusOnFill : subtle,
-            )}
-            {...handleProps}
-          >
-            <GripVertical className="size-4" aria-hidden />
-          </button>
+          </>
         )}
       </div>
 
@@ -269,15 +278,18 @@ function DraggableCard({
   item,
   onMove,
   onDelete,
+  readOnly,
 }: {
   item: ContentItem;
   onMove: (id: string, stage: Stage) => void;
   onDelete: (id: string) => void;
+  readOnly: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: item.id,
     data: { stage: item.stage },
-    disabled: item.stage === "publishing", // owned by the publisher while in flight
+    // Owned by the publisher while in flight; viewers can't move cards.
+    disabled: readOnly || item.stage === "publishing",
   });
 
   return (
@@ -290,6 +302,7 @@ function DraggableCard({
         item={item}
         onMove={onMove}
         onDelete={onDelete}
+        readOnly={readOnly}
         handleProps={{ ...attributes, ...(listeners as React.HTMLAttributes<HTMLButtonElement>) }}
       />
     </div>
@@ -305,11 +318,13 @@ function Column({
   items,
   onMove,
   onDelete,
+  readOnly,
 }: {
   stage: Stage;
   items: ContentItem[];
   onMove: (id: string, stage: Stage) => void;
   onDelete: (id: string) => void;
+  readOnly: boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
   const { t, f } = useI18n();
@@ -334,11 +349,11 @@ function Column({
       <div ref={setNodeRef} className="flex min-h-40 flex-1 flex-col gap-2">
         {items.length === 0 ? (
           <p className="grid flex-1 place-items-center rounded-lg border border-dashed border-line-strong px-2 py-6 text-center text-sm text-muted-foreground">
-            {t.pipeline.dropHere}
+            {readOnly ? t.pipeline.emptyColumn : t.pipeline.dropHere}
           </p>
         ) : (
           items.map((item) => (
-            <DraggableCard key={item.id} item={item} onMove={onMove} onDelete={onDelete} />
+            <DraggableCard key={item.id} item={item} onMove={onMove} onDelete={onDelete} readOnly={readOnly} />
           ))
         )}
       </div>
@@ -394,6 +409,7 @@ const BOARD =
 export function PipelineView() {
   const items = useItems();
   const { dispatch, ready } = useStore();
+  const canEdit = useCanEdit();
   const [filter, setFilter] = React.useState<PlatformFilter>("all");
   const [activeId, setActiveId] = React.useState<string | null>(null);
   // Ambiguous failure waiting for "yes, it is live". Kept after close so the dialog text doesn't flash.
@@ -511,7 +527,11 @@ export function PipelineView() {
         <div className="space-y-1">
           <p className="text-xs font-semibold text-muted-foreground">{t.pipeline.eyebrow}</p>
           <PageTitle>{t.pipeline.title}</PageTitle>
-          <p className="text-sm text-muted-foreground">{t.pipeline.intro}</p>
+          {canEdit ? (
+            <p className="text-sm text-muted-foreground">{t.pipeline.intro}</p>
+          ) : (
+            <ReadOnlyNote className="mt-2" />
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -565,6 +585,7 @@ export function PipelineView() {
                 items={byStage[s.key]}
                 onMove={move}
                 onDelete={remove}
+                readOnly={!canEdit}
               />
             ))}
           </div>

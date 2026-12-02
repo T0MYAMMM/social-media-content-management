@@ -22,6 +22,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { PageTitle } from "@/components/shared/page-title";
+import { ReadOnlyNote } from "@/components/auth/read-only-note";
+import { useCanEdit } from "@/hooks/use-me";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n, useT } from "@/lib/i18n/provider";
 import { translateServerMessage } from "@/lib/i18n/server-messages";
@@ -44,6 +46,7 @@ export function CopilotView() {
   const [generating, setGenerating] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const { t, f } = useI18n();
+  const canEdit = useCanEdit();
   const c = t.copilot;
   const say = (msg: string) => translateServerMessage(msg, t);
 
@@ -188,32 +191,36 @@ export function CopilotView() {
           <PageTitle>{c.title}</PageTitle>
           <p className="text-sm text-muted-foreground">{c.intro}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={handleReindex}
-            disabled={reindexing}
-          >
-            {reindexing ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <RefreshCw className="text-brand" />
-            )}
-            {c.reindex}
-          </Button>
-          <Button
-            className="bg-brand text-brand-foreground hover:bg-brand/90"
-            onClick={handleGenerate}
-            disabled={generating}
-          >
-            {generating ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <Sparkles />
-            )}
-            {c.generate}
-          </Button>
-        </div>
+        {canEdit ? (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={handleReindex}
+              disabled={reindexing}
+            >
+              {reindexing ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <RefreshCw className="text-brand" />
+              )}
+              {c.reindex}
+            </Button>
+            <Button
+              className="bg-brand text-brand-foreground hover:bg-brand/90"
+              onClick={handleGenerate}
+              disabled={generating}
+            >
+              {generating ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <Sparkles />
+              )}
+              {c.generate}
+            </Button>
+          </div>
+        ) : (
+          <ReadOnlyNote message={c.viewerNote} />
+        )}
       </div>
 
       {notice ? (
@@ -226,14 +233,16 @@ export function CopilotView() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-[16rem_1fr]">
         {/* Sessions sidebar */}
         <Card className="hidden min-h-0 flex-col p-2 md:flex">
-          <Button
-            variant="outline"
-            className="mb-2 justify-start"
-            onClick={handleNewChat}
-          >
-            <MessageSquarePlus />
-            {c.newChat}
-          </Button>
+          {canEdit && (
+            <Button
+              variant="outline"
+              className="mb-2 justify-start"
+              onClick={handleNewChat}
+            >
+              <MessageSquarePlus />
+              {c.newChat}
+            </Button>
+          )}
           <ScrollArea className="min-h-0 flex-1">
             <div className="flex flex-col gap-1 pr-1">
               {sessions === undefined ? (
@@ -264,14 +273,16 @@ export function CopilotView() {
                     >
                       {s.title}
                     </button>
-                    <button
-                      type="button"
-                      aria-label={fmt(c.deleteChat, { title: s.title })}
-                      onClick={() => handleDelete(s._id)}
-                      className="grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground transition hover:text-danger-text"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        aria-label={fmt(c.deleteChat, { title: s.title })}
+                        onClick={() => handleDelete(s._id)}
+                        className="grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground transition hover:text-danger-text"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    )}
                   </div>
                 ))
               )}
@@ -284,7 +295,7 @@ export function CopilotView() {
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
               {!activeId || (messages?.length ?? 0) === 0 ? (
-                <EmptyState />
+                <EmptyState readOnly={!canEdit} />
               ) : (
                 messages?.map((m) => (
                   <MessageBubble
@@ -304,40 +315,42 @@ export function CopilotView() {
             </div>
           </div>
 
-          {/* Composer */}
-          <div className="border-t border-border/60 p-3">
-            <div className="mx-auto flex max-w-2xl items-end gap-2">
-              <textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={onComposerKeyDown}
-                placeholder={c.composerPlaceholder}
-                aria-label={c.composerPlaceholder}
-                rows={1}
-                className="max-h-40 min-h-[2.75rem] flex-1 resize-none rounded-md border-[1.5px] border-input bg-card px-3 py-2.5 text-sm transition placeholder:text-muted-foreground focus:border-ring"
-              />
-              <Button
-                size="icon"
-                className="size-11 shrink-0 rounded-xl bg-brand text-brand-foreground hover:bg-brand/90"
-                onClick={handleSend}
-                disabled={pending || !input.trim()}
-                aria-label={c.send}
-              >
-                {pending ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <ArrowUp />
-                )}
-              </Button>
+          {/* Composer (editors and up) */}
+          {canEdit && (
+            <div className="border-t border-border/60 p-3">
+              <div className="mx-auto flex max-w-2xl items-end gap-2">
+                <textarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={onComposerKeyDown}
+                  placeholder={c.composerPlaceholder}
+                  aria-label={c.composerPlaceholder}
+                  rows={1}
+                  className="max-h-40 min-h-[2.75rem] flex-1 resize-none rounded-md border-[1.5px] border-input bg-card px-3 py-2.5 text-sm transition placeholder:text-muted-foreground focus:border-ring"
+                />
+                <Button
+                  size="icon"
+                  className="size-11 shrink-0 rounded-xl bg-brand text-brand-foreground hover:bg-brand/90"
+                  onClick={handleSend}
+                  disabled={pending || !input.trim()}
+                  aria-label={c.send}
+                >
+                  {pending ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <ArrowUp />
+                  )}
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </Card>
       </div>
     </div>
   );
 }
 
-function EmptyState() {
+function EmptyState({ readOnly }: { readOnly: boolean }) {
   const c = useT().copilot;
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
@@ -345,9 +358,9 @@ function EmptyState() {
         <Sparkles className="size-5" />
       </div>
       <h2 className="text-lg font-semibold tracking-tight">
-        {c.emptyTitle}
+        {readOnly ? c.viewerEmptyTitle : c.emptyTitle}
       </h2>
-      <p className="max-w-sm text-sm text-muted-foreground">{c.emptyBody}</p>
+      <p className="max-w-sm text-sm text-muted-foreground">{readOnly ? c.viewerEmptyBody : c.emptyBody}</p>
     </div>
   );
 }
