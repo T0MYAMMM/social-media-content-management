@@ -244,6 +244,16 @@ export default defineSchema({
       filterFields: ["sourceType"],
     }),
 
+  // --- Per-user in-app alert preferences (lib/notifications.ts); unset = default ---
+  notificationPrefs: defineTable({
+    userId: v.id("users"),
+    publishFailed: v.optional(v.boolean()),
+    publishSucceeded: v.optional(v.boolean()),
+    inboxNew: v.optional(v.boolean()),
+    tokenExpiring: v.optional(v.boolean()),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+
   // --- Member invites (lib/invites.ts). Only the SHA-256 of the code is stored. ---
   invites: defineTable({
     email: v.string(), // normalised (trimmed, lower-case)

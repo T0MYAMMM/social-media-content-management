@@ -112,6 +112,11 @@ async function deleteUserCascade(ctx: MutationCtx, userId: Id<"users">): Promise
     .withIndex("by_user_bucket_ts", (q) => q.eq("userId", userId))
     .collect();
   for (const r of limits) await ctx.db.delete(r._id);
+  const prefs = await ctx.db
+    .query("notificationPrefs")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  for (const p of prefs) await ctx.db.delete(p._id);
   await ctx.db.delete(userId);
 }
 
