@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/provider";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -101,6 +102,7 @@ function BrandHeader({ brand, appLabel, homeHref }: Pick<SidebarProps, "brand" |
  * `<AdminShell>` does this for you).
  */
 export function AdminSidebar(props: SidebarProps) {
+  const t = useT();
   return (
     <Sidebar collapsible="icon" className="border-r border-border/60">
       <SidebarHeader>
@@ -115,10 +117,10 @@ export function AdminSidebar(props: SidebarProps) {
             <NavGroup key={g.id} label={g.label} items={g.items} homeAware={g.homeAware} />
           ))
         ) : (
-          <NavGroup label="Workspace" items={props.primaryNav ?? []} homeAware />
+          <NavGroup label={t.shell.workspace} items={props.primaryNav ?? []} homeAware />
         )}
         {props.settingsNav && props.settingsNav.length > 0 && (
-          <NavGroup label="Settings" items={props.settingsNav} />
+          <NavGroup label={t.shell.settings} items={props.settingsNav} />
         )}
       </SidebarContent>
       <SidebarSeparator />

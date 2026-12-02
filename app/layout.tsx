@@ -4,6 +4,8 @@ import { ConvexClientProvider } from "@/components/convex-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { BrandHead } from "@/components/brand-head";
 import { Toaster } from "sonner";
+import { I18nProvider } from "@/lib/i18n/provider";
+import { getDictionary, getLocale } from "@/lib/i18n/server";
 import "./globals.css";
 
 // Seed to Bloom pairing (tokens-b.json): Parkinsans' round, open shapes for titles
@@ -17,21 +19,27 @@ const display = Parkinsans({
 });
 const ui = Rubik({ subsets: ["latin"], variable: "--font-rubik", display: "swap" });
 
-export const metadata: Metadata = {
-  title: { default: "Cadence · The social content OS for Instagram & Threads", template: "%s · Cadence" },
-  description: "Cadence runs your content end-to-end (ideation, production, and release) for Instagram and Threads, with an AI copilot that learns your voice.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: { default: t.meta.appTitle, template: "%s · Cadence" },
+    description: t.meta.appDescription,
+  };
+}
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="en" className={`${ui.variable} ${display.variable}`} suppressHydrationWarning>
+    <html lang={locale} className={`${ui.variable} ${display.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <ConvexClientProvider>
-            <BrandHead />
-            {children}
-          </ConvexClientProvider>
-          <Toaster position="bottom-right" />
+          <I18nProvider locale={locale}>
+            <ConvexClientProvider>
+              <BrandHead />
+              {children}
+            </ConvexClientProvider>
+            <Toaster position="bottom-right" />
+          </I18nProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -1,7 +1,10 @@
+"use client";
+
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { FeatureBlock } from "./feature-blocks";
 import { PageTitle } from "@/components/shared/page-title";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * BG-wave placeholder card for an Admin Panel feature block. Renders a
@@ -11,6 +14,8 @@ import { PageTitle } from "@/components/shared/page-title";
  */
 export function AdminFeatureCard({ block }: { block: FeatureBlock }) {
   const Icon = block.icon;
+  const t = useT();
+  const copy = t.adminPanel.blocks[block.key];
   return (
     <div className="space-y-6">
       <header className="flex items-start gap-4">
@@ -18,36 +23,21 @@ export function AdminFeatureCard({ block }: { block: FeatureBlock }) {
           <Icon className="size-6" />
         </div>
         <div className="min-w-0">
-          <PageTitle>{block.label}</PageTitle>
-          <p className="mt-1 text-sm text-muted-foreground">{block.description}</p>
+          <PageTitle>{copy.label}</PageTitle>
+          <p className="mt-1 text-sm text-muted-foreground">{copy.description}</p>
         </div>
       </header>
 
       <Card className="space-y-3 p-6">
         <div className="flex items-center gap-2">
-          <Badge variant="outline">Stub</Badge>
-          <span className="text-xs text-muted-foreground">
-            Coming soon: placeholder for BH-wave wiring
-          </span>
+          <Badge variant="outline">{t.adminPanel.stub}</Badge>
+          <span className="text-xs text-muted-foreground">{t.adminPanel.stubNote}</span>
         </div>
-        <p className="text-sm">
-          This feature block is part of the Admin Panel: cross-template
-          operational tooling distinct from CMS (which lives in the{" "}
-          <span className="font-mono">Pages</span> group). Same set of blocks
-          ships in every website template so operators get a consistent
-          admin experience.
-        </p>
+        <p className="text-sm">{t.adminPanel.stubBody}</p>
         {block.poweredBy ? (
           <p className="text-xs text-muted-foreground">
-            Will be powered by the{" "}
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-              {block.poweredBy}
-            </code>{" "}
-            slice (already in the rr catalog, installable via{" "}
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-              npx rr add {block.poweredBy}
-            </code>
-            ).
+            {t.adminPanel.poweredBy}{" "}
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{block.poweredBy}</code>
           </p>
         ) : null}
       </Card>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { AlertTriangle, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/provider";
 
 export default function PublicError({
   error,
@@ -11,6 +12,7 @@ export default function PublicError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useT();
   React.useEffect(() => {
     console.error("[public] route error:", error);
   }, [error]);
@@ -21,12 +23,12 @@ export default function PublicError({
         <div className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
           <AlertTriangle className="size-6" />
         </div>
-        <h1 className="text-xl font-semibold tracking-tight">Ada yang error</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t.errorPages.publicTitle}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Halaman ini gagal dimuat. Coba lagi sebentar.
+          {t.errorPages.publicBody}
         </p>
         <Button onClick={reset} className="mt-6 gap-2">
-          <RotateCw className="size-4" /> Coba lagi
+          <RotateCw className="size-4" /> {t.common.retry}
         </Button>
       </div>
     </div>

@@ -7,6 +7,7 @@ import {
   Users,
   Webhook,
 } from "lucide-react";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { AdminNavItem, IconComponent } from "../types/common";
 
 /**
@@ -20,12 +21,14 @@ import type { AdminNavItem, IconComponent } from "../types/common";
  * Each block is a route stub today; BH-wave wires real implementations
  * (sync from notion-page-clone / superspace slices).
  */
+export type FeatureBlockKey = keyof Dictionary["adminPanel"]["blocks"];
+
 export type FeatureBlock = {
   id: string;
+  /** Dictionary key for the label and description (adminPanel.blocks). */
+  key: FeatureBlockKey;
   /** URL segment under /dashboard/admin/admin-panel/ */
   segment: string;
-  label: string;
-  description: string;
   icon: IconComponent;
   /** Future: which rr slice powers this block (for /rr lift) */
   poweredBy?: string;
@@ -34,55 +37,48 @@ export type FeatureBlock = {
 export const ADMIN_PANEL_BLOCKS: FeatureBlock[] = [
   {
     id: "ai-config",
+    key: "aiConfig",
     segment: "ai-config",
-    label: "AI Config",
-    description: "Model selection, system prompts, content moderation rules.",
     icon: Bot,
     poweredBy: "ai-router",
   },
   {
     id: "analytics",
+    key: "analytics",
     segment: "analytics",
-    label: "Analytics",
-    description: "Page views, event funnels, traffic sources.",
     icon: Activity,
     poweredBy: "event-tracking",
   },
   {
     id: "integrations",
+    key: "integrations",
     segment: "integrations",
-    label: "Integrations",
-    description: "Connect Instagram, Threads, Google Photos & Drive.",
     icon: Plug,
   },
   {
     id: "users",
+    key: "users",
     segment: "users",
-    label: "User Management",
-    description: "Roles, permissions, invitations, sessions.",
     icon: Users,
     poweredBy: "rbac-roles",
   },
   {
     id: "audit-log",
+    key: "auditLog",
     segment: "audit-log",
-    label: "Audit Log",
-    description: "Who changed what, when. Filter by actor / entity / action.",
     icon: History,
     poweredBy: "audit-log",
   },
   {
     id: "webhooks",
+    key: "webhooks",
     segment: "webhooks",
-    label: "Webhooks",
-    description: "Outbound HTTP hooks for entity events. Signed payloads.",
     icon: Webhook,
   },
   {
     id: "settings",
+    key: "settings",
     segment: "settings",
-    label: "Settings",
-    description: "Workspace settings, integrations, API keys.",
     icon: Settings2,
   },
 ];
@@ -93,11 +89,11 @@ export const ADMIN_PANEL_BLOCKS: FeatureBlock[] = [
  * `buildAdminNav` so all 8 templates share the exact same Admin Panel
  * group composition.
  */
-export function buildAdminPanelNav(adminBase: string): AdminNavItem[] {
+export function buildAdminPanelNav(adminBase: string, t: Dictionary): AdminNavItem[] {
   const base = `${adminBase}/admin-panel`;
   return ADMIN_PANEL_BLOCKS.map((b) => ({
     id: `admin-panel-${b.id}`,
-    label: b.label,
+    label: t.adminPanel.blocks[b.key].label,
     href: `${base}/${b.segment}`,
     icon: b.icon,
     count: null,

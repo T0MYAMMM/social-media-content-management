@@ -1,7 +1,15 @@
 "use client";
 
 // Root error boundary — replaces the whole document if the root layout itself
-// throws. Must render its own <html>/<body> and avoid app providers/themes.
+// throws. Must render its own <html>/<body> and avoid app providers/themes, so
+// it reads the language straight from the cookie and the browser.
+import { useSyncExternalStore } from "react";
+import { DEFAULT_LOCALE, readBrowserLocale } from "@/lib/i18n/config";
+import { getDictionaryFor } from "@/lib/i18n/dictionaries";
+import { fmt } from "@/lib/i18n/format";
+
+const noSubscribe = () => () => {};
+
 export default function GlobalError({
   error,
   reset,
@@ -9,8 +17,11 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // English on the server pass, then the browser's choice after hydration.
+  const locale = useSyncExternalStore(noSubscribe, readBrowserLocale, () => DEFAULT_LOCALE);
+  const t = getDictionaryFor(locale);
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body
         style={{
           margin: 0,
@@ -23,13 +34,13 @@ export default function GlobalError({
         }}
       >
         <div style={{ textAlign: "center", padding: "2rem", maxWidth: 420 }}>
-          <h1 style={{ fontSize: "1.25rem", margin: 0 }}>Aplikasi error</h1>
+          <h1 style={{ fontSize: "1.25rem", margin: 0 }}>{t.errorPages.globalTitle}</h1>
           <p style={{ color: "#9a9a9a", marginTop: 8, fontSize: ".9rem" }}>
-            Terjadi kesalahan tak terduga. Muat ulang halaman.
+            {t.errorPages.globalBody}
           </p>
           {error?.digest && (
             <p style={{ color: "#6a6a6a", fontSize: ".75rem", marginTop: 8 }}>
-              Ref: {error.digest}
+              {fmt(t.common.ref, { digest: error.digest })}
             </p>
           )}
           <button
@@ -45,7 +56,7 @@ export default function GlobalError({
               fontWeight: 600,
             }}
           >
-            Muat ulang
+            {t.common.reload}
           </button>
         </div>
       </body>

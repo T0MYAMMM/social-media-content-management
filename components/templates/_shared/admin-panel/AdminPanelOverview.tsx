@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { ADMIN_PANEL_BLOCKS } from "./feature-blocks";
 import { PageTitle } from "@/components/shared/page-title";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * BG-wave overview page rendered at /dashboard/admin/admin-panel.
@@ -10,21 +13,16 @@ import { PageTitle } from "@/components/shared/page-title";
  * templates.
  */
 export function AdminPanelOverview({ adminBase }: { adminBase: string }) {
+  const t = useT();
   const base = `${adminBase}/admin-panel`;
   return (
     <div className="space-y-6">
       <header>
         <p className="text-xs uppercase tracking-wider text-muted-foreground">
-          Admin Panel
+          {t.adminPanel.eyebrow}
         </p>
-        <PageTitle className="mt-1">Operational tools</PageTitle>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Cross-template operational features, distinct from CMS (Pages /
-          Posts / Landing) which lives in the Pages group, and from the
-          template-specific Domain Features (Clients / Customers / Leads /
-          …) which live in the Features group. Same set of blocks ships
-          in every website template.
-        </p>
+        <PageTitle className="mt-1">{t.adminPanel.title}</PageTitle>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t.adminPanel.intro}</p>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -37,12 +35,12 @@ export function AdminPanelOverview({ adminBase }: { adminBase: string }) {
                   <div className="grid size-8 shrink-0 place-items-center rounded-md bg-muted">
                     <Icon className="size-4" />
                   </div>
-                  <h2 className="text-sm font-semibold">{b.label}</h2>
+                  <h2 className="text-sm font-semibold">{t.adminPanel.blocks[b.key].label}</h2>
                 </div>
-                <p className="text-xs text-muted-foreground">{b.description}</p>
+                <p className="text-xs text-muted-foreground">{t.adminPanel.blocks[b.key].description}</p>
                 {b.poweredBy ? (
                   <p className="mt-auto text-xs text-muted-foreground">
-                    powered by <code className="font-mono">{b.poweredBy}</code>
+                    {t.adminPanel.poweredBy} <code className="font-mono">{b.poweredBy}</code>
                   </p>
                 ) : null}
               </Card>

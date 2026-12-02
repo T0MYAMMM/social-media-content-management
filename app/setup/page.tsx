@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { SetupHealth } from "@/components/setup/setup-health";
+import { getDictionary } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Setup",
-  description: "Status & langkah setup website kamu.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.setupTitle,
+    description: t.meta.setupDescription,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function Page() {
   return <SetupHealth />;

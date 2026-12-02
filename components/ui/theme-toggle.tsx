@@ -5,18 +5,20 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useMounted } from "@/hooks/use-mounted";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/provider";
 
 export function ThemeToggle() {
   const { setTheme, resolvedTheme } = useTheme();
   const mounted = useMounted();
+  const t = useT();
 
   const isDark = mounted && resolvedTheme === "dark";
   return (
     <Button
       variant="ghost"
       size="icon"
-      aria-label="Toggle dark mode"
-      title={isDark ? "Switch to light" : "Switch to dark"}
+      aria-label={t.theme.toggle}
+      title={isDark ? t.theme.switchToLight : t.theme.switchToDark}
       onClick={() => setTheme(isDark ? "light" : "dark")}
       className="size-11 rounded-full"
     >

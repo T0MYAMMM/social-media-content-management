@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/provider";
 import type { ReactNode } from "react";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./admin-sidebar";
@@ -44,6 +45,7 @@ export function DashboardShell({
   topbarActions?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useT();
   // Topbar needs a flat list for the mobile sheet — flatten groups when present.
   const topbarNav: AdminNavItem[] =
     primaryNavGroups?.flatMap((g) => g.items) ?? primaryNav ?? [];
@@ -54,7 +56,7 @@ export function DashboardShell({
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-md focus:bg-card focus:px-4 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-overlay"
       >
-        Skip to content
+        {t.shell.skipToContent}
       </a>
       <AdminSidebar
         brand={brand}

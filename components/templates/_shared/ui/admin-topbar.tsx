@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/provider";
 import * as React from "react";
 import { Bell, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import type { AdminNavItem, Brand, User } from "../types/common";
  * profile menu. Notification count is rendered if > 0.
  */
 export function AdminTopbar({
-  searchPlaceholder = "Search…",
+  searchPlaceholder,
   notifCount = 0,
   actions,
   // Sidebar trigger props (passes through to mobile sheet)
@@ -35,6 +36,7 @@ export function AdminTopbar({
   settingsNav?: AdminNavItem[];
   user: User;
 }) {
+  const t = useT();
   return (
     <header className="flex h-14 items-center gap-2 border-b border-border/60 bg-background px-4">
       <AdminSidebarMobileTrigger
@@ -47,11 +49,11 @@ export function AdminTopbar({
       />
       <div className="relative max-w-md flex-1">
         <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-        <Input placeholder={searchPlaceholder} className="pl-8" />
+        <Input placeholder={searchPlaceholder ?? t.common.search} aria-label={searchPlaceholder ?? t.common.search} className="pl-8" />
       </div>
       <div className="flex items-center gap-1.5">
         {actions}
-        <Button size="icon" variant="ghost" className="relative size-11" aria-label="Notifications">
+        <Button size="icon" variant="ghost" className="relative size-11" aria-label={t.shell.notifications}>
           <Bell className="size-4" />
           {notifCount > 0 && (
             <span className="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-warning-tint px-1 text-xs font-semibold text-warning-ink">
