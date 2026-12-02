@@ -42,6 +42,7 @@ import type * as ragChunks from "../ragChunks.js";
 import type * as seed from "../seed.js";
 import type * as settings from "../settings.js";
 import type * as setup from "../setup.js";
+import type * as siteAnalytics from "../siteAnalytics.js";
 import type * as update from "../update.js";
 import type * as users from "../users.js";
 
@@ -86,6 +87,7 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   settings: typeof settings;
   setup: typeof setup;
+  siteAnalytics: typeof siteAnalytics;
   update: typeof update;
   users: typeof users;
 }>;

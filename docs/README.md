@@ -53,6 +53,12 @@ functions call `requireAdmin` and throw when signed out, with these exceptions:
   - `setup.bootstrapAdmin` — creates the owner from `ADMIN_EMAIL` /
     `ADMIN_PASSWORD` on first load. Does nothing when those are unset or an
     owner already exists.
+  - `siteAnalytics.track` — page views and CTA clicks from the marketing
+    site. Stores only a cleaned public path, the referrer host, a coarse
+    device class and a random per-tab session id (no IP, cookie or user
+    agent); drops admin and unknown paths and anything over the per-session
+    (20/min, 300/day) or daily (50,000 events) limits, and always returns
+    `null`. The report, `siteAnalytics.overview`, is admin+.
   - `signIn`, `signOut` and `isAuthenticated`, exported from `convex/auth.ts`
     by `@convex-dev/auth`, and the auth HTTP routes it registers in
     `convex/http.ts` (including the JWKS endpoint).

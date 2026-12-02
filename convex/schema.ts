@@ -314,6 +314,55 @@ export default defineSchema({
     .index("by_day", ["day"])
     .index("by_user_bucket_day", ["userId", "bucket", "day"]),
 
+  // --- Public site analytics (convex/siteAnalytics.ts, lib/siteAnalytics.ts) ---
+  // First-party, cookie-free: a random per-tab/per-day session id, the path,
+  // the referrer host and a coarse device class. No IP, no user agent.
+  // Raw events are kept 90 days; the daily rollups are kept.
+  siteEvents: defineTable({
+    ts: v.number(),
+    day: v.number(), // YYYYMMDD (UTC)
+    sessionId: v.string(),
+    type: v.union(v.literal("pageview"), v.literal("cta")),
+    path: v.string(),
+    referrerHost: v.optional(v.string()),
+    device: v.optional(v.union(v.literal("mobile"), v.literal("tablet"), v.literal("desktop"))),
+    cta: v.optional(v.string()),
+  })
+    .index("by_ts", ["ts"])
+    .index("by_session_ts", ["sessionId", "ts"]),
+  // One row per session per day: the rate-limit counter and "first seen".
+  // Deleted after two days.
+  siteSessions: defineTable({
+    day: v.number(),
+    sessionId: v.string(),
+    events: v.number(),
+    minuteStart: v.number(),
+    minuteCount: v.number(),
+  }).index("by_day_session", ["day", "sessionId"]),
+  siteDaily: defineTable({
+    day: v.number(),
+    events: v.number(), // everything recorded (for the daily cap)
+    views: v.number(),
+    sessions: v.number(),
+    ctaClicks: v.number(),
+    mobile: v.number(), // sessions per device class
+    tablet: v.number(),
+    desktop: v.number(),
+    ctas: v.record(v.string(), v.number()), // clicks per CTA id
+    referrerHosts: v.number(), // distinct hosts in siteDailyReferrers (capped)
+  }).index("by_day", ["day"]),
+  siteDailyPages: defineTable({
+    day: v.number(),
+    path: v.string(),
+    views: v.number(),
+  }).index("by_day_path", ["day", "path"]),
+  // Sessions by the referrer host they arrived with.
+  siteDailyReferrers: defineTable({
+    day: v.number(),
+    host: v.string(),
+    sessions: v.number(),
+  }).index("by_day_host", ["day", "host"]),
+
   // --- Copilot chat history (internal assistant) ---
   copilotSessions: defineTable({
     title: v.string(),

@@ -21,6 +21,16 @@ All notable changes to Cadence. Format follows
   member, bucket (chat, generate, reindex) and UTC day, plus the input and
   output tokens Claude reports. `aiConfig:usage` returns today's and this
   month's numbers with the rate limits. Counting starts with this release.
+- **Public site analytics.** `siteAnalytics:track` (public, signed out)
+  records page views and call-to-action clicks from the marketing site:
+  the path without its query string, the referrer's host, a coarse device
+  class and a random per-tab, per-day session id. No cookies, IP or user
+  agent. Admin and non-public paths, bad input and anything over the
+  per-session or daily limits are dropped. Daily rollups are updated on
+  write; `siteAnalytics:overview` (admin+) returns 7, 30 or 90 days of
+  views, sessions, views per session, a daily series, top pages and
+  referrers, each against the period before. A daily cron deletes raw events
+  older than 90 days.
 
 ### Changed
 
