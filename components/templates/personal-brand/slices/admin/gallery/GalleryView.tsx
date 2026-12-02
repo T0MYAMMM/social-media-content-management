@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,6 +64,12 @@ export function GalleryView() {
   const { t, f } = useI18n();
   const g = t.gallery;
   const sourceLabel = (s: MediaSource) => g.sources[SOURCE_KEYS[s]];
+  // Past a week the relative time is already the date; show it once then.
+  const addedText = (ts: number) => {
+    const date = f.date(ts);
+    const relative = f.relative(ts);
+    return relative === date ? date : `${relative} · ${date}`;
+  };
 
   // Page, size, source and search live in the URL (?q=&source=&page=&size=).
   const { page, pageSize, get, set } = useListParams();
@@ -275,32 +281,22 @@ export function GalleryView() {
 
       {/* Lightbox */}
       <Dialog open={!!active} onOpenChange={(o) => !o && setActive(null)}>
-        <DialogContent className="max-w-2xl gap-0 overflow-hidden p-0">
+        <DialogContent
+          showCloseButton={false}
+          aria-describedby={undefined}
+          className="flex h-dvh max-h-dvh w-screen max-w-none flex-col gap-0 overflow-y-auto rounded-none border-0 p-0 sm:max-w-none md:h-auto md:max-h-[85vh] md:w-max md:max-w-[90vw] md:flex-row md:overflow-hidden md:rounded-xl md:border"
+        >
           {active && (
-            <div className="grid sm:grid-cols-[1.4fr_1fr]">
-              <div className="bg-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={active.url}
-                  alt={active.alt || g.mediaAssetAlt}
-                  className="max-h-[70vh] w-full object-contain"
-                />
-              </div>
-              <div className="space-y-4 p-5">
-                <div className="flex items-center justify-between">
+            <>
+              <DialogTitle className="sr-only">{active.alt || g.mediaAsset}</DialogTitle>
+              <LightboxImage key={active.id} asset={active} alt={active.alt || g.mediaAssetAlt} />
+              <div className="space-y-4 p-5 md:w-80 md:shrink-0 md:overflow-y-auto">
+                <div className="flex min-h-9 items-center pr-10">
                   <Badge variant="secondary">{sourceLabel(active.source)}</Badge>
-                  <button
-                    type="button"
-                    onClick={() => setActive(null)}
-                    aria-label={t.common.close}
-                    className="grid size-9 place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground touch:size-11"
-                  >
-                    <X className="size-4" aria-hidden />
-                  </button>
                 </div>
                 <Meta label={g.altText} value={active.alt || g.noAlt} />
                 <Meta label={g.dimensions} value={`${active.width} × ${active.height}`} />
-                <Meta label={g.addedLabel} value={`${f.relative(active.createdAt)} · ${f.date(active.createdAt)}`} />
+                <Meta label={g.addedLabel} value={addedText(active.createdAt)} />
                 <div className="space-y-1.5">
                   <p className="text-xs text-muted-foreground">{g.tags}</p>
                   {active.tags.length > 0 ? (
@@ -326,7 +322,14 @@ export function GalleryView() {
                   </Button>
                 )}
               </div>
-            </div>
+              {/* The one close button: top right of the modal, over the image on mobile. */}
+              <DialogClose
+                aria-label={t.common.close}
+                className="absolute top-3 right-3 z-10 grid size-9 place-items-center rounded-md bg-background/85 text-muted-foreground shadow-sm backdrop-blur-sm transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:size-11"
+              >
+                <X className="size-4" aria-hidden />
+              </DialogClose>
+            </>
           )}
         </DialogContent>
       </Dialog>
@@ -349,6 +352,33 @@ export function GalleryView() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+/**
+ * The lightbox image at its own aspect ratio: as large as fits beside the
+ * details column (90vw x 85vh on desktop), full width on mobile, so the
+ * modal hugs the picture with no empty band. The ratio starts from the stored
+ * size and switches to the real one once the file loads.
+ */
+function LightboxImage({ asset, alt }: { asset: MediaAsset; alt: string }) {
+  const [ratio, setRatio] = React.useState(() =>
+    asset.width > 0 && asset.height > 0 ? asset.width / asset.height : 1,
+  );
+  return (
+    <div className="flex shrink-0 items-center justify-center bg-muted md:min-w-0 md:shrink">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={asset.url}
+        alt={alt}
+        onLoad={(e) => {
+          const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+          if (w > 0 && h > 0) setRatio(w / h);
+        }}
+        style={{ aspectRatio: ratio, ["--ratio" as string]: ratio }}
+        className="block h-auto max-h-[70dvh] w-full object-contain md:max-h-[85vh] md:w-[min(calc(90vw-20rem),calc(85vh*var(--ratio)))]"
+      />
     </div>
   );
 }
