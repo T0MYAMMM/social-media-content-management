@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useQuery, useMutation } from "convex/react";
 import { toast } from "sonner";
-import { Save, Crown, Users2, Sparkles, Database } from "lucide-react";
+import { Save, Crown, Users2, Sparkles, Database, Loader2 } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 import { useAiConfig, useStore } from "@/components/templates/personal-brand/shared/store";
@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -57,6 +57,50 @@ function SectionCard({
   );
 }
 
+/**
+ * A settings form: the section card plus a footer bar that holds the save
+ * action, separated by a rule and starting at the fields' left edge. Enter in
+ * a field submits, like any form.
+ */
+function SettingsForm({
+  title,
+  description,
+  submitLabel,
+  saving,
+  onSubmit,
+  children,
+}: {
+  title: string;
+  description: string;
+  submitLabel: string;
+  saving: boolean;
+  onSubmit: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit();
+      }}
+    >
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">{children}</CardContent>
+        <CardFooter className="border-t">
+          <Button type="submit" disabled={saving}>
+            {saving ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
+            {submitLabel}
+          </Button>
+        </CardFooter>
+      </Card>
+    </form>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /* Site                                                                       */
 /* -------------------------------------------------------------------------- */
@@ -83,7 +127,9 @@ function SiteSettings() {
     }
   }
 
+  const [saving, setSaving] = React.useState(false);
   const save = async () => {
+    setSaving(true);
     try {
       await upsert({
         siteName: siteName.trim(),
@@ -94,11 +140,19 @@ function SiteSettings() {
       toast.success(st.saved);
     } catch {
       toast.error(st.saveFailed);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <SectionCard title={st.workspace} description={st.workspaceDescription}>
+    <SettingsForm
+      title={st.workspace}
+      description={st.workspaceDescription}
+      submitLabel={st.saveSettings}
+      saving={saving}
+      onSubmit={() => void save()}
+    >
       <div className="space-y-1.5">
         <Label htmlFor="siteName">{st.workspaceName}</Label>
         <Input
@@ -131,7 +185,7 @@ function SiteSettings() {
         <div className="space-y-1.5">
           <Label htmlFor="themeDefault">{st.defaultTheme}</Label>
           <Select value={themeDefault} onValueChange={setThemeDefault}>
-            <SelectTrigger id="themeDefault">
+            <SelectTrigger id="themeDefault" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -142,13 +196,7 @@ function SiteSettings() {
           </Select>
         </div>
       </div>
-      <div className="flex justify-end pt-1">
-        <Button className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90" onClick={save}>
-          <Save className="size-4" />
-          {st.saveSettings}
-        </Button>
-      </div>
-    </SectionCard>
+    </SettingsForm>
   );
 }
 
@@ -264,6 +312,7 @@ function AiSettings() {
     setSystemOverlay(cfg?.systemOverlay ?? "");
   }
 
+  const [saving, setSaving] = React.useState(false);
   const save = () => {
     const patch: Partial<AiConfig> = {
       model,
@@ -271,17 +320,26 @@ function AiSettings() {
       retrievalEnabled,
       systemOverlay: systemOverlay.trim(),
     };
-    void dispatch({ type: "ai.upsert", patch }).then((ok) => {
-      if (ok) toast.success(st.configSaved);
-    });
+    setSaving(true);
+    void dispatch({ type: "ai.upsert", patch })
+      .then((ok) => {
+        if (ok) toast.success(st.configSaved);
+      })
+      .finally(() => setSaving(false));
   };
 
   return (
-    <SectionCard title={st.copilot} description={st.copilotDescription}>
+    <SettingsForm
+      title={st.copilot}
+      description={st.copilotDescription}
+      submitLabel={st.saveConfig}
+      saving={saving}
+      onSubmit={save}
+    >
       <div className="space-y-1.5">
         <Label htmlFor="model">{st.model}</Label>
         <Select value={model} onValueChange={setModel}>
-          <SelectTrigger id="model">
+          <SelectTrigger id="model" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -338,13 +396,7 @@ function AiSettings() {
         />
       </div>
 
-      <div className="flex justify-end pt-1">
-        <Button className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90" onClick={save}>
-          <Sparkles className="size-4" />
-          {st.saveConfig}
-        </Button>
-      </div>
-    </SectionCard>
+    </SettingsForm>
   );
 }
 
