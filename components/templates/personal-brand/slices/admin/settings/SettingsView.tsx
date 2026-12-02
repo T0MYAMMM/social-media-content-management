@@ -33,12 +33,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageTitle } from "@/components/shared/page-title";
+import { useT } from "@/lib/i18n/provider";
+import { rich } from "@/lib/i18n/rich";
 
-const SECTION_META: Record<string, { title: string; description: string }> = {
-  site: { title: "Site settings", description: "Workspace name, branding, and theme." },
-  team: { title: "Team", description: "Admins, roles, and access." },
-  ai: { title: "AI Copilot", description: "Model, temperature, retrieval, and system overlay." },
-};
 
 function SectionCard({
   title,
@@ -72,6 +69,8 @@ function SiteSettings() {
   const [tagline, setTagline] = React.useState("");
   const [contactEmail, setContactEmail] = React.useState("");
   const [themeDefault, setThemeDefault] = React.useState("system");
+  const t = useT();
+  const st = t.settings;
 
   const [prevSettings, setPrevSettings] = React.useState<typeof settings>(undefined);
   if (settings !== prevSettings) {
@@ -92,16 +91,16 @@ function SiteSettings() {
         contactEmail: contactEmail.trim(),
         themeDefault,
       });
-      toast.success("Workspace settings saved");
+      toast.success(st.saved);
     } catch {
-      toast.error("Couldn't save. Are you signed in as an admin?");
+      toast.error(st.saveFailed);
     }
   };
 
   return (
-    <SectionCard title="Workspace" description="Identity shown across your console and public site.">
+    <SectionCard title={st.workspace} description={st.workspaceDescription}>
       <div className="space-y-1.5">
-        <Label htmlFor="siteName">Workspace name</Label>
+        <Label htmlFor="siteName">{st.workspaceName}</Label>
         <Input
           id="siteName"
           value={siteName}
@@ -110,17 +109,17 @@ function SiteSettings() {
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="tagline">Tagline</Label>
+        <Label htmlFor="tagline">{st.tagline}</Label>
         <Input
           id="tagline"
           value={tagline}
           onChange={(e) => setTagline(e.target.value)}
-          placeholder="Plan, create, and publish with rhythm."
+          placeholder={st.taglinePlaceholder}
         />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="contactEmail">Contact email</Label>
+          <Label htmlFor="contactEmail">{st.contactEmail}</Label>
           <Input
             id="contactEmail"
             type="email"
@@ -130,15 +129,15 @@ function SiteSettings() {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="themeDefault">Default theme</Label>
+          <Label htmlFor="themeDefault">{st.defaultTheme}</Label>
           <Select value={themeDefault} onValueChange={setThemeDefault}>
             <SelectTrigger id="themeDefault">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="light">Light</SelectItem>
-              <SelectItem value="dark">Dark</SelectItem>
-              <SelectItem value="system">System</SelectItem>
+              <SelectItem value="light">{t.theme.light}</SelectItem>
+              <SelectItem value="dark">{t.theme.dark}</SelectItem>
+              <SelectItem value="system">{t.theme.system}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -146,7 +145,7 @@ function SiteSettings() {
       <div className="flex justify-end pt-1">
         <Button className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90" onClick={save}>
           <Save className="size-4" />
-          Save settings
+          {st.saveSettings}
         </Button>
       </div>
     </SectionCard>
@@ -160,34 +159,38 @@ function SiteSettings() {
 function TeamSettings() {
   const admins = useQuery(api.users.listAdmins, {});
   const me = useQuery(api.users.currentUser, {});
+  const t = useT();
+  const st = t.settings;
 
   return (
-    <SectionCard title="Admins" description="Everyone with access to this workspace.">
+    <SectionCard title={st.admins} description={st.adminsDescription}>
       <p className="text-xs text-muted-foreground">
-        The first account is the <span className="font-medium text-foreground">owner</span>; everyone invited
-        afterward is an <span className="font-medium text-foreground">editor</span>.
+        {rich(st.rolesNote, {
+          owner: <span className="font-medium text-foreground">{st.ownerWord}</span>,
+          editor: <span className="font-medium text-foreground">{st.editorWord}</span>,
+        })}
       </p>
 
       <div className="overflow-hidden rounded-lg border border-border/60">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Member</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead className="text-right">Role</TableHead>
+              <TableHead>{st.member}</TableHead>
+              <TableHead>{st.email}</TableHead>
+              <TableHead className="text-right">{st.role}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {admins === undefined ? (
               <TableRow>
                 <TableCell colSpan={3} className="text-center text-sm text-muted-foreground">
-                  Loading…
+                  {t.common.loading}
                 </TableCell>
               </TableRow>
             ) : admins.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={3} className="text-center text-sm text-muted-foreground">
-                  No admins found.
+                  {st.noAdmins}
                 </TableCell>
               </TableRow>
             ) : (
@@ -201,21 +204,21 @@ function TeamSettings() {
                           <AvatarFallback className="text-xs">{a.initials}</AvatarFallback>
                         </Avatar>
                         <span className="text-sm font-medium">
-                          {a.name ?? a.email ?? "Admin"}
-                          {isMe ? <span className="ml-1.5 text-xs text-muted-foreground">(you)</span> : null}
+                          {a.name ?? a.email ?? st.admin}
+                          {isMe ? <span className="ml-1.5 text-xs text-muted-foreground">{st.you}</span> : null}
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{a.email ?? "No email"}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{a.email ?? st.noEmail}</TableCell>
                     <TableCell className="text-right">
                       {a.role === "owner" ? (
                         <Badge variant="outline" className="gap-1 font-normal text-brand">
                           <Crown className="size-3" />
-                          Owner
+                          {st.owner}
                         </Badge>
                       ) : (
                         <Badge variant="secondary" className="font-normal">
-                          Editor
+                          {st.editor}
                         </Badge>
                       )}
                     </TableCell>
@@ -234,15 +237,16 @@ function TeamSettings() {
 /* AI                                                                         */
 /* -------------------------------------------------------------------------- */
 
-const MODELS: { value: string; label: string }[] = [
-  { value: "claude-haiku-4-5", label: "Claude Haiku 4.5 (fast)" },
-  { value: "claude-sonnet-4-6", label: "Claude Sonnet 4.6 (balanced)" },
-  { value: "claude-opus-4-8", label: "Claude Opus 4.8 (deepest)" },
+const MODELS: { value: string; name: string; trait: "fast" | "balanced" | "deepest" }[] = [
+  { value: "claude-haiku-4-5", name: "Claude Haiku 4.5", trait: "fast" },
+  { value: "claude-sonnet-4-6", name: "Claude Sonnet 4.6", trait: "balanced" },
+  { value: "claude-opus-4-8", name: "Claude Opus 4.8", trait: "deepest" },
 ];
 
 function AiSettings() {
   const cfg = useAiConfig();
   const { dispatch } = useStore();
+  const st = useT().settings;
 
   const [model, setModel] = React.useState<string>("claude-sonnet-4-6");
   const [temperature, setTemperature] = React.useState<number>(0.7);
@@ -266,14 +270,14 @@ function AiSettings() {
       systemOverlay: systemOverlay.trim(),
     };
     void dispatch({ type: "ai.upsert", patch }).then((ok) => {
-      if (ok) toast.success("Copilot config saved");
+      if (ok) toast.success(st.configSaved);
     });
   };
 
   return (
-    <SectionCard title="Copilot" description="Tune the model behind ideas, captions, and replies.">
+    <SectionCard title={st.copilot} description={st.copilotDescription}>
       <div className="space-y-1.5">
-        <Label htmlFor="model">Model</Label>
+        <Label htmlFor="model">{st.model}</Label>
         <Select value={model} onValueChange={setModel}>
           <SelectTrigger id="model">
             <SelectValue />
@@ -281,7 +285,7 @@ function AiSettings() {
           <SelectContent>
             {MODELS.map((m) => (
               <SelectItem key={m.value} value={m.value}>
-                {m.label}
+                {m.name} ({st.models[m.trait]})
               </SelectItem>
             ))}
           </SelectContent>
@@ -290,7 +294,7 @@ function AiSettings() {
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="temperature">Temperature</Label>
+          <Label htmlFor="temperature">{st.temperature}</Label>
           <span className="text-xs font-medium text-muted-foreground">{temperature.toFixed(2)}</span>
         </div>
         <Slider
@@ -302,7 +306,7 @@ function AiSettings() {
           onValueChange={(v) => setTemperature(v[0] ?? 0)}
         />
         <p className="text-xs text-muted-foreground">
-          Lower is precise and consistent; higher is more exploratory.
+          {st.temperatureHint}
         </p>
       </div>
 
@@ -311,10 +315,10 @@ function AiSettings() {
           <Database className="mt-0.5 size-4 text-brand" />
           <div className="space-y-0.5">
             <Label htmlFor="retrieval" className="text-sm">
-              Retrieval (RAG)
+              {st.retrieval}
             </Label>
             <p className="text-xs text-muted-foreground">
-              Ground responses in your brand profile and existing content.
+              {st.retrievalHint}
             </p>
           </div>
         </div>
@@ -322,12 +326,12 @@ function AiSettings() {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="systemOverlay">System overlay</Label>
+        <Label htmlFor="systemOverlay">{st.systemOverlay}</Label>
         <Textarea
           id="systemOverlay"
           value={systemOverlay}
           onChange={(e) => setSystemOverlay(e.target.value)}
-          placeholder="Extra system instructions layered on top of the brand profile…"
+          placeholder={st.systemOverlayPlaceholder}
           rows={4}
         />
       </div>
@@ -335,7 +339,7 @@ function AiSettings() {
       <div className="flex justify-end pt-1">
         <Button className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90" onClick={save}>
           <Sparkles className="size-4" />
-          Save config
+          {st.saveConfig}
         </Button>
       </div>
     </SectionCard>
@@ -347,7 +351,8 @@ function AiSettings() {
 /* -------------------------------------------------------------------------- */
 
 export function SettingsView({ section }: { section: "site" | "team" | "ai" }) {
-  const meta = SECTION_META[section] ?? SECTION_META.site;
+  const t = useT();
+  const meta = t.settings.sections[section] ?? t.settings.sections.site;
   const Icon = section === "team" ? Users2 : section === "ai" ? Sparkles : Save;
 
   return (

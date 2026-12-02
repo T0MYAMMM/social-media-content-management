@@ -22,6 +22,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { PageTitle } from "@/components/shared/page-title";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n, useT } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 type SessionId = Id<"copilotSessions">;
 
@@ -40,6 +43,9 @@ export function CopilotView() {
   const [reindexing, setReindexing] = React.useState(false);
   const [generating, setGenerating] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const { t, f } = useI18n();
+  const c = t.copilot;
+  const say = (msg: string) => translateServerMessage(msg, t);
 
   const messages = useQuery(
     api.copilot.messages,
@@ -58,13 +64,13 @@ export function CopilotView() {
 
   async function ensureSession(): Promise<SessionId> {
     if (activeId) return activeId;
-    const id = (await startSession({ title: "New chat" })) as SessionId;
+    const id = (await startSession({ title: c.newChat })) as SessionId;
     setActiveId(id);
     return id;
   }
 
   async function handleNewChat() {
-    const id = (await startSession({ title: "New chat" })) as SessionId;
+    const id = (await startSession({ title: c.newChat })) as SessionId;
     setActiveId(id);
     setInput("");
     setNotice(null);
@@ -73,7 +79,7 @@ export function CopilotView() {
   async function handleDelete(id: SessionId) {
     await removeSession({ id });
     if (activeId === id) setActiveId(null);
-    toast.success("Chat deleted");
+    toast.success(c.chatDeleted);
   }
 
   async function handleSend() {
@@ -106,16 +112,16 @@ export function CopilotView() {
           sources: res.sources,
         });
       } else {
-        setNotice(res.notice);
+        setNotice(say(res.notice));
         await addMessage({
           sessionId,
           role: "assistant",
-          content: res.notice,
+          content: say(res.notice),
         });
-        toast.error(res.notice);
+        toast.error(say(res.notice));
       }
     } catch (err) {
-      toast.error(`Something went wrong: ${String(err)}`);
+      toast.error(fmt(c.failed, { error: String(err) }));
     } finally {
       setPending(false);
     }
@@ -126,14 +132,14 @@ export function CopilotView() {
     try {
       const res = await reindex({});
       if (res.ok) {
-        toast.success(`Indexed ${res.count} item${res.count === 1 ? "" : "s"}`);
+        toast.success(f.plural(res.count, c.indexed));
         setNotice(null);
       } else {
-        setNotice(res.notice);
-        toast.error(res.notice);
+        setNotice(say(res.notice));
+        toast.error(say(res.notice));
       }
     } catch (err) {
-      toast.error(`Reindex failed: ${String(err)}`);
+      toast.error(fmt(c.reindexFailed, { error: String(err) }));
     } finally {
       setReindexing(false);
     }
@@ -145,10 +151,10 @@ export function CopilotView() {
       const res = await generateIdeas({});
       if (res.ok) {
         toast.success(
-          `Created ${res.created} idea${res.created === 1 ? "" : "s"}`,
+          f.plural(res.created, c.created),
           {
             action: {
-              label: "View ideas",
+              label: c.viewIdeas,
               onClick: () => {
                 window.location.href = "/dashboard/admin/ideas";
               },
@@ -157,11 +163,11 @@ export function CopilotView() {
         );
         setNotice(null);
       } else {
-        setNotice(res.notice);
-        toast.error(res.notice);
+        setNotice(say(res.notice));
+        toast.error(say(res.notice));
       }
     } catch (err) {
-      toast.error(`Generation failed: ${String(err)}`);
+      toast.error(fmt(c.generateFailed, { error: String(err) }));
     } finally {
       setGenerating(false);
     }
@@ -179,11 +185,8 @@ export function CopilotView() {
       {/* Header + toolbar */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <PageTitle>Copilot</PageTitle>
-          <p className="text-sm text-muted-foreground">
-            A strategist that knows your brand and content, grounded in your
-            workspace.
-          </p>
+          <PageTitle>{c.title}</PageTitle>
+          <p className="text-sm text-muted-foreground">{c.intro}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -196,7 +199,7 @@ export function CopilotView() {
             ) : (
               <RefreshCw className="text-brand" />
             )}
-            Reindex knowledge
+            {c.reindex}
           </Button>
           <Button
             className="bg-brand text-brand-foreground hover:bg-brand/90"
@@ -208,7 +211,7 @@ export function CopilotView() {
             ) : (
               <Sparkles />
             )}
-            Generate ideas
+            {c.generate}
           </Button>
         </div>
       </div>
@@ -229,7 +232,7 @@ export function CopilotView() {
             onClick={handleNewChat}
           >
             <MessageSquarePlus />
-            New chat
+            {c.newChat}
           </Button>
           <ScrollArea className="min-h-0 flex-1">
             <div className="flex flex-col gap-1 pr-1">
@@ -241,7 +244,7 @@ export function CopilotView() {
                 </>
               ) : sessions.length === 0 ? (
                 <p className="px-2 py-6 text-center text-xs text-muted-foreground">
-                  No chats yet
+                  {c.noChats}
                 </p>
               ) : (
                 sessions.map((s) => (
@@ -263,7 +266,7 @@ export function CopilotView() {
                     </button>
                     <button
                       type="button"
-                      aria-label={`Delete chat: ${s.title}`}
+                      aria-label={fmt(c.deleteChat, { title: s.title })}
                       onClick={() => handleDelete(s._id)}
                       className="grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground transition hover:text-danger-text"
                     >
@@ -295,7 +298,7 @@ export function CopilotView() {
               {pending ? (
                 <div className="flex items-center gap-2 self-start rounded-2xl border border-border/60 bg-card px-3 py-2 text-sm text-muted-foreground">
                   <Loader2 className="size-3.5 animate-spin" />
-                  Thinking…
+                  {c.thinking}
                 </div>
               ) : null}
             </div>
@@ -308,7 +311,8 @@ export function CopilotView() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onComposerKeyDown}
-                placeholder="Ask for hooks, captions, a content plan…"
+                placeholder={c.composerPlaceholder}
+                aria-label={c.composerPlaceholder}
                 rows={1}
                 className="max-h-40 min-h-[2.75rem] flex-1 resize-none rounded-md border-[1.5px] border-input bg-card px-3 py-2.5 text-sm transition placeholder:text-muted-foreground focus:border-ring"
               />
@@ -317,7 +321,7 @@ export function CopilotView() {
                 className="size-11 shrink-0 rounded-xl bg-brand text-brand-foreground hover:bg-brand/90"
                 onClick={handleSend}
                 disabled={pending || !input.trim()}
-                aria-label="Send"
+                aria-label={c.send}
               >
                 {pending ? (
                   <Loader2 className="animate-spin" />
@@ -334,18 +338,16 @@ export function CopilotView() {
 }
 
 function EmptyState() {
+  const c = useT().copilot;
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
       <div className="flex size-12 items-center justify-center rounded-full bg-brand/10 text-brand">
         <Sparkles className="size-5" />
       </div>
       <h2 className="text-lg font-semibold tracking-tight">
-        How can I help with your content?
+        {c.emptyTitle}
       </h2>
-      <p className="max-w-sm text-sm text-muted-foreground">
-        Ask for fresh hooks, rewrite a caption in your voice, or plan a week of
-        posts. Reindex your knowledge first for grounded answers.
-      </p>
+      <p className="max-w-sm text-sm text-muted-foreground">{c.emptyBody}</p>
     </div>
   );
 }
@@ -360,6 +362,7 @@ function MessageBubble({
   sourceCount: number;
 }) {
   const isUser = role === "user";
+  const { t, f } = useI18n();
   return (
     <div className={cn("flex flex-col", isUser ? "items-end" : "items-start")}>
       <div
@@ -378,7 +381,7 @@ function MessageBubble({
           className="mt-1.5 gap-1 border-border text-xs font-normal text-muted-foreground"
         >
           <Database className="size-3 text-muted-foreground" />
-          Grounded in {sourceCount} item{sourceCount === 1 ? "" : "s"}
+          {f.plural(sourceCount, t.copilot.grounded)}
         </Badge>
       ) : null}
     </div>
