@@ -19,7 +19,7 @@ export function DashboardShellClient({ children }: { children: ReactNode }) {
   const me = useQuery(api.users.currentUser);
   const settings = useQuery(api.settings.get);
   const t = useT();
-  const primaryNavGroups = buildAdminNav(state, t);
+  const primaryNavGroups = buildAdminNav(state, t, { showAdminPanel: !!me?.capabilities.manageWorkspace });
 
   // Real signed-in admin (falls back to the template default before load).
   const user = me

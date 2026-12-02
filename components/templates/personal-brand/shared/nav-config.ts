@@ -81,18 +81,26 @@ export function buildSettingsNav(t: Dictionary): AdminNavItem[] {
 
 /**
  * Grouped admin nav: Overview / Create / Audience / Brand / Admin Panel.
+ * The Admin Panel group is for owners and admins only (`showAdminPanel`).
  */
-export function buildAdminNav(state: State, t: Dictionary): AdminNavGroup[] {
+export function buildAdminNav(
+  state: State,
+  t: Dictionary,
+  { showAdminPanel }: { showAdminPanel: boolean },
+): AdminNavGroup[] {
   const flat = buildAdminPrimaryNav(state, t);
   const g = t.shell.groups;
   const pick = (...ids: string[]) =>
     ids.map((id) => flat.find((i) => i.id === id)).filter(Boolean) as AdminNavItem[];
 
-  return [
+  const groups: AdminNavGroup[] = [
     { id: "overview", label: g.overview, homeAware: true, items: pick("pulse") },
     { id: "create", label: g.create, items: pick("ideas", "studio", "pipeline", "calendar", "gallery") },
     { id: "audience", label: g.audience, items: pick("analytics", "inbox", "accounts") },
     { id: "brand", label: g.brand, items: pick("brand", "copilot") },
-    { id: "admin-panel", label: g.adminPanel, items: buildAdminPanelNav(ADMIN_BASE, t) },
   ];
+  if (showAdminPanel) {
+    groups.push({ id: "admin-panel", label: g.adminPanel, items: buildAdminPanelNav(ADMIN_BASE, t) });
+  }
+  return groups;
 }

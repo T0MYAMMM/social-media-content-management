@@ -1052,6 +1052,14 @@ export const en = {
     editor: "Editor",
     viewer: "Viewer",
   },
+  readOnly: {
+    viewer: "View only. Your role can see this but not change it.",
+    adminOnly: "Only owners and admins can change this.",
+    ownerOnly: "Only the owner can do this.",
+    noAccessTitle: "This area is for owners and admins",
+    noAccessBody: "Your role ({role}) doesn't include it. Ask an owner or admin if you need access.",
+    backToPulse: "Back to Pulse",
+  },
   landing: {
     nav: { pipeline: "Pipeline", copilot: "Copilot", analytics: "Analytics", pricing: "Pricing" },
     cta: "Open the console",

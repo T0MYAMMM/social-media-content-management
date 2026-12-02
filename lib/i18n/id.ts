@@ -1053,6 +1053,14 @@ export const id: Dictionary = {
     editor: "Editor",
     viewer: "Pelihat",
   },
+  readOnly: {
+    viewer: "Hanya lihat. Peranmu bisa melihat ini tapi tidak bisa mengubahnya.",
+    adminOnly: "Hanya pemilik dan admin yang bisa mengubah ini.",
+    ownerOnly: "Hanya pemilik yang bisa melakukan ini.",
+    noAccessTitle: "Bagian ini untuk pemilik dan admin",
+    noAccessBody: "Peranmu ({role}) tidak mencakup bagian ini. Minta akses ke pemilik atau admin jika perlu.",
+    backToPulse: "Kembali ke Pulse",
+  },
   landing: {
     nav: { pipeline: "Pipeline", copilot: "Copilot", analytics: "Analitik", pricing: "Harga" },
     cta: "Buka konsol",
