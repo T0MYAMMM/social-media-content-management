@@ -31,6 +31,16 @@ All notable changes to Cadence. Format follows
   views, sessions, views per session, a daily series, top pages and
   referrers, each against the period before. A daily cron deletes raw events
   older than 90 days.
+- **Outgoing webhooks.** Admins can add HTTPS endpoints for `post.published`,
+  `post.failed`, `post.scheduled` and `inbox.received` (`webhooks:create`,
+  `update`, `setActive`, `remove`, `rotateSecret`, `sendTest`, `redeliver`,
+  with `list`, `deliveries`, `delivery` and `config` to read). Events are
+  signed (`X-Cadence-Signature: t=<ts>,v1=<HMAC-SHA256 of "ts.body">`) and
+  retried after 1 min, 5 min, 30 min and 2 h. Signing secrets are encrypted
+  with `TOKEN_ENCRYPTION_KEY` and shown only on create and rotate. Private,
+  local and credentialed URLs are refused; `WEBHOOKS_ALLOW_LOCALHOST` allows a
+  local listener in development. Deliveries are kept 30 days. Changes to
+  endpoints are in the audit log.
 
 ### Changed
 

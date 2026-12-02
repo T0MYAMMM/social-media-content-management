@@ -45,6 +45,7 @@ import type * as setup from "../setup.js";
 import type * as siteAnalytics from "../siteAnalytics.js";
 import type * as update from "../update.js";
 import type * as users from "../users.js";
+import type * as webhooks from "../webhooks.js";
 
 import type {
   ApiFromModules,
@@ -90,6 +91,7 @@ declare const fullApi: ApiFromModules<{
   siteAnalytics: typeof siteAnalytics;
   update: typeof update;
   users: typeof users;
+  webhooks: typeof webhooks;
 }>;
 
 /**

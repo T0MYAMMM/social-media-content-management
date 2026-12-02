@@ -363,6 +363,45 @@ export default defineSchema({
     sessions: v.number(),
   }).index("by_day_host", ["day", "host"]),
 
+  // --- Outgoing webhooks (convex/webhooks.ts, lib/webhooks.ts) ---
+  webhookEndpoints: defineTable({
+    url: v.string(),
+    description: v.string(),
+    events: v.array(v.string()), // lib/webhooks.ts WEBHOOK_EVENTS
+    active: v.boolean(),
+    // Signing secret, encrypted with TOKEN_ENCRYPTION_KEY (lib/tokenCrypto.ts).
+    // Shown once on create and on rotate; only the hint is returned later.
+    secretEncrypted: v.string(),
+    secretHint: v.string(),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+    consecutiveFailures: v.number(), // failed attempts in a row; 0 after a success
+    lastAttemptAt: v.optional(v.number()),
+    lastSuccessAt: v.optional(v.number()),
+  }).index("by_active", ["active"]),
+  // One row per event per endpoint; kept 30 days. `body` is the exact JSON
+  // sent (no secrets: allow-listed fields, redacted, capped at 64 KB).
+  webhookDeliveries: defineTable({
+    endpointId: v.id("webhookEndpoints"),
+    event: v.string(),
+    eventId: v.string(),
+    summary: v.optional(v.string()),
+    body: v.string(),
+    status: v.union(v.literal("pending"), v.literal("delivered"), v.literal("failed"), v.literal("retrying")),
+    attempts: v.number(),
+    httpStatus: v.optional(v.number()),
+    durationMs: v.optional(v.number()),
+    error: v.optional(v.string()),
+    responseSnippet: v.optional(v.string()), // first 500 characters of the reply
+    nextAttemptAt: v.optional(v.number()),
+    lastAttemptAt: v.optional(v.number()),
+    test: v.optional(v.boolean()), // "Send test": one attempt, no retries
+    redeliveryOf: v.optional(v.id("webhookDeliveries")),
+    ts: v.number(),
+  })
+    .index("by_ts", ["ts"])
+    .index("by_endpoint_ts", ["endpointId", "ts"]),
+
   // --- Copilot chat history (internal assistant) ---
   copilotSessions: defineTable({
     title: v.string(),

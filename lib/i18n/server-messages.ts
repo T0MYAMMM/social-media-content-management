@@ -89,6 +89,22 @@ const RULES: Rule[] = [
   { key: "backupBadRow", pattern: /^This backup has an invalid row in (?<table>\w+) \(row (?<row>\d+)\)\.$/ },
   { key: "unknownModel", exact: "Pick one of the listed models." },
   { key: "temperatureRange", exact: "Temperature must be between 0 and 1." },
+  { key: "webhookUrlInvalid", exact: "Enter a full webhook URL." },
+  { key: "webhookUrlHttps", exact: "Webhook URLs must start with https://." },
+  { key: "webhookUrlCredentials", exact: "Remove the user name and password from the webhook URL." },
+  { key: "webhookUrlPrivate", exact: "Webhook URLs can't point to a private or local address." },
+  { key: "webhookEventsRequired", exact: "Pick at least one event." },
+  { key: "webhookDescriptionLong", exact: "Keep the description under 200 characters." },
+  { key: "webhookLimit", exact: "You can add up to 20 webhooks." },
+  { key: "webhookKeyMissing", exact: "Set TOKEN_ENCRYPTION_KEY on the server before adding webhooks." },
+  { key: "webhookNotFound", exact: "Webhook not found." },
+  { key: "deliveryNotFound", exact: "Delivery not found." },
+  { key: "deliveryNotFailed", exact: "Only failed deliveries can be sent again." },
+  { key: "webhookDeleted", exact: "The webhook was deleted." },
+  { key: "webhookTurnedOff", exact: "The webhook is turned off." },
+  { key: "webhookSecretUnreadable", exact: "The signing secret can't be read. Rotate it." },
+  { key: "webhookTimeout", pattern: /^No response within (?<seconds>\d+) seconds\.$/ },
+  { key: "webhookRedirect", pattern: /^Redirect \(HTTP (?<status>\d{3})\) not followed\.$/ },
 ];
 
 /**

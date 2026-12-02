@@ -11,4 +11,7 @@ crons.interval("publish due content", { minutes: 5 }, internal.content.publishDu
 // counters (the daily rollups are kept).
 crons.daily("prune site analytics", { hourUTC: 3, minuteUTC: 15 }, internal.siteAnalytics.prune, {});
 
+// Webhooks: drop delivery history older than 30 days.
+crons.daily("prune webhook deliveries", { hourUTC: 3, minuteUTC: 30 }, internal.webhooks.prune, {});
+
 export default crons;

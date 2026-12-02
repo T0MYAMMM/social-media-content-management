@@ -15,6 +15,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { PLATFORM, FORMAT, STAGE } from "./schema";
 import { requireRole, requireRoleInAction } from "./lib/auth";
 import { writeAudit } from "./lib/auditWrite";
+import { emitWebhook } from "./lib/webhookEmit";
+import { postEventData } from "./lib/webhooks";
 import {
   AMBIGUOUS_CONFIRM_NOTICE,
   canSetStageManually,
@@ -51,6 +53,16 @@ const userError = (e: unknown): unknown => (e instanceof Error ? new ConvexError
 const toPatch = (p: PublishPatch) => p as Partial<Doc<"contentItems">>;
 
 const isoOrUndefined = (ms: number | undefined) => (ms === undefined ? undefined : new Date(ms).toISOString());
+
+/** Queue a post.* webhook with the item as it is after the change. */
+async function emitPostEvent(
+  ctx: MutationCtx,
+  event: "post.published" | "post.failed" | "post.scheduled",
+  id: Id<"contentItems">,
+): Promise<void> {
+  const item = await ctx.db.get(id);
+  if (item) await emitWebhook(ctx, event, postEventData(item));
+}
 
 export const list = query({
   args: {},
@@ -147,6 +159,8 @@ export const setStage = mutation({
     if (stage === "scheduled") patch.attempts = 0;
     if (stage === "published" && !item.publishedAt) patch.publishedAt = Date.now();
     await ctx.db.patch(id, patch);
+    if (stage === "scheduled" && item.stage !== "scheduled") await emitPostEvent(ctx, "post.scheduled", id);
+    if (stage === "published" && item.stage !== "published") await emitPostEvent(ctx, "post.published", id);
     if (stage === "published") {
       await writeAudit(ctx, me, {
         action: "content.markPublished",
@@ -205,6 +219,7 @@ export const schedule = mutation({
     } catch (e) {
       throw userError(e);
     }
+    await emitPostEvent(ctx, "post.scheduled", id);
     await writeAudit(ctx, me, {
       action: "content.schedule",
       targetType: "content",
@@ -298,6 +313,7 @@ export const completePublish = internalMutation({
   args: { id: v.id("contentItems"), externalId: v.string(), permalink: v.optional(v.string()), now: v.number() },
   handler: async (ctx, { id, externalId, permalink, now }) => {
     await ctx.db.patch(id, toPatch(onPublished(now, { externalId, permalink })));
+    await emitPostEvent(ctx, "post.published", id);
   },
 });
 
@@ -313,7 +329,10 @@ export const failPublish = internalMutation({
     const item = await ctx.db.get(id);
     // Never turn a recorded success back into a failure.
     if (!item || item.stage === "published") return;
-    await ctx.db.patch(id, toPatch(onFailed(item, now, { message, retryable, ambiguous })));
+    const patch = onFailed(item, now, { message, retryable, ambiguous });
+    await ctx.db.patch(id, toPatch(patch));
+    // A retry goes back to "scheduled" quietly; only the final failure is an event.
+    if (patch.stage === "failed") await emitPostEvent(ctx, "post.failed", id);
   },
 });
 
@@ -324,6 +343,7 @@ export const markPostedNotRecorded = internalMutation({
     const item = await ctx.db.get(id);
     if (!item || item.stage === "published") return;
     await ctx.db.patch(id, toPatch(onPostedNotRecorded(item.platform, { externalId, permalink })));
+    await emitPostEvent(ctx, "post.failed", id);
   },
 });
 
@@ -339,6 +359,7 @@ export const recoverStale = internalMutation({
     for (const row of rows) {
       if (!isStalePublishing(row, now)) continue;
       await ctx.db.patch(row._id, toPatch(onInterrupted()));
+      await emitPostEvent(ctx, "post.failed", row._id);
       recovered++;
     }
     return recovered;

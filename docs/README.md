@@ -79,6 +79,7 @@ e.g. the publish cron and the token reads) cannot be called from the browser.
 | Threads | `features/integrations/meta_oauth.ts` (connect), `features/integrations/threads.ts` (sync), `lib/threadsApi.ts`, `lib/metaOAuth.ts`, `lib/metaGraph.ts`; publishing in `content.ts` | `THREADS_APP_ID`, `THREADS_APP_SECRET` (a separate Meta app), plus a connected account |
 | Token storage | `lib/tokenCrypto.ts`, `lib/accountTokens.ts` | `TOKEN_ENCRYPTION_KEY` (AES-256-GCM; without it tokens are stored as plaintext and a warning is logged) |
 | Google Photos / Drive | `features/integrations/google_photos.ts`, `google_drive.ts` | Photos: `GOOGLE_PHOTOS_ACCESS_TOKEN`. Drive: `GOOGLE_DRIVE_ACCESS_TOKEN`, or the Photos token as fallback (either one marks Drive as configured) |
+| Outgoing webhooks | `webhooks.ts`, `lib/webhooks.ts`, `lib/webhookEmit.ts` | `TOKEN_ENCRYPTION_KEY` (signing secrets are encrypted with it); `WEBHOOKS_ALLOW_LOCALHOST` for local testing only |
 | Copilot / ideas | `features/copilot/*` | `ANTHROPIC_API_KEY` + `OPENAI_API_KEY` or `VOYAGE_API_KEY` |
 | Unsplash picker | `components/image-picker` | Nothing is wired: the picker shows a bundled curated set. No code reads `UNSPLASH_ACCESS_KEY` |
 
@@ -90,6 +91,42 @@ Admin Panel -> Integrations shows which of these are configured at runtime
 (`features/integrations/status.ts`). Instagram and Threads show as configured
 when the app id and secret are set; the flag does not check
 `TOKEN_ENCRYPTION_KEY`, the legacy tokens or whether an account is connected.
+
+## Outgoing webhooks
+
+Admins add HTTPS endpoints and pick events: `post.published`, `post.failed`
+(final failures only, including interrupted runs and "posted but not
+recorded"), `post.scheduled` and `inbox.received`. Events are queued in the
+same mutation as the change (`lib/webhookEmit.ts`) and sent by
+`webhooks.deliver`.
+
+- **Body:** `{ id, type, createdAt, data }`. Post events carry
+  `data.post` (id, title, platform, format, stage, caption, times, permalink,
+  platform post id, last error); inbox events carry `data.message`. Fields are
+  allow-listed, secret-looking keys are stripped and bodies over 64 KB are cut
+  down to ids. No tokens or account data are ever sent.
+- **Signature:** header `X-Cadence-Signature: t=<unix seconds>,v1=<hex>`,
+  where `v1` is HMAC-SHA256 of `${t}.${body}` with the endpoint's secret.
+  Receivers should recompute it over the raw body and reject old timestamps.
+  `X-Cadence-Event` and `X-Cadence-Delivery` are also sent. The secret is shown
+  once, on create and on rotate; it is stored encrypted with
+  `TOKEN_ENCRYPTION_KEY`, so creating an endpoint is refused while that key is
+  unset (and changing the key makes existing secrets unreadable: rotate them).
+- **Delivery:** 10 s timeout, redirects are not followed, only the first 500
+  characters of the reply are kept. Failures are retried after 1 min, 5 min,
+  30 min and 2 h, then marked failed; an endpoint shows as unhealthy after 5
+  failed attempts in a row. "Send test" makes one attempt; a failed delivery
+  can be sent again. Deliveries are deleted after 30 days (daily cron).
+- **URL checks:** https only; no user name or password; no `localhost`,
+  `.local`, `.internal` (and similar) hosts or private, loopback, link-local,
+  CGNAT or multicast IP literals, including encoded forms. With
+  `WEBHOOKS_ALLOW_LOCALHOST=true` (dev only) `http://localhost` and
+  `http://127.0.0.1` are allowed.
+- **Limitation:** Convex does not expose the address a host name resolves to,
+  so a public name that resolves to a private address (DNS rebinding) can't be
+  blocked. Only admins can add endpoints, and the audit log records each
+  change by host name (paths and query strings, which often hold the
+  receiver's own secret, stay out of the log).
 
 ## Publishing today
 

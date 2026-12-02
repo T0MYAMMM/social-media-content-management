@@ -2,6 +2,8 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { PLATFORM } from "./schema";
 import { requireRole } from "./lib/auth";
+import { emitWebhook } from "./lib/webhookEmit";
+import { inboxEventData } from "./lib/webhooks";
 
 const TYPE = v.union(
   v.literal("comment"),
@@ -44,7 +46,9 @@ export const upsert = mutation({
       await ctx.db.patch(id, data);
       return id;
     }
-    return await ctx.db.insert("interactions", data);
+    const newId = await ctx.db.insert("interactions", data);
+    await emitWebhook(ctx, "inbox.received", inboxEventData({ ...data, _id: newId }));
+    return newId;
   },
 });
 

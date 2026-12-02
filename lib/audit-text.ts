@@ -126,6 +126,7 @@ const FIELD_KEYS: Record<keyof A["fields"], true> = {
   themeDefault: true, logoUrl: true, faviconUrl: true, brandName: true, voice: true,
   pillars: true, audience: true, goals: true, dos: true, donts: true, tone: true,
   model: true, systemOverlay: true, temperature: true, retrievalEnabled: true, onboardedAt: true,
+  url: true, description: true, events: true, active: true,
 };
 
 function fieldKey(field: string): keyof A["fields"] | null {
