@@ -1190,6 +1190,7 @@ export const en = {
   settingsArea: {
     title: "Settings",
     menuLabel: "Settings sections",
+    backToApp: "Back to app",
     nav: {
       account: "Account",
       social: "Social accounts",

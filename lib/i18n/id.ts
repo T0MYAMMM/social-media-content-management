@@ -1191,6 +1191,7 @@ export const id: Dictionary = {
   settingsArea: {
     title: "Pengaturan",
     menuLabel: "Bagian pengaturan",
+    backToApp: "Kembali ke aplikasi",
     nav: {
       account: "Akun",
       social: "Akun sosial",

@@ -1,9 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { DashboardShell } from "@/components/templates/_shared/ui/dashboard-shell";
+import { SettingsSidebar, isSettingsPath } from "@/components/settings/settings-sidebar";
 import { useStore } from "@/components/templates/personal-brand/shared/store";
 import { DEFAULT_SITE_CONFIG } from "@/components/templates/personal-brand/shared/site-config";
 import {
@@ -19,6 +21,7 @@ export function DashboardShellClient({ children }: { children: ReactNode }) {
   const me = useQuery(api.users.currentUser);
   const settings = useQuery(api.settings.get);
   const t = useT();
+  const pathname = usePathname() ?? "";
   // Inbox and Ideation are paged, so their badges come from count queries.
   const unread = useQuery(api.interactions.unreadSummary);
   const ideaCounts = useQuery(api.ideas.counts);
@@ -46,6 +49,11 @@ export function DashboardShellClient({ children }: { children: ReactNode }) {
       }
     : DEFAULT_SITE_CONFIG;
 
+  // Settings routes swap the app navigation for the settings sidebar.
+  const sidebar = isSettingsPath(pathname) ? (
+    <SettingsSidebar brand={brand} appLabel={t.shell.appLabel} homeHref={ADMIN_PANEL_BASE} user={user} />
+  ) : undefined;
+
   return (
     <DashboardShell
       brand={brand}
@@ -54,6 +62,7 @@ export function DashboardShellClient({ children }: { children: ReactNode }) {
       primaryNavGroups={primaryNavGroups}
       user={user}
       searchPlaceholder={t.shell.searchPlaceholder}
+      sidebar={sidebar}
     >
       {children}
     </DashboardShell>

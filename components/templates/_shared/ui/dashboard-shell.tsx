@@ -1,8 +1,9 @@
 "use client";
 
 import { useT } from "@/lib/i18n/provider";
-import type { ReactNode } from "react";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { useEffect, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./admin-sidebar";
 import { AdminTopbar } from "./admin-topbar";
 import type { AdminNavGroup, AdminNavItem, Brand, User } from "../types/common";
@@ -29,6 +30,7 @@ export function DashboardShell({
   searchPlaceholder,
   notifCount,
   topbarActions,
+  sidebar,
   children,
 }: {
   brand: Brand;
@@ -43,6 +45,8 @@ export function DashboardShell({
   searchPlaceholder?: string;
   notifCount?: number;
   topbarActions?: ReactNode;
+  /** Replaces the app navigation sidebar (e.g. the settings sidebar). */
+  sidebar?: ReactNode;
   children: ReactNode;
 }) {
   const t = useT();
@@ -58,15 +62,18 @@ export function DashboardShell({
       >
         {t.shell.skipToContent}
       </a>
-      <AdminSidebar
-        brand={brand}
-        appLabel={appLabel}
-        homeHref={homeHref}
-        primaryNav={primaryNav}
-        primaryNavGroups={primaryNavGroups}
-        settingsNav={settingsNav}
-        user={user}
-      />
+      <CloseMobileSidebarOnNavigate />
+      {sidebar ?? (
+        <AdminSidebar
+          brand={brand}
+          appLabel={appLabel}
+          homeHref={homeHref}
+          primaryNav={primaryNav}
+          primaryNavGroups={primaryNavGroups}
+          settingsNav={settingsNav}
+          user={user}
+        />
+      )}
       <SidebarInset className="bg-background text-foreground min-w-0">
         <AdminTopbar
           brand={brand}
@@ -85,6 +92,19 @@ export function DashboardShell({
       </SidebarInset>
     </SidebarProvider>
   );
+}
+
+/**
+ * On phones the sidebar is a sheet: close it once a link in it has moved to
+ * another page, so the page is not left hidden behind the sheet.
+ */
+function CloseMobileSidebarOnNavigate() {
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
+  return null;
 }
 
 /** @deprecated use {@link DashboardShell} — kept for AZ-wave migration */

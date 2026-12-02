@@ -78,7 +78,8 @@ function NavGroup({
   );
 }
 
-function BrandHeader({ brand, appLabel, homeHref }: Pick<SidebarProps, "brand" | "appLabel" | "homeHref">) {
+/** Workspace logo, name and app label; links home. Shared with the settings sidebar. */
+export function BrandHeader({ brand, appLabel, homeHref }: Pick<SidebarProps, "brand" | "appLabel" | "homeHref">) {
   return (
     <Link
       href={homeHref}
