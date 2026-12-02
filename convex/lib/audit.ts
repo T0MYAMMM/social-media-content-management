@@ -2,6 +2,9 @@
 // summaries with secret redaction, and the numbered-page maths. Writing lives
 // in lib/auditWrite.ts, reading in audit.ts. Tested in tests/audit.test.ts.
 
+import { pageTotals as basePageTotals, pageWindow as basePageWindow, type PageWindow } from "./paging";
+
+export type { PageWindow };
 export type AuditSeverity = "info" | "warn" | "alert";
 
 /** Every action Cadence records, with its default severity. */
@@ -98,26 +101,19 @@ export function cleanText(text: string | undefined): string | undefined {
   return flat ? formatValue(flat) : undefined;
 }
 
-// ---- Numbered pagination --------------------------------------------------
+// ---- Numbered pagination (shared maths in lib/paging.ts) ------------------
 
 export const AUDIT_PAGE_SIZE_DEFAULT = 25;
 export const AUDIT_PAGE_SIZE_MAX = 100;
 /** Newest matching entries a page query will look at (see audit.ts `list`). */
 export const AUDIT_SCAN_CAP = 1000;
 
-export type PageWindow = { page: number; pageSize: number; start: number; end: number };
-
-/** Normalise page/pageSize and return the slice to read: [start, end). */
+/** Normalise page/pageSize for the audit log (25 by default). */
 export function pageWindow(page: number | undefined, pageSize: number | undefined): PageWindow {
-  const size = Math.min(AUDIT_PAGE_SIZE_MAX, Math.max(1, Math.floor(pageSize ?? AUDIT_PAGE_SIZE_DEFAULT)));
-  const p = Math.max(1, Math.floor(page ?? 1));
-  const start = (p - 1) * size;
-  return { page: p, pageSize: size, start, end: start + size };
+  return basePageWindow(page, pageSize, { defaultSize: AUDIT_PAGE_SIZE_DEFAULT, maxSize: AUDIT_PAGE_SIZE_MAX });
 }
 
 /** Totals for the page bar. `capped` means there are more than `cap` matches. */
 export function pageTotals(matched: number, pageSize: number, cap: number = AUDIT_SCAN_CAP) {
-  const capped = matched > cap;
-  const total = Math.min(matched, cap);
-  return { total, capped, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+  return basePageTotals(matched, pageSize, cap);
 }
