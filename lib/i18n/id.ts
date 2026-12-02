@@ -67,7 +67,7 @@ export const id: Dictionary = {
   },
   shell: {
     skipToContent: "Langsung ke konten",
-    appLabel: "Panel Admin",
+    appLabel: "Ruang kerja konten",
     searchPlaceholder: "Cari ide, konten, media…",
     notifications: "Notifikasi",
     toggleSidebar: "Buka/tutup sidebar",

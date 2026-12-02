@@ -66,7 +66,7 @@ export const en = {
   },
   shell: {
     skipToContent: "Skip to content",
-    appLabel: "Admin Panel",
+    appLabel: "Content workspace",
     searchPlaceholder: "Search ideas, content, media…",
     notifications: "Notifications",
     toggleSidebar: "Toggle sidebar",
