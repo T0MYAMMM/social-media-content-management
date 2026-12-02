@@ -7,6 +7,7 @@ import { ArrowRight, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Brand, Cta, NavItem } from "../types/common";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Shared public site nav. Per-template config:
@@ -30,6 +31,7 @@ export function SiteNav({
   extras?: React.ReactNode;
 }) {
   const pathname = usePathname() ?? "";
+  const t = useT();
   const [open, setOpen] = React.useState(false);
   return (
     <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
@@ -73,7 +75,7 @@ export function SiteNav({
             size="icon"
             className="size-11 md:hidden"
             onClick={() => setOpen((o) => !o)}
-            aria-label="Toggle menu"
+            aria-label={t.landing.toggleMenu}
           >
             {open ? <X className="size-4" /> : <Menu className="size-4" />}
           </Button>

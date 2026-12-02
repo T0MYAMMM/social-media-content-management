@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { IconBrandGithub, IconBrandLinkedin, IconBrandX, IconBrandYoutube } from "@tabler/icons-react";
 import { Separator } from "@/components/ui/separator";
 import type { Brand, FooterColumn } from "../types/common";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Shared public footer. Per-template config:
@@ -34,6 +35,7 @@ export function SiteFooter({
   socials?: Array<{ Icon: React.ElementType; href?: string }>;
   belowBrand?: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <footer className="border-t border-border/60 bg-background">
       <div className={`mx-auto grid max-w-6xl gap-8 px-6 py-12 md:grid-cols-${Math.min(4, columns.length + 2)}`}>
@@ -75,7 +77,7 @@ export function SiteFooter({
       </div>
       <Separator />
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-5 text-xs text-muted-foreground">
-        <p>© {new Date().getFullYear()} {copyrightHolder ?? brand.brandName}. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} {copyrightHolder ?? brand.brandName}. {t.landing.rights}</p>
         {tagline && (
           <p className="inline-flex items-center gap-1">
             {tagline}

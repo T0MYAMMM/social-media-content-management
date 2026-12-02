@@ -1,16 +1,20 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, Bot, Instagram, AtSign, Images, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppMock } from "./AppMock";
+import { useT } from "@/lib/i18n/provider";
 
 const TRUST = [
-  { icon: Instagram, label: "Instagram" },
-  { icon: AtSign, label: "Threads" },
-  { icon: Bot, label: "AI copilot" },
-  { icon: Images, label: "Your media, anywhere" },
-];
+  { icon: Instagram, key: "instagram" },
+  { icon: AtSign, key: "threads" },
+  { icon: Bot, key: "ai" },
+  { icon: Images, key: "media" },
+] as const;
 
 export function Hero() {
+  const h = useT().landing.hero;
   return (
     <section className="relative overflow-hidden">
       {/* warm radial wash behind the hero */}
@@ -27,7 +31,7 @@ export function Hero() {
           <div className="reveal flex justify-center" style={{ ["--d" as string]: "0s" }}>
             <span className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-3 py-1 text-xs text-muted-foreground shadow-[var(--shadow-soft)]">
               <Sparkles className="size-3.5 text-brand" />
-              The content OS for Instagram &amp; Threads
+              {h.badge}
             </span>
           </div>
 
@@ -35,16 +39,14 @@ export function Hero() {
             className="reveal mt-6 text-balance text-5xl sm:text-6xl md:text-7xl"
             style={{ ["--d" as string]: "0.06s" }}
           >
-            Run your whole content rhythm — from spark to published.
+            {h.title}
           </h1>
 
           <p
             className="reveal mx-auto mt-6 max-w-2xl text-pretty text-lg text-muted-foreground"
             style={{ ["--d" as string]: "0.12s" }}
           >
-            Cadence is the calm, single system for social teams: capture ideas,
-            produce posts, schedule, and ship to Instagram and Threads — with an
-            AI copilot that actually sounds like your brand.
+            {h.body}
           </p>
 
           <div
@@ -53,12 +55,12 @@ export function Hero() {
           >
             <Button asChild size="lg" className="bg-brand text-brand-foreground hover:bg-brand/90">
               <Link href="/dashboard">
-                Open the console
+                {h.primary}
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link href="#pipeline">See the pipeline</Link>
+              <Link href="#pipeline">{h.secondary}</Link>
             </Button>
           </div>
 
@@ -66,10 +68,10 @@ export function Hero() {
             className="reveal mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-muted-foreground"
             style={{ ["--d" as string]: "0.24s" }}
           >
-            {TRUST.map(({ icon: Icon, label }) => (
-              <li key={label} className="inline-flex items-center gap-2">
+            {TRUST.map(({ icon: Icon, key }) => (
+              <li key={key} className="inline-flex items-center gap-2">
                 <Icon className="size-4 text-brand" />
-                {label}
+                {h.trust[key]}
               </li>
             ))}
           </ul>

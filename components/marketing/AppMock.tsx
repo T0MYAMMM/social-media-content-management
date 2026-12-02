@@ -1,34 +1,18 @@
+"use client";
+
 import { Lightbulb, PenSquare, CalendarDays, Check } from "lucide-react";
+import { useT } from "@/lib/i18n/provider";
 
 const COLUMNS = [
-  {
-    title: "Ideation",
-    icon: Lightbulb,
-    cards: ["Q3 'behind the build' series", "Reply-guy thread on shipping"],
-    tone: "muted",
-  },
-  {
-    title: "Production",
-    icon: PenSquare,
-    cards: ["Carousel — 5 retention tips", "Reel script + hook draft"],
-    tone: "brand",
-  },
-  {
-    title: "Scheduled",
-    icon: CalendarDays,
-    cards: ["Tue 9:00 — IG carousel", "Wed 12:30 — Threads quote"],
-    tone: "muted",
-  },
-  {
-    title: "Published",
-    icon: Check,
-    cards: ["Mon — Reel · 41k reach", "Sun — Thread · 880 replies"],
-    tone: "muted",
-  },
+  { key: "ideation", icon: Lightbulb, tone: "muted" },
+  { key: "production", icon: PenSquare, tone: "brand" },
+  { key: "scheduled", icon: CalendarDays, tone: "muted" },
+  { key: "published", icon: Check, tone: "muted" },
 ] as const;
 
 /** Stylized browser-framed kanban mock of the Cadence console. */
 export function AppMock() {
+  const c = useT().landing.mock;
   return (
     <div className="mx-auto max-w-5xl overflow-hidden rounded-xl border border-border/60 bg-card shadow-[var(--shadow-lift)]">
       {/* browser chrome */}
@@ -37,7 +21,7 @@ export function AppMock() {
         <span className="size-3 rounded-full bg-border" />
         <span className="size-3 rounded-full bg-border" />
         <div className="ml-3 flex h-6 flex-1 items-center rounded-md border border-border/60 bg-background px-3 text-xs text-muted-foreground">
-          app.cadence.so/pipeline
+          {c.url}
         </div>
       </div>
 
@@ -46,14 +30,14 @@ export function AppMock() {
         {COLUMNS.map((col) => {
           const Icon = col.icon;
           return (
-            <div key={col.title} className="flex flex-col gap-3">
+            <div key={col.key} className="flex flex-col gap-3">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Icon
                   className={col.tone === "brand" ? "size-4 text-brand" : "size-4 text-muted-foreground"}
                 />
-                {col.title}
+                {c.columns[col.key]}
               </div>
-              {col.cards.map((card, i) => (
+              {c.cards[col.key].map((card, i) => (
                 <div
                   key={card}
                   className={[

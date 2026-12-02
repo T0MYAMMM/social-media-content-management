@@ -20,8 +20,6 @@ import {
 import type {
   AdminNavGroup,
   AdminNavItem,
-  FooterColumn,
-  NavItem,
   User,
 } from "@/components/templates/_shared/types/common";
 import type { State } from "./types";
@@ -37,29 +35,6 @@ export const ADMIN_PANEL_BASE = paths.adminPanelBase;
 export const WORKSPACE_BASE = paths.workspaceBase;
 /** @deprecated use ADMIN_PANEL_BASE */
 export const ADMIN_BASE = ADMIN_PANEL_BASE;
-
-// Marketing landing nav — anchors into the single-page product site.
-export const PUBLIC_NAV: NavItem[] = [
-  { label: "Pipeline", href: `${PUBLIC_BASE}/#pipeline` },
-  { label: "Copilot", href: `${PUBLIC_BASE}/#copilot` },
-  { label: "Analytics", href: `${PUBLIC_BASE}/#analytics` },
-  { label: "Pricing", href: `${PUBLIC_BASE}/#pricing` },
-];
-
-export const PUBLIC_CTA = { label: "Open the console", href: `${PUBLIC_BASE}/dashboard` };
-
-export const FOOTER_COLUMNS: FooterColumn[] = [
-  { heading: "Product", items: PUBLIC_NAV },
-  {
-    heading: "Legal",
-    items: [
-      { label: "Privacy", href: "#" },
-      { label: "Terms", href: "#" },
-    ],
-  },
-];
-
-export const FOOTER_TAGLINE = "Cadence · the social content OS";
 
 export const OWNER_USER: User = {
   name: DEFAULT_SITE_CONFIG.ownerName,

@@ -1,45 +1,28 @@
+"use client";
+
 import { LineChart, Inbox, Instagram, AtSign, TrendingUp } from "lucide-react";
 import { Section, Eyebrow } from "./Section";
 import { Card } from "@/components/ui/card";
+import { useT } from "@/lib/i18n/provider";
 
 const BARS = [38, 52, 44, 61, 70, 66, 84];
-const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 const SPARK = "M0 34 L20 30 L40 32 L60 22 L80 24 L100 14 L120 16 L140 6";
 
 const MESSAGES = [
-  {
-    icon: Instagram,
-    handle: "@maya.builds",
-    text: "this carousel saved me a whole afternoon 🙏",
-    platform: "Instagram · DM",
-  },
-  {
-    icon: AtSign,
-    handle: "@devnotes",
-    text: "where do you keep the full thread? need to bookmark",
-    platform: "Threads · reply",
-  },
-  {
-    icon: Instagram,
-    handle: "@studio.kn",
-    text: "do you take freelance? loved the last reel",
-    platform: "Instagram · comment",
-  },
-];
+  { icon: Instagram, handle: "@maya.builds", key: "one" },
+  { icon: AtSign, handle: "@devnotes", key: "two" },
+  { icon: Instagram, handle: "@studio.kn", key: "three" },
+] as const;
 
 export function Analytics() {
+  const c = useT().landing.analytics;
   return (
     <Section id="analytics" className="reveal">
       <div className="max-w-2xl">
-        <Eyebrow>Analytics &amp; inbox</Eyebrow>
-        <h2 className="mt-4 text-4xl sm:text-5xl">
-          See what&apos;s working — and never miss a reply.
-        </h2>
-        <p className="mt-4 text-lg text-muted-foreground">
-          Growth and engagement in plain numbers, plus a unified inbox that pulls
-          every comment and DM from Instagram and Threads into one queue.
-        </p>
+        <Eyebrow>{c.eyebrow}</Eyebrow>
+        <h2 className="mt-4 text-4xl sm:text-5xl">{c.title}</h2>
+        <p className="mt-4 text-lg text-muted-foreground">{c.body}</p>
       </div>
 
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
@@ -48,7 +31,7 @@ export function Analytics() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-medium">
               <LineChart className="size-4 text-brand" />
-              Reach · this week
+              {c.reach}
             </div>
             <span className="inline-flex items-center gap-1 rounded-md bg-brand/10 px-2 py-1 text-xs font-medium text-brand">
               <TrendingUp className="size-3" />
@@ -68,13 +51,13 @@ export function Analytics() {
                     style={{ height: `${h}%` }}
                   />
                 </div>
-                <span className="text-xs text-muted-foreground">{DAYS[i]}</span>
+                <span className="text-xs text-muted-foreground">{c.days[i]}</span>
               </div>
             ))}
           </div>
 
           <div className="mt-6 border-t border-border/60 pt-4">
-            <p className="text-xs text-muted-foreground">Follower growth · 30 days</p>
+            <p className="text-xs text-muted-foreground">{c.growth}</p>
             <svg
               viewBox="0 0 140 40"
               className="mt-2 h-12 w-full"
@@ -93,10 +76,10 @@ export function Analytics() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Inbox className="size-4 text-brand" />
-              Unified inbox
+              {c.inbox}
             </div>
             <span className="rounded-md border border-border/60 px-2 py-1 text-xs text-muted-foreground">
-              3 unread
+              {c.unread}
             </span>
           </div>
 
@@ -114,9 +97,9 @@ export function Analytics() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="truncate text-sm font-medium">{m.handle}</span>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">{m.platform}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{c.messages[m.key].platform}</span>
                     </div>
-                    <p className="mt-0.5 truncate text-sm text-muted-foreground">{m.text}</p>
+                    <p className="mt-0.5 truncate text-sm text-muted-foreground">{c.messages[m.key].text}</p>
                   </div>
                 </li>
               );
