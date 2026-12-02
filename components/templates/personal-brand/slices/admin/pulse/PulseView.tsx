@@ -19,18 +19,19 @@ import {
 
 import {
   useAccounts,
-  useItems,
   useMetrics,
   useStore,
   useBrand,
+  withId,
 } from "@/components/templates/personal-brand/shared/store";
-import type { PostMetric } from "@/components/templates/personal-brand/shared/types";
+import type { ContentItem, PostMetric } from "@/components/templates/personal-brand/shared/types";
 import { StatCard } from "@/components/templates/_shared/ui/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { StatusChip } from "../pipeline/StatusChip";
 import { platformMeta, stageFill, stageMark } from "../pipeline/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/hooks/use-now";
+import { useLastResult } from "@/hooks/use-list-params";
 import { PageTitle } from "@/components/shared/page-title";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
@@ -39,11 +40,8 @@ import { useCanEdit } from "@/hooks/use-me";
 
 const engScore = (m: PostMetric) => m.likes + m.comments + m.shares + m.saves;
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
 export function PulseView() {
   const { ready } = useStore();
-  const items = useItems();
   const ideaCounts = useQuery(api.ideas.counts);
   // The Inbox is paged, so the unread count and newest unread come from their own query.
   const unreadSummary = useQuery(api.interactions.unreadSummary);
@@ -60,21 +58,16 @@ export function PulseView() {
     [f],
   );
 
-  const drafts = items.filter((i) => i.stage === "ideation" || i.stage === "production").length;
+  // Content is not loaded in full, so the counts and the queue come from the server.
+  // `now` is rounded to the minute so the subscription changes once a minute at most.
   const now = useNow(60_000);
-  const scheduledThisWeek = items.filter(
-    (i) => (i.stage === "scheduled" || i.stage === "publishing") && i.scheduledAt && i.scheduledAt >= now && i.scheduledAt <= now + WEEK_MS,
-  ).length;
+  // The last result stays on screen while the next minute's loads.
+  const content = useLastResult(useQuery(api.contentViews.pulse, { now: Math.floor(now / 60_000) * 60_000 }));
+  const countText = (c: { count: number; capped: boolean } | undefined) =>
+    c ? `${f.number(c.count)}${c.capped ? "+" : ""}` : "…";
   const totalFollowers = accounts.reduce((a, acc) => a + acc.followers, 0);
 
-  const upNext = React.useMemo(
-    () =>
-      items
-        .filter((i) => i.stage === "scheduled" && i.scheduledAt)
-        .sort((a, b) => (a.scheduledAt ?? 0) - (b.scheduledAt ?? 0))
-        .slice(0, 4),
-    [items],
-  );
+  const upNext = React.useMemo(() => withId<ContentItem>(content?.upNext), [content]);
 
   const needsIdeas = ideaCounts ? openIdeas(ideaCounts) : undefined;
   const recentUnread = unreadSummary?.recent ?? [];
@@ -84,7 +77,9 @@ export function PulseView() {
     [metrics],
   );
 
-  if (!ready || unreadSummary === undefined || needsIdeas === undefined) return <PulseSkeleton />;
+  if (!ready || unreadSummary === undefined || needsIdeas === undefined || content === undefined) {
+    return <PulseSkeleton />;
+  }
 
   return (
     <div className="reveal space-y-6">
@@ -109,14 +104,14 @@ export function PulseView() {
           icon={PenLine}
           iconClassName={stageMark.production}
           label={p.drafts}
-          value={drafts}
+          value={countText(content?.drafts)}
           href="/dashboard/admin/pipeline"
         />
         <StatCard
           icon={CalendarClock}
           iconClassName={stageMark.scheduled}
           label={p.scheduledWeek}
-          value={scheduledThisWeek}
+          value={countText(content?.scheduledThisWeek)}
           href="/dashboard/admin/calendar"
         />
         <StatCard

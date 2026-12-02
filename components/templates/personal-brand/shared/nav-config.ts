@@ -43,7 +43,7 @@ export const OWNER_USER: User = {
 export type NavCount = { count: number; capped: boolean };
 
 /** Sidebar counts for tables the store does not load in full. */
-export type NavBadges = { unread?: NavCount; openIdeas?: NavCount };
+export type NavBadges = { unread?: NavCount; openIdeas?: NavCount; inProduction?: NavCount; scheduled?: NavCount };
 
 /**
  * Build admin primary nav with live counts from the store and the badge
@@ -52,10 +52,6 @@ export type NavBadges = { unread?: NavCount; openIdeas?: NavCount };
  */
 export function buildAdminPrimaryNav(state: State, t: Dictionary, badges: NavBadges = {}): AdminNavItem[] {
   const l = t.shell.items;
-  const inProduction = state.items.filter((i) => i.stage === "production").length;
-  const scheduled = state.items.filter(
-    (i) => i.stage === "scheduled" || i.stage === "publishing" || i.stage === "failed",
-  ).length;
   return [
     { id: "pulse", label: l.pulse, href: ADMIN_BASE, icon: LayoutDashboard, count: null },
     {
@@ -66,9 +62,9 @@ export function buildAdminPrimaryNav(state: State, t: Dictionary, badges: NavBad
       count: badges.openIdeas?.count || null,
       countCapped: badges.openIdeas?.capped,
     },
-    { id: "studio", label: l.studio, href: `${ADMIN_BASE}/studio`, icon: PenSquare, count: inProduction || null },
+    { id: "studio", label: l.studio, href: `${ADMIN_BASE}/studio`, icon: PenSquare, count: badges.inProduction?.count || null, countCapped: badges.inProduction?.capped },
     { id: "pipeline", label: l.pipeline, href: `${ADMIN_BASE}/pipeline`, icon: Columns3, count: null },
-    { id: "calendar", label: l.calendar, href: `${ADMIN_BASE}/calendar`, icon: CalendarDays, count: scheduled || null },
+    { id: "calendar", label: l.calendar, href: `${ADMIN_BASE}/calendar`, icon: CalendarDays, count: badges.scheduled?.count || null, countCapped: badges.scheduled?.capped },
     { id: "gallery", label: l.gallery, href: `${ADMIN_BASE}/gallery`, icon: Images, count: null },
     { id: "analytics", label: l.analytics, href: `${ADMIN_BASE}/analytics`, icon: LineChart, count: null },
     {

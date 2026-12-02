@@ -148,10 +148,7 @@ function Provider({ children }: { children: React.ReactNode }) {
   const mAiUpsert = useMutation(api.aiConfig.upsert);
 
   const knownIds = React.useMemo(
-    () => ({
-      accounts: new Set(state.accounts.map((a) => a.id)),
-      items: new Set(state.items.map((i) => i.id)),
-    }),
+    () => ({ accounts: new Set(state.accounts.map((a) => a.id)) }),
     [state],
   );
 
@@ -183,8 +180,9 @@ function Provider({ children }: { children: React.ReactNode }) {
           await mIdeaStatus({ id: action.id as Id<"contentIdeas">, status: action.status });
           return;
         case "item.upsert": {
+          // Content is loaded per view (Pipeline, Calendar), so the id format tells an update from an insert.
           const { id, ...d } = omit(action.item, ITEM_READ_ONLY);
-          await (knownIds.items.has(id) ? mItemUpsert({ id: id as Id<"contentItems">, ...d }) : mItemUpsert(d));
+          await (isServerId(id) ? mItemUpsert({ id: id as Id<"contentItems">, ...d }) : mItemUpsert(d));
           return;
         }
         case "item.delete":

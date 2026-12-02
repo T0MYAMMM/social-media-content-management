@@ -25,9 +25,16 @@ export function DashboardShellClient({ children }: { children: ReactNode }) {
   // Inbox and Ideation are paged, so their badges come from count queries.
   const unread = useQuery(api.interactions.unreadSummary);
   const ideaCounts = useQuery(api.ideas.counts);
+  // Content is not loaded in full either (Pipeline and Calendar read it per view).
+  const contentCounts = useQuery(api.contentViews.navCounts);
   const primaryNavGroups = buildAdminNav(state, t, {
     showAdminPanel: !!me?.capabilities.manageWorkspace,
-    badges: { unread, openIdeas: ideaCounts && openIdeas(ideaCounts) },
+    badges: {
+      unread,
+      openIdeas: ideaCounts && openIdeas(ideaCounts),
+      inProduction: contentCounts?.production,
+      scheduled: contentCounts?.scheduled,
+    },
   });
 
   // Real signed-in admin (falls back to the template default before load).
