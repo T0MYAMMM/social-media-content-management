@@ -11,13 +11,18 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { SERIES_30D } from "./seed";
-
-const CONFIG = {
-  views: { label: "Views", color: "var(--chart-1)" },
-  sessions: { label: "Sessions", color: "var(--chart-2)" },
-} satisfies ChartConfig;
+import { useT } from "@/lib/i18n/provider";
 
 export function TrafficChart() {
+  const a = useT().adminBlocks.analytics;
+  const config = React.useMemo(
+    () =>
+      ({
+        views: { label: a.views, color: "var(--chart-1)" },
+        sessions: { label: a.sessions, color: "var(--chart-2)" },
+      }) satisfies ChartConfig,
+    [a],
+  );
   const data = React.useMemo(
     () =>
       SERIES_30D.map((p) => ({
@@ -29,7 +34,7 @@ export function TrafficChart() {
   );
 
   return (
-    <ChartContainer config={CONFIG} className="h-[260px] w-full">
+    <ChartContainer config={config} className="h-[260px] w-full">
       <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id="fillViews" x1="0" y1="0" x2="0" y2="1">

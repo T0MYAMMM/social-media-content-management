@@ -17,6 +17,9 @@ import { useUsersBindings } from "./bindings";
 import { BlockHeader } from "../../ui/block-header";
 import { EmptyState } from "../../ui/empty-state";
 import type { RoleId, UserRow } from "./types";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n, useT } from "@/lib/i18n/provider";
+import { rich } from "@/lib/i18n/rich";
 
 /** Real admin-panel "User management" block. BS-canary pattern +
  *  CB-wave adapter pattern: data IO routed through useUsersBindings()
@@ -29,16 +32,18 @@ export function UsersBlockView() {
 
   const activeCount = users.filter((u) => u.status === "active").length;
   const pendingCount = users.filter((u) => u.status === "pending").length;
+  const t = useT();
+  const c = t.adminBlocks.users;
 
   return (
     <div className="space-y-6 p-6">
       <BlockHeader
-        title="User management"
-        meta={`${activeCount} active · ${pendingCount} pending · ${users.length} total · 4 system roles`}
+        title={c.title}
+        meta={fmt(c.meta, { active: activeCount, pending: pendingCount, total: users.length })}
         actions={
           <Button size="sm" className="gap-1.5">
             <UserPlus className="size-3.5" />
-            Invite member
+            {c.invite}
           </Button>
         }
       />
@@ -49,18 +54,18 @@ export function UsersBlockView() {
             <div className="flex items-center gap-2">
               <Shield className="size-3.5 text-muted-foreground" />
               <Badge variant="outline" className={"text-xs uppercase " + r.badgeClass}>
-                {r.label}
+                {c.roles[r.id].label}
               </Badge>
               <span className="ml-auto text-xs tabular-nums text-muted-foreground">
                 {users.filter((u) => u.role === r.id).length}
               </span>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">{r.description}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{c.roles[r.id].description}</p>
             <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-              {r.capabilities.slice(0, 2).map((c) => (
-                <li key={c} className="flex items-start gap-1.5">
+              {c.roles[r.id].caps.map((cap) => (
+                <li key={cap} className="flex items-start gap-1.5">
                   <span className="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground/40" />
-                  <span>{c}</span>
+                  <span>{cap}</span>
                 </li>
               ))}
             </ul>
@@ -70,16 +75,16 @@ export function UsersBlockView() {
 
       <section className="rounded-lg border bg-card">
         <div className="flex items-center justify-between border-b px-4 py-2">
-          <h2 className="text-sm font-semibold">Members</h2>
+          <h2 className="text-sm font-semibold">{c.members}</h2>
           <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs">
             <Plus className="size-3" />
-            Add manually
+            {c.addManually}
           </Button>
         </div>
         <div className="divide-y">
           {users.length === 0 ? (
             <div className="p-2">
-              <EmptyState icon={UserPlus} label="No members yet" hint="Invite someone to get started." />
+              <EmptyState icon={UserPlus} label={c.noMembers} hint={c.noMembersHint} />
             </div>
           ) : (
             users.map((u: UserRow) => (
@@ -95,9 +100,9 @@ export function UsersBlockView() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Demo data: resets on browser reload. Real implementation backed by{" "}
-        <code className="rounded bg-muted px-1 py-0.5 text-xs">rbac-roles</code> slice +
-        Convex auth (per <code className="rounded bg-muted px-1 py-0.5 text-xs">eject-spec.md</code>).
+        {rich(t.adminBlocks.demoNote, {
+          slice: <code className="rounded bg-muted px-1 py-0.5 text-xs">rbac-roles</code>,
+        })}
       </p>
     </div>
   );
@@ -113,6 +118,8 @@ function UserRow({
   onRevoke: () => void;
 }) {
   const role = ROLES.find((r) => r.id === user.role);
+  const { t, f } = useI18n();
+  const c = t.adminBlocks.users;
   return (
     <div className="flex items-center gap-3 px-4 py-3">
       <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
@@ -125,26 +132,26 @@ function UserRow({
         </p>
       </div>
       {user.status !== "active" && (
-        <Badge variant="outline" className="text-xs capitalize">
-          {user.status}
+        <Badge variant="outline" className="text-xs">
+          {c.statuses[user.status as keyof typeof c.statuses] ?? user.status}
         </Badge>
       )}
       {role && (
         <Badge variant="outline" className={"text-xs uppercase " + role.badgeClass}>
-          {role.label}
+          {c.roles[role.id].label}
         </Badge>
       )}
       <p className="hidden font-mono text-xs text-muted-foreground sm:block">
-        {new Date(user.lastActive).toLocaleDateString()}
+        {f.date(new Date(user.lastActive))}
       </p>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-7" aria-label={`Actions for ${user.name}`}>
+          <Button variant="ghost" size="icon" className="size-7" aria-label={fmt(c.actionsFor, { name: user.name })}>
             <MoreHorizontal className="size-3.5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuLabel className="text-xs uppercase">Change role</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs uppercase">{c.changeRole}</DropdownMenuLabel>
           {ROLES.map((r) => (
             <DropdownMenuItem
               key={r.id}
@@ -152,12 +159,12 @@ function UserRow({
               disabled={r.id === user.role}
             >
               <span className={"size-1.5 rounded-full " + r.badgeClass.split(" ")[0]} />
-              {r.label}
+              {c.roles[r.id].label}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={onRevoke} className="text-destructive">
-            Revoke access
+            {c.revoke}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { ACTION_META, SEVERITY_META } from "./seed";
 import { DiffTree } from "./diff-tree";
 import type { AuditEventRow, AuditSeverity } from "./types";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function EventRow({
   event,
@@ -21,6 +23,8 @@ export function EventRow({
   const sev = SEVERITY_META[event.severity];
   const expandable = !!event.diff && Object.keys(event.diff).length > 0;
   const isExpanded = !!expanded && expandable;
+  const { t, f } = useI18n();
+  const c = t.adminBlocks.auditLog;
 
   return (
     <div className="px-4 py-3">
@@ -30,7 +34,7 @@ export function EventRow({
         onClick={expandable ? onToggleExpand : undefined}
         disabled={!expandable}
         aria-expanded={isExpanded}
-        aria-label={expandable ? `${isExpanded ? "Collapse" : "Expand"} diff for ${event.entityLabel}` : undefined}
+        aria-label={expandable ? fmt(isExpanded ? c.collapseDiff : c.expandDiff, { entity: event.entityLabel }) : undefined}
         className={
           "flex h-auto w-full items-start justify-start gap-3 whitespace-normal rounded p-0 text-left font-normal " +
           (expandable ? "-mx-4 -my-3 cursor-pointer px-4 py-3 hover:bg-muted/30" : "hover:bg-transparent disabled:opacity-100")
@@ -43,14 +47,14 @@ export function EventRow({
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="font-medium">{event.actor.name}</span>
             <Badge variant="outline" className={"text-xs uppercase " + action.tone}>
-              {action.label}
+              {c.actions[event.action]}
             </Badge>
             <span className="text-muted-foreground">{event.entityType}</span>
             <ChevronRight className="size-3 text-muted-foreground/50" />
             <span className="truncate">{event.entityLabel}</span>
             {event.severity !== "info" && (
               <Badge variant="outline" className={"text-xs uppercase " + sev.tone}>
-                {sev.label}
+                {c.severities[event.severity]}
               </Badge>
             )}
             {expandable && (
@@ -70,7 +74,7 @@ export function EventRow({
           )}
           <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
             <History className="size-3" />
-            <time dateTime={event.at}>{formatRelative(event.at)}</time>
+            <time dateTime={event.at}>{f.relative(new Date(event.at).getTime())}</time>
             {event.ipAddress && (
               <>
                 <span>·</span>
@@ -115,16 +119,3 @@ export function SeverityCard({
   );
 }
 
-function formatRelative(iso: string): string {
-  const then = new Date(iso).getTime();
-  const now = Date.now();
-  const diff = Math.max(0, now - then);
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString();
-}

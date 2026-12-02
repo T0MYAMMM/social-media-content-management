@@ -17,6 +17,8 @@ import { MODELS, PROVIDERS, TIER_META } from "./seed";
 import { Knob, Stat } from "./knobs";
 import { SectionHeader } from "../../ui/section-header";
 import type { AiConfig, ProviderId } from "./types";
+import { useT } from "@/lib/i18n/provider";
+import { rich } from "@/lib/i18n/rich";
 
 export function ModelTab({
   config,
@@ -27,18 +29,19 @@ export function ModelTab({
 }) {
   const activeModel = MODELS.find((m) => m.id === config.activeModelId)!;
   const activeProvider = PROVIDERS.find((p) => p.id === activeModel.provider)!;
+  const c = useT().adminBlocks.aiConfig;
   return (
     <div className="space-y-4">
       <div className="overflow-hidden rounded-lg border bg-card">
         <SectionHeader
           icon={Sparkles}
-          title="Active model"
+          title={c.activeModel}
           right={
             <Badge
               variant="outline"
               className={"text-xs uppercase " + TIER_META[activeModel.tier].tone}
             >
-              {TIER_META[activeModel.tier].label}
+              {c.tiers[activeModel.tier]}
             </Badge>
           }
         />
@@ -47,7 +50,7 @@ export function ModelTab({
             value={config.activeModelId}
             onValueChange={(id) => setConfig((c) => ({ ...c, activeModelId: id }))}
           >
-            <SelectTrigger aria-label="Active model">
+            <SelectTrigger aria-label={c.activeModel}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -60,7 +63,7 @@ export function ModelTab({
                     <SelectItem key={m.id} value={m.id}>
                       {m.label}{" "}
                       <span className="ml-1 text-xs text-muted-foreground">
-                        · {m.contextWindowK}K · ${m.inputCostUSD}/${m.outputCostUSD} per 1M
+                        · {m.contextWindowK}K · ${m.inputCostUSD}/${m.outputCostUSD} {c.perMillion}
                       </span>
                     </SelectItem>
                   ))}
@@ -69,21 +72,22 @@ export function ModelTab({
             </SelectContent>
           </Select>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <Stat label="Context" value={`${activeModel.contextWindowK}K`} />
-            <Stat label="Input $/1M" value={`$${activeModel.inputCostUSD}`} />
-            <Stat label="Output $/1M" value={`$${activeModel.outputCostUSD}`} />
+            <Stat label={c.context} value={`${activeModel.contextWindowK}K`} />
+            <Stat label={c.inputCost} value={`$${activeModel.inputCostUSD}`} />
+            <Stat label={c.outputCost} value={`$${activeModel.outputCostUSD}`} />
           </div>
         </div>
         <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-          Routed via <code className="rounded bg-muted px-1 py-0.5">{activeProvider.label}</code>{" "}
-          adapter. Fallback chain: Sonnet → Haiku → GPT-4o mini.
+          {rich(c.routedVia, {
+            provider: <code className="rounded bg-muted px-1 py-0.5">{activeProvider.label}</code>,
+          })}
         </p>
       </div>
 
       <div className="overflow-hidden rounded-lg border bg-card">
         <SectionHeader
           icon={Bot}
-          title="System prompt & sampling"
+          title={c.systemPromptTitle}
           right={
             <span className="font-mono text-xs tabular-nums text-muted-foreground">
               {config.systemPrompt.length} / 4000
@@ -97,11 +101,11 @@ export function ModelTab({
             rows={4}
             className="font-mono text-xs"
             maxLength={4000}
-            aria-label="System prompt"
+            aria-label={c.systemPrompt}
           />
           <div className="grid gap-4 md:grid-cols-2">
             <Knob
-              label="Temperature"
+              label={c.temperature}
               value={config.temperature}
               min={0}
               max={1}
@@ -110,7 +114,7 @@ export function ModelTab({
               onChange={(v) => setConfig((c) => ({ ...c, temperature: v }))}
             />
             <Knob
-              label="Max output tokens"
+              label={c.maxTokens}
               value={config.maxOutputTokens}
               min={256}
               max={8192}

@@ -17,6 +17,9 @@ import { EventRow, SeverityCard } from "./event-row";
 import { BlockHeader } from "../../ui/block-header";
 import { EmptyState } from "../../ui/empty-state";
 import type { AuditAction, AuditSeverity } from "./types";
+import { fmt } from "@/lib/i18n/format";
+import { useT } from "@/lib/i18n/provider";
+import { rich } from "@/lib/i18n/rich";
 
 /** Real admin-panel "Audit log" block — second BS-pattern impl
  *  (after users). Pure client demo: filter chips + search + table.
@@ -28,6 +31,8 @@ export function AuditLogBlockView() {
   const [severityFilter, setSeverityFilter] = React.useState<AuditSeverity | "all">("all");
   const [query, setQuery] = React.useState("");
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
+  const t = useT();
+  const c = t.adminBlocks.auditLog;
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -53,20 +58,20 @@ export function AuditLogBlockView() {
   return (
     <div className="space-y-6 p-6">
       <BlockHeader
-        title="Audit log"
-        meta={`${events.length} events · ${alertCount} alerts · ${warnCount} warnings · ${infoCount} info`}
+        title={c.title}
+        meta={fmt(c.meta, { events: events.length, alerts: alertCount, warnings: warnCount, info: infoCount })}
         actions={
           <Button variant="outline" size="sm" className="gap-1.5">
             <Download className="size-3.5" />
-            Export CSV
+            {c.exportCsv}
           </Button>
         }
       />
 
       <section className="grid gap-3 md:grid-cols-3">
-        <SeverityCard tone="info" label="Info" count={infoCount} icon={CheckCircle2} />
-        <SeverityCard tone="warn" label="Warnings" count={warnCount} icon={Shield} />
-        <SeverityCard tone="alert" label="Alerts" count={alertCount} icon={AlertTriangle} />
+        <SeverityCard tone="info" label={c.info} count={infoCount} icon={CheckCircle2} />
+        <SeverityCard tone="warn" label={c.warnings} count={warnCount} icon={Shield} />
+        <SeverityCard tone="alert" label={c.alerts} count={alertCount} icon={AlertTriangle} />
       </section>
 
       <section className="rounded-lg border bg-card">
@@ -76,15 +81,16 @@ export function AuditLogBlockView() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search actor, entity, diff…"
+              placeholder={c.searchPlaceholder}
+              aria-label={c.searchPlaceholder}
               className="h-8 pl-8 text-xs"
             />
           </div>
           <div className="flex items-center gap-1">
             <Filter className="size-3 text-muted-foreground" />
-            <span className="text-xs uppercase text-muted-foreground">Action</span>
+            <span className="text-xs uppercase text-muted-foreground">{c.action}</span>
           </div>
-          <div role="radiogroup" aria-label="Filter by action" className="flex flex-wrap gap-1">
+          <div role="radiogroup" aria-label={c.filterAction} className="flex flex-wrap gap-1">
             {actionOptions.map((a) => (
               <Button
                 key={a}
@@ -94,16 +100,16 @@ export function AuditLogBlockView() {
                 size="sm"
                 variant={actionFilter === a ? "secondary" : "ghost"}
                 onClick={() => setActionFilter(a)}
-                className="h-6 rounded-full border border-border px-2 text-xs capitalize"
+                className="h-6 rounded-full border border-border px-2 text-xs"
               >
-                {a === "all" ? "All" : ACTION_META[a].label}
+                {a === "all" ? c.all : c.actions[a]}
               </Button>
             ))}
           </div>
         </div>
 
-        <div role="radiogroup" aria-label="Filter by severity" className="flex items-center gap-2 border-b px-4 py-2">
-          <span className="text-xs uppercase text-muted-foreground">Severity</span>
+        <div role="radiogroup" aria-label={c.filterSeverity} className="flex items-center gap-2 border-b px-4 py-2">
+          <span className="text-xs uppercase text-muted-foreground">{c.severity}</span>
           {(["all", "info", "warn", "alert"] as const).map((s) => (
             <Button
               key={s}
@@ -113,9 +119,9 @@ export function AuditLogBlockView() {
               size="sm"
               variant={severityFilter === s ? "secondary" : "ghost"}
               onClick={() => setSeverityFilter(s)}
-              className="h-6 rounded-full border border-border px-2 text-xs capitalize"
+              className="h-6 rounded-full border border-border px-2 text-xs"
             >
-              {s}
+              {s === "all" ? c.all : c.severities[s]}
             </Button>
           ))}
           <span className="ml-auto text-xs tabular-nums text-muted-foreground">
@@ -128,8 +134,8 @@ export function AuditLogBlockView() {
             <div className="p-3">
               <EmptyState
                 icon={Filter}
-                label="No events match"
-                hint="Adjust action / severity / search to widen the view."
+                label={c.noMatch}
+                hint={c.noMatchHint}
               />
             </div>
           ) : (
@@ -146,10 +152,9 @@ export function AuditLogBlockView() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Demo data: resets on browser reload. Real implementation backed by{" "}
-        <code className="rounded bg-muted px-1 py-0.5 text-xs">audit-log</code> slice with Convex
-        bindings (per <code className="rounded bg-muted px-1 py-0.5 text-xs">AuditLogBindings</code>{" "}
-        contract).
+        {rich(t.adminBlocks.demoNote, {
+          slice: <code className="rounded bg-muted px-1 py-0.5 text-xs">audit-log</code>,
+        })}
       </p>
     </div>
   );

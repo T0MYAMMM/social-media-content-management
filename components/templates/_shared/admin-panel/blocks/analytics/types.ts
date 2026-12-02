@@ -35,9 +35,11 @@ export type FunnelStep = {
 };
 
 export type KpiCardData = {
-  id: string;
+  id: "views" | "sessions" | "conv" | "bounce";
   label: string;
-  value: string;
+  /** A count, or a ratio (0.034 = 3.4%) when `unit` is "percent". */
+  value: number;
+  unit: "count" | "percent";
   /** Signed percent delta vs previous period. */
   deltaPct: number;
   hint: string;

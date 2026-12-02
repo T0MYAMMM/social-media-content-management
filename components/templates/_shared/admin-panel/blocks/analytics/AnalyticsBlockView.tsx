@@ -10,6 +10,8 @@ import { SourcesDonut } from "./sources-donut";
 import { FunnelList, TopPagesTable } from "./funnel-and-pages";
 import { BlockHeader } from "../../ui/block-header";
 import type { KpiCardData } from "./types";
+import { useI18n, useT } from "@/lib/i18n/provider";
+import { rich } from "@/lib/i18n/rich";
 
 /** Real admin-panel "Analytics" block — fourth BS-pattern impl
  *  (after users / audit-log / ai-config). Pure client demo: 4 KPI
@@ -23,16 +25,18 @@ import type { KpiCardData } from "./types";
 export function AnalyticsBlockView() {
   const { kpis } = useAnalyticsBindings();
   const [range, setRange] = React.useState<RangeLabel>("30d");
+  const t = useT();
+  const a = t.adminBlocks.analytics;
   return (
     <div className="space-y-6 p-6">
       <BlockHeader
-        title="Analytics"
-        meta="Page views, sessions, traffic sources, top pages, funnel"
+        title={a.title}
+        meta={a.meta}
         actions={
           <>
             <div
               role="radiogroup"
-              aria-label="Time range"
+              aria-label={a.timeRange}
               className="flex items-center gap-1 rounded-md border bg-card p-0.5"
             >
               {RANGE_LABELS.map((r) => (
@@ -52,11 +56,11 @@ export function AnalyticsBlockView() {
             </div>
             <Button variant="outline" size="sm" className="gap-1.5">
               <RefreshCcw className="size-3.5" />
-              Refresh
+              {a.refresh}
             </Button>
             <Button variant="outline" size="sm" className="gap-1.5">
               <Download className="size-3.5" />
-              Export
+              {a.export}
             </Button>
           </>
         }
@@ -70,7 +74,7 @@ export function AnalyticsBlockView() {
 
       <section className="rounded-lg border bg-card p-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Traffic, last 30 days</h2>
+          <h2 className="text-sm font-semibold">{a.traffic}</h2>
           <span className="text-xs uppercase text-muted-foreground">{range}</span>
         </div>
         <div className="mt-3">
@@ -80,13 +84,13 @@ export function AnalyticsBlockView() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-lg border bg-card p-4">
-          <h2 className="text-sm font-semibold">Traffic sources</h2>
+          <h2 className="text-sm font-semibold">{a.sources}</h2>
           <div className="mt-3">
             <SourcesDonut />
           </div>
         </section>
         <section className="rounded-lg border bg-card p-4">
-          <h2 className="text-sm font-semibold">Conversion funnel</h2>
+          <h2 className="text-sm font-semibold">{a.funnel}</h2>
           <div className="mt-3">
             <FunnelList />
           </div>
@@ -95,16 +99,16 @@ export function AnalyticsBlockView() {
 
       <section>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Top pages</h2>
-          <span className="text-xs text-muted-foreground">by views</span>
+          <h2 className="text-sm font-semibold">{a.topPages}</h2>
+          <span className="text-xs text-muted-foreground">{a.byViews}</span>
         </div>
         <TopPagesTable />
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Demo data: deterministic seed, resets on browser reload. Real impl backed by{" "}
-        <code className="rounded bg-muted px-1 py-0.5 text-xs">event-tracking</code> slice +
-        Convex events table.
+        {rich(t.adminBlocks.demoNote, {
+          slice: <code className="rounded bg-muted px-1 py-0.5 text-xs">event-tracking</code>,
+        })}
       </p>
     </div>
   );
@@ -114,17 +118,21 @@ function KpiCard({ kpi }: { kpi: KpiCardData }) {
   const up = kpi.deltaPct >= 0;
   const good = kpi.id === "bounce" ? !up : up;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
+  const { t, f } = useI18n();
+  const copy = t.adminBlocks.analytics.kpis[kpi.id];
   return (
     <div className="rounded-lg border bg-card p-3">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{kpi.label}</p>
-      <p className="mt-1 font-mono text-xl tabular-nums">{kpi.value}</p>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">{copy.label}</p>
+      <p className="mt-1 font-mono text-xl tabular-nums">
+        {kpi.unit === "percent" ? f.percent(kpi.value) : f.number(kpi.value)}
+      </p>
       <div className="mt-1 flex items-center gap-1.5 text-xs">
         <span className={good ? "text-success-text" : "text-danger-text"}>
           <Icon className="inline size-3" />
           {kpi.deltaPct > 0 ? "+" : ""}
-          {kpi.deltaPct.toFixed(1)}%
+          {f.percent(kpi.deltaPct / 100)}
         </span>
-        <span className="text-muted-foreground">{kpi.hint}</span>
+        <span className="text-muted-foreground">{copy.hint}</span>
       </div>
     </div>
   );

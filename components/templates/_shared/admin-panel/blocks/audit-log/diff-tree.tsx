@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ArrowRight } from "lucide-react";
+import { useT } from "@/lib/i18n/provider";
 
 /** CE-wave — expanded view under an audit event row. Shows each
  *  changed field as a key + before / after pair side-by-side.
@@ -13,14 +14,15 @@ export function DiffTree({
   diff: Record<string, { before: unknown; after: unknown }>;
 }) {
   const entries = Object.entries(diff);
+  const c = useT().adminBlocks.auditLog;
   if (entries.length === 0) return null;
   return (
     <div className="mt-2 overflow-hidden rounded-md border bg-muted/30">
       <div className="grid grid-cols-[140px_1fr_auto_1fr] gap-2 px-3 py-1.5 text-xs uppercase tracking-wide text-muted-foreground">
-        <span>Field</span>
-        <span>Before</span>
+        <span>{c.field}</span>
+        <span>{c.before}</span>
         <span aria-hidden />
-        <span>After</span>
+        <span>{c.after}</span>
       </div>
       <ul className="divide-y divide-border/50">
         {entries.map(([key, { before, after }]) => (
