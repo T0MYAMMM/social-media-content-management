@@ -34,6 +34,7 @@ import type * as http from "../http.js";
 import type * as ideas from "../ideas.js";
 import type * as interactions from "../interactions.js";
 import type * as media from "../media.js";
+import type * as members from "../members.js";
 import type * as ragChunks from "../ragChunks.js";
 import type * as seed from "../seed.js";
 import type * as settings from "../settings.js";
@@ -74,6 +75,7 @@ declare const fullApi: ApiFromModules<{
   ideas: typeof ideas;
   interactions: typeof interactions;
   media: typeof media;
+  members: typeof members;
   ragChunks: typeof ragChunks;
   seed: typeof seed;
   settings: typeof settings;
