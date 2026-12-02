@@ -284,43 +284,46 @@ export function GalleryView() {
         <DialogContent
           showCloseButton={false}
           aria-describedby={undefined}
-          className="flex h-dvh max-h-dvh w-screen max-w-none flex-col gap-0 overflow-y-auto rounded-none border-0 p-0 sm:max-w-none md:h-auto md:max-h-[85vh] md:w-max md:max-w-[90vw] md:flex-row md:overflow-hidden md:rounded-xl md:border"
+          className="flex h-dvh max-h-dvh w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:max-w-none md:h-auto md:max-h-[85vh] md:w-max md:max-w-[90vw] md:rounded-xl md:border"
         >
           {active && (
             <>
               <DialogTitle className="sr-only">{active.alt || g.mediaAsset}</DialogTitle>
-              <LightboxImage key={active.id} asset={active} alt={active.alt || g.mediaAssetAlt} />
-              <div className="space-y-4 p-5 md:w-80 md:shrink-0 md:overflow-y-auto">
-                <div className="flex min-h-9 items-center pr-10">
-                  <Badge variant="secondary">{sourceLabel(active.source)}</Badge>
-                </div>
-                <Meta label={g.altText} value={active.alt || g.noAlt} />
-                <Meta label={g.dimensions} value={`${active.width} × ${active.height}`} />
-                <Meta label={g.addedLabel} value={addedText(active.createdAt)} />
-                <div className="space-y-1.5">
-                  <p className="text-xs text-muted-foreground">{g.tags}</p>
-                  {active.tags.length > 0 ? (
-                    <div className="flex flex-wrap gap-1">
-                      {active.tags.map((tag) => (
-                        <Badge key={tag} variant="outline" className="text-xs">
-                          #{tag}
-                        </Badge>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">{g.noTags}</p>
+              {/* Only this wrapper scrolls (on mobile), so the close button below stays put. */}
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain md:flex-row md:overflow-hidden">
+                <LightboxImage key={active.id} asset={active} alt={active.alt || g.mediaAssetAlt} />
+                <div className="space-y-4 p-5 md:w-80 md:shrink-0 md:overflow-y-auto">
+                  <div className="flex min-h-9 items-center pr-10">
+                    <Badge variant="secondary">{sourceLabel(active.source)}</Badge>
+                  </div>
+                  <Meta label={g.altText} value={active.alt || g.noAlt} />
+                  <Meta label={g.dimensions} value={`${active.width} × ${active.height}`} />
+                  <Meta label={g.addedLabel} value={addedText(active.createdAt)} />
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-muted-foreground">{g.tags}</p>
+                    {active.tags.length > 0 ? (
+                      <div className="flex flex-wrap gap-1">
+                        {active.tags.map((tag) => (
+                          <Badge key={tag} variant="outline" className="text-xs">
+                            #{tag}
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">{g.noTags}</p>
+                    )}
+                  </div>
+                  {canEdit && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full gap-1.5 text-danger-text hover:text-danger-text"
+                      onClick={() => setPendingDelete(active)}
+                    >
+                      <Trash2 className="size-3.5" /> {t.common.delete}
+                    </Button>
                   )}
                 </div>
-                {canEdit && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full gap-1.5 text-danger-text hover:text-danger-text"
-                    onClick={() => setPendingDelete(active)}
-                  >
-                    <Trash2 className="size-3.5" /> {t.common.delete}
-                  </Button>
-                )}
               </div>
               {/* The one close button: top right of the modal, over the image on mobile. */}
               <DialogClose
