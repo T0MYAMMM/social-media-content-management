@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AtSign, Building2, Check, Compass, Palette, Sparkles, UserPlus } from "lucide-react";
+import { AtSign, Building2, CalendarDays, Check, Compass, Lightbulb, Palette, PenLine, Sparkles, UserPlus } from "lucide-react";
 import type { StepId } from "@/convex/lib/onboarding";
 import { BudGlyph, SeedGlyph, SproutGlyph } from "@/components/shared/stage-glyph";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,9 @@ const ICONS: Record<StepId, IconType> = {
   draft: ({ className }) => <SproutGlyph className={className} />,
   scheduled: ({ className }) => <BudGlyph className={className} />,
   tour: Compass,
+  tourIdeas: Lightbulb,
+  tourStudio: PenLine,
+  tourCalendar: CalendarDays,
 };
 
 /**
@@ -39,7 +42,7 @@ export function StepRow({
   done: boolean;
   href: string;
   primary: boolean;
-  /** Runs instead of following `href` (the viewer's tour step). */
+  /** Runs instead of following `href` (the tour steps). */
   onAction?: () => void;
 }) {
   const t = useT();

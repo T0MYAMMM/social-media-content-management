@@ -24,8 +24,44 @@ export const ARTICLE_IDS = [
 ] as const;
 export type ArticleId = (typeof ARTICLE_IDS)[number];
 
-export const STEP_IDS = ["workspace", "brand", "account", "ai", "team", "idea", "draft", "scheduled", "tour"] as const;
+export const STEP_IDS = [
+  "workspace",
+  "brand",
+  "account",
+  "ai",
+  "team",
+  "idea",
+  "draft",
+  "scheduled",
+  "tour",
+  "tourIdeas",
+  "tourStudio",
+  "tourCalendar",
+] as const;
 export type StepId = (typeof STEP_IDS)[number];
+
+/**
+ * Personal steps: taking a page's tour. They are done from the member's own
+ * progress (toursDone), not from workspace data, so an editor or viewer who
+ * joins a busy workspace still has something to work through.
+ */
+export const STEP_TOURS: Partial<Record<StepId, TourId>> = {
+  tour: "pulse",
+  tourIdeas: "ideas",
+  tourStudio: "studio",
+  tourCalendar: "calendar",
+};
+
+/** The tour a step asks for, or null for a workspace-data step. */
+export function stepTour(id: StepId): TourId | null {
+  return STEP_TOURS[id] ?? null;
+}
+
+/** Whether a tour step is done: the member finished that tour (skipping does not count). */
+export function tourStepDone(id: StepId, toursDone: readonly string[]): boolean {
+  const tour = stepTour(id);
+  return tour !== null && toursDone.includes(tour);
+}
 
 /** Where each step's call to action leads. */
 export const STEP_HREFS: Record<StepId, string> = {
@@ -38,11 +74,17 @@ export const STEP_HREFS: Record<StepId, string> = {
   draft: "/dashboard/admin/studio",
   scheduled: "/dashboard/admin/calendar",
   tour: "/dashboard/admin",
+  tourIdeas: "/dashboard/admin/ideas",
+  tourStudio: "/dashboard/admin/studio",
+  tourCalendar: "/dashboard/admin/calendar",
 };
 
 const MANAGER_STEPS: readonly StepId[] = ["workspace", "brand", "account", "ai", "team", "idea", "scheduled"];
-const EDITOR_STEPS: readonly StepId[] = ["idea", "draft", "scheduled"];
-const VIEWER_STEPS: readonly StepId[] = ["tour"];
+// Owner/admin steps count any workspace data (sample content included). Editors
+// and viewers also get personal tour steps, so their list is never "all set"
+// on day one just because the workspace already has content.
+const EDITOR_STEPS: readonly StepId[] = ["idea", "draft", "scheduled", "tourIdeas", "tourStudio"];
+const VIEWER_STEPS: readonly StepId[] = ["tour", "tourCalendar"];
 
 /** The checklist steps a role sees, in display order. `ai` is owner/admin only. */
 export function stepsForRole(role: Role): readonly StepId[] {

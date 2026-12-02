@@ -85,7 +85,8 @@ function GettingStarted() {
     }
   };
 
-  const progress = checklist ? checklistProgress(checklist.steps) : null;
+  // A hidden checklist comes back without steps, so there is no progress to show.
+  const progress = checklist && !checklist.dismissed ? checklistProgress(checklist.steps) : null;
 
   return (
     <section id="getting-started" aria-labelledby="help-getting-started" className="scroll-mt-20">
@@ -117,9 +118,9 @@ function GettingStarted() {
                   {fmt(t.getStarted.progress, { done: progress.done, total: progress.total })}
                 </span>
               </div>
-            ) : (
+            ) : checklist === undefined ? (
               <Skeleton className="mt-2 h-5 w-48" />
-            )}
+            ) : null}
           </div>
           <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
             {checklist?.dismissed ? (

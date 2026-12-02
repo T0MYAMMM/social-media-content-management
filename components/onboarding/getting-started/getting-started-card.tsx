@@ -5,9 +5,10 @@ import { useMutation, useQuery } from "convex/react";
 import { ChevronDown, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
+import { stepTour } from "@/convex/lib/onboarding";
 import type { Role } from "@/convex/lib/roles";
 import { Button } from "@/components/ui/button";
-import { useTour } from "@/components/onboarding/tour/provider";
+import { useLaunchTour } from "@/components/help/launch-tour";
 import { useCan } from "@/hooks/use-me";
 import { fmt } from "@/lib/i18n/format";
 import { useT } from "@/lib/i18n/provider";
@@ -56,7 +57,7 @@ function subtitleKey(role: Role): "manager" | "editor" | "viewer" {
 export function GettingStartedCard() {
   const checklist = useQuery(api.onboarding.checklist);
   const setDismissed = useMutation(api.onboarding.setChecklistDismissed);
-  const { startTour } = useTour();
+  const launchTour = useLaunchTour();
   const t = useT();
   const g = t.getStarted;
   const [collapsed, toggleCollapsed] = useCollapsed();
@@ -163,16 +164,20 @@ export function GettingStartedCard() {
       </div>
       {!collapsed && (
         <ul id={listId} className="divide-y divide-border">
-          {checklist.steps.map((step) => (
-            <StepRow
-              key={step.id}
-              id={step.id}
-              done={step.done}
-              href={step.href}
-              primary={step.id === firstOpen}
-              onAction={step.id === "tour" ? () => startTour("pulse") : undefined}
-            />
-          ))}
+          {checklist.steps.map((step) => {
+            // Tour steps start the tour (on its own page) instead of only linking there.
+            const tourId = stepTour(step.id);
+            return (
+              <StepRow
+                key={step.id}
+                id={step.id}
+                done={step.done}
+                href={step.href}
+                primary={step.id === firstOpen}
+                onAction={tourId ? () => launchTour(tourId) : undefined}
+              />
+            );
+          })}
         </ul>
       )}
     </section>

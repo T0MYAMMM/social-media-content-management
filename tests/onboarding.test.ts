@@ -16,9 +16,12 @@ import {
   removeId,
   resolveProgress,
   skipTourLists,
+  stepTour,
   stepsForRole,
+  tourStepDone,
   workspaceDone,
 } from "../convex/lib/onboarding";
+import { TOURS } from "../lib/onboarding/tours";
 import { providerStatus } from "../convex/lib/aiStatus";
 
 describe("stepsForRole", () => {
@@ -28,13 +31,20 @@ describe("stepsForRole", () => {
     expect(stepsForRole("admin")).toEqual(steps);
   });
 
-  it("gives editors the content steps and never ai", () => {
-    expect(stepsForRole("editor")).toEqual(["idea", "draft", "scheduled"]);
+  it("gives editors the content steps plus the Ideation and Studio tours, never ai", () => {
+    expect(stepsForRole("editor")).toEqual(["idea", "draft", "scheduled", "tourIdeas", "tourStudio"]);
     expect(stepsForRole("editor")).not.toContain("ai");
   });
 
-  it("gives viewers the Pulse tour only", () => {
-    expect(stepsForRole("viewer")).toEqual(["tour"]);
+  it("gives viewers the Pulse and Calendar tours", () => {
+    expect(stepsForRole("viewer")).toEqual(["tour", "tourCalendar"]);
+  });
+
+  it("always leaves editors and viewers a personal step, whatever the workspace holds", () => {
+    for (const role of ["editor", "viewer"] as const) {
+      const allData = { idea: true, draft: true, scheduled: true };
+      expect(buildSteps(role, allData).some((s) => !s.done)).toBe(true);
+    }
   });
 });
 
@@ -44,11 +54,16 @@ describe("buildSteps", () => {
       { id: "idea", done: true, href: "/dashboard/admin/ideas" },
       { id: "draft", done: false, href: "/dashboard/admin/studio" },
       { id: "scheduled", done: false, href: "/dashboard/admin/calendar" },
+      { id: "tourIdeas", done: false, href: "/dashboard/admin/ideas" },
+      { id: "tourStudio", done: false, href: "/dashboard/admin/studio" },
     ]);
   });
 
   it("treats a missing flag as not done", () => {
-    expect(buildSteps("viewer", {})).toEqual([{ id: "tour", done: false, href: "/dashboard/admin" }]);
+    expect(buildSteps("viewer", {})).toEqual([
+      { id: "tour", done: false, href: "/dashboard/admin" },
+      { id: "tourCalendar", done: false, href: "/dashboard/admin/calendar" },
+    ]);
   });
 
   it("has an href for every step", () => {
@@ -161,5 +176,31 @@ describe("tour lists", () => {
       toursDone: ["studio"],
       toursSkipped: [],
     });
+  });
+});
+
+describe("tour steps", () => {
+  it("maps each tour step to its tour, and data steps to none", () => {
+    expect(stepTour("tour")).toBe("pulse");
+    expect(stepTour("tourIdeas")).toBe("ideas");
+    expect(stepTour("tourStudio")).toBe("studio");
+    expect(stepTour("tourCalendar")).toBe("calendar");
+    expect(stepTour("idea")).toBeNull();
+    expect(stepTour("scheduled")).toBeNull();
+  });
+
+  it("links each tour step to its tour's page", () => {
+    for (const id of STEP_IDS) {
+      const tour = stepTour(id);
+      if (tour) expect(STEP_HREFS[id]).toBe(TOURS[tour].route);
+    }
+  });
+
+  it("is done only once the tour is finished (a skip does not count)", () => {
+    expect(tourStepDone("tourCalendar", [])).toBe(false);
+    expect(tourStepDone("tourCalendar", ["pulse"])).toBe(false);
+    expect(tourStepDone("tourCalendar", ["calendar"])).toBe(true);
+    expect(tourStepDone("tour", ["pulse"])).toBe(true);
+    expect(tourStepDone("idea", ["pulse", "ideas"])).toBe(false);
   });
 });

@@ -919,6 +919,21 @@ export const id: Dictionary = {
         body: "Tur singkat satu menit untuk tahu letak semuanya.",
         cta: "Mulai tur",
       },
+      tourIdeas: {
+        title: "Ikuti tur Ide",
+        body: "Lihat cara ide dicatat, dinilai, lalu digerakkan ke Studio.",
+        cta: "Mulai tur",
+      },
+      tourStudio: {
+        title: "Ikuti tur Studio",
+        body: "Kenali tempat draf disimpan dan cara menulis serta menjadwalkan post.",
+        cta: "Mulai tur",
+      },
+      tourCalendar: {
+        title: "Ikuti tur Kalender",
+        body: "Temukan yang sudah dijadwalkan dan diterbitkan, per bulan atau sebagai daftar.",
+        cta: "Mulai tur",
+      },
     },
     sample: {
       title: "Mau melihat-lihat dulu?",

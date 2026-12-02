@@ -919,6 +919,21 @@ export const en = {
         body: "A one-minute look at where everything is.",
         cta: "Start tour",
       },
+      tourIdeas: {
+        title: "Take the Ideation tour",
+        body: "See how ideas are captured, scored and moved toward Studio.",
+        cta: "Start tour",
+      },
+      tourStudio: {
+        title: "Take the Studio tour",
+        body: "Learn where drafts live and how a post gets written and scheduled.",
+        cta: "Start tour",
+      },
+      tourCalendar: {
+        title: "Take the Calendar tour",
+        body: "Find what is scheduled and published, by month or as a list.",
+        cta: "Start tour",
+      },
     },
     sample: {
       title: "Want to look around first?",

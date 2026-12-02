@@ -19,6 +19,7 @@ import {
   resolveProgress,
   skipTourLists,
   stepsForRole,
+  tourStepDone,
   workspaceDone,
   ARTICLE_IDS,
   type ChecklistStep,
@@ -78,11 +79,17 @@ async function anyAccountConnected(ctx: QueryCtx): Promise<boolean> {
   return false;
 }
 
-/** More than one member, or an invite that is still pending. */
+/**
+ * More than one member, or an invite that is still pending: not accepted, not
+ * revoked and not yet expired. `Date.now()` is read when the query runs, and
+ * Convex re-runs a query only when data it read changes, so an invite that
+ * expires while Pulse is open keeps counting until then (or a reload). That is
+ * fine for a checklist hint; access checks never rely on it.
+ */
 async function hasTeam(ctx: QueryCtx): Promise<boolean> {
   if ((await ctx.db.query("users").take(2)).length > 1) return true;
   const now = Date.now();
-  // A pending invite was created within the invite lifetime, so only that range is read.
+  // Invites live INVITE_TTL_MS (lib/invites.ts), so a pending one was created within that range.
   const pending = await ctx.db
     .query("invites")
     .withIndex("by_createdAt", (q) => q.gt("createdAt", now - INVITE_TTL_MS))
@@ -113,19 +120,27 @@ async function stepDone(ctx: QueryCtx, id: StepId, row: Row | null): Promise<boo
     case "scheduled":
       return await anyItemIn(ctx, ["scheduled", "publishing", "published"]);
     case "tour":
-      return resolveProgress(row).toursDone.includes("pulse");
+    case "tourIdeas":
+    case "tourStudio":
+    case "tourCalendar":
+      return tourStepDone(id, resolveProgress(row).toursDone);
   }
 }
 
-/** Your getting-started checklist: the steps for your role and whether each is done. */
+/**
+ * Your getting-started checklist: the steps for your role and whether each is
+ * done. A dismissed checklist returns no steps (nothing shows them), so it
+ * costs one read.
+ */
 export const checklist = query({
   args: {},
   handler: async (ctx): Promise<{ role: Role; dismissed: boolean; steps: ChecklistStep[] }> => {
     const me = await requireRole(ctx, "viewer");
     const row = await loadRow(ctx, me.userId);
+    if (row?.checklistDismissedAt !== undefined) return { role: me.role, dismissed: true, steps: [] };
     const flags: StepFlags = {};
     for (const id of stepsForRole(me.role)) flags[id] = await stepDone(ctx, id, row);
-    return { role: me.role, dismissed: row?.checklistDismissedAt !== undefined, steps: buildSteps(me.role, flags) };
+    return { role: me.role, dismissed: false, steps: buildSteps(me.role, flags) };
   },
 });
 
