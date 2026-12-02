@@ -1,7 +1,7 @@
 import { internalMutation, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireAdmin } from "./lib/auth";
+import { requireRole } from "./lib/auth";
 
 // Demo seed for Cadence (social content OS).
 // - `seed:run`        — CLI/power use: wipes content then inserts (npx convex run seed:run).
@@ -291,7 +291,7 @@ export const run = internalMutation({
 export const seedSample = mutation({
   args: {},
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "admin");
     const hasItems = await ctx.db.query("contentItems").first();
     const hasAccounts = await ctx.db.query("socialAccounts").first();
     if (hasItems || hasAccounts) {

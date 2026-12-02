@@ -1,6 +1,7 @@
 import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
 import { ConvexError } from "convex/values";
+import type { MutationCtx } from "./_generated/server";
 
 // Zero-config admin onboarding:
 // - Fresh clone (no admin yet, no ADMIN_SIGNUP_KEY set): the FIRST signup claims
@@ -24,7 +25,9 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
     }),
   ],
   callbacks: {
-    async createOrUpdateUser(ctx, args) {
+    async createOrUpdateUser(rawCtx, args) {
+      // The library types ctx with a generic data model; it is this app's.
+      const ctx = rawCtx as unknown as MutationCtx;
       // Existing user signing in / linking → allow untouched.
       if (args.existingUserId) return args.existingUserId;
 
@@ -33,13 +36,13 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       if (email) {
         const existing = await ctx.db
           .query("users")
-          .filter((q) => q.eq(q.field("email"), email))
+          .withIndex("email", (q) => q.eq("email", email))
           .first();
         if (existing) return existing._id;
       }
 
-      // New account: allow if no owner exists yet (first claim) OR a signup key
-      // is configured (already validated in profile = invited admin).
+      // New account: the first one claims ownership; after that only a signup
+      // key (already validated in profile) lets someone in, as an editor.
       const firstUser = await ctx.db.query("users").first();
       const keyConfigured = !!process.env.ADMIN_SIGNUP_KEY;
       if (firstUser && !keyConfigured) {
@@ -49,6 +52,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       return ctx.db.insert("users", {
         email,
         name: (args.profile.name as string | undefined) ?? email,
+        role: firstUser ? "editor" : "owner",
       });
     },
   },

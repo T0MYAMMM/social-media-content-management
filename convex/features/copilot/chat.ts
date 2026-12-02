@@ -3,7 +3,7 @@
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
 import { api, internal } from "../../_generated/api";
-import { requireAdmin } from "../../lib/auth";
+import { requireRoleInAction } from "../../lib/auth";
 import { getEmbeddingProvider } from "../../lib/embeddingProvider";
 import { rateLimitNotice } from "../../lib/rateLimit";
 import { CONTEXT_SYSTEM_NOTE, renderContextBlock } from "../../lib/promptContext";
@@ -79,7 +79,7 @@ export const chat = action({
     ),
   },
   handler: async (ctx, { sessionId, prompt, history }): Promise<ChatResult> => {
-    const userId = await requireAdmin(ctx);
+    const { userId } = await requireRoleInAction(ctx, "editor");
     if (!prompt.trim()) return { ok: false, notice: "Please enter a message." };
     if (prompt.length > MAX_PROMPT_CHARS) {
       return {

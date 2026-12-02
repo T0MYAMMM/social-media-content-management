@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { requireAdmin } from "./lib/auth";
+import { requireRole } from "./lib/auth";
 
 const SOURCE = v.union(
   v.literal("upload"),
@@ -24,7 +24,7 @@ const FIELDS = {
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "viewer");
     return await ctx.db
       .query("mediaAssets")
       .withIndex("by_createdAt")
@@ -36,7 +36,7 @@ export const list = query({
 export const create = mutation({
   args: FIELDS,
   handler: async (ctx, data) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     return await ctx.db.insert("mediaAssets", { ...data, createdAt: Date.now() });
   },
 });
@@ -44,7 +44,7 @@ export const create = mutation({
 export const upsert = mutation({
   args: { id: v.optional(v.id("mediaAssets")), ...FIELDS },
   handler: async (ctx, { id, ...data }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     if (id) {
       await ctx.db.patch(id, data);
       return id;
@@ -56,7 +56,7 @@ export const upsert = mutation({
 export const remove = mutation({
   args: { id: v.id("mediaAssets") },
   handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     await ctx.db.delete(id);
   },
 });

@@ -216,6 +216,11 @@ export const en = {
     messageTooLong: "Message is too long (max {max} characters). Shorten it.",
     tooManyAi: "Too many AI requests. Try again in about {wait}.",
     threadsSyncFailed: "Threads sync failed: {detail}",
+    forbidden: "Your role does not allow this.",
+    ownerRoleLocked: "The owner's role cannot be changed. Transfer ownership instead.",
+    ownerRemove: "The owner cannot be removed.",
+    selfChange: "You cannot change your own role or remove yourself.",
+    memberNotFound: "Member not found.",
   },
   storeErrors: {
     accountUpsert: "Couldn't save the account",

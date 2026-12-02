@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { requireAdmin } from "./lib/auth";
+import { requireRole } from "./lib/auth";
 import { stripSecrets } from "./lib/accountTokens";
 
 // One-click backup / restore for the owner. Exports a structured JSON snapshot
@@ -24,7 +24,7 @@ const SNAPSHOT_VERSION = 2;
 export const exportAll = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "admin");
     const tables: Record<string, unknown[]> = {};
     for (const t of CONTENT_TABLES) {
       const rows = await ctx.db.query(t).collect();
@@ -47,7 +47,7 @@ function clean<T extends Record<string, unknown>>(doc: T): Omit<T, "_id" | "_cre
 export const importAll = mutation({
   args: { snapshot: v.any() },
   handler: async (ctx, { snapshot }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "owner");
     const tables = (snapshot?.tables ?? {}) as Record<string, Array<Record<string, unknown>>>;
 
     // 1. Wipe existing content (replace semantics — the owner is restoring).

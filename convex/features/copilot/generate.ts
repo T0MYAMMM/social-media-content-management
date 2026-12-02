@@ -3,7 +3,7 @@
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
 import { api, internal } from "../../_generated/api";
-import { requireAdmin } from "../../lib/auth";
+import { requireRoleInAction } from "../../lib/auth";
 import { getEmbeddingProvider } from "../../lib/embeddingProvider";
 import { rateLimitNotice } from "../../lib/rateLimit";
 import { CONTEXT_SYSTEM_NOTE, renderContextBlock } from "../../lib/promptContext";
@@ -39,7 +39,7 @@ function extractJsonArray(text: string): unknown[] {
 export const generateIdeas = action({
   args: { count: v.optional(v.number()) },
   handler: async (ctx, { count }): Promise<GenerateResult> => {
-    const userId = await requireAdmin(ctx);
+    const { userId } = await requireRoleInAction(ctx, "editor");
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) {
       return {

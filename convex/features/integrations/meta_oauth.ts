@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
 import { internal } from "../../_generated/api";
-import { requireAdmin } from "../../lib/auth";
+import { requireRoleInAction } from "../../lib/auth";
 import { MetaApiError } from "../../lib/metaGraph";
 import { sealToken } from "../../lib/tokenCrypto";
 import {
@@ -53,7 +53,7 @@ const notConfigured = (platform: Platform): string =>
 export const authorizeUrl = action({
   args: { platform: PLATFORM, redirectUri: v.string(), state: v.string() },
   handler: async (ctx, { platform, redirectUri, state }): Promise<AuthorizeResult> => {
-    await requireAdmin(ctx);
+    await requireRoleInAction(ctx, "admin");
     const app = appCredentials(platform);
     if (!app) return { ok: false, notice: notConfigured(platform) };
     if (!isAllowedRedirect(redirectUri)) {
@@ -72,7 +72,7 @@ export const exchangeCode = action({
     redirectUri: v.string(),
   },
   handler: async (ctx, { platform, accountId, code, redirectUri }): Promise<ExchangeResult> => {
-    await requireAdmin(ctx);
+    await requireRoleInAction(ctx, "admin");
     const app = appCredentials(platform);
     if (!app) return { ok: false, notice: notConfigured(platform) };
     if (!isAllowedRedirect(redirectUri)) {

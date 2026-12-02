@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
-import { requireAdmin } from "../../lib/auth";
+import { requireRoleInAction } from "../../lib/auth";
 
 // Google Photos search scaffold — KEY-GUARDED. Returns a normalized photo list
 // the image-picker tabs can render: { id, thumb, full, alt }[].
@@ -38,7 +38,7 @@ const CATEGORY_BY_TERM: Record<string, string> = {
 export const search = action({
   args: { query: v.string(), accessToken: v.optional(v.string()) },
   handler: async (ctx, { query, accessToken }): Promise<SearchResult> => {
-    await requireAdmin(ctx);
+    await requireRoleInAction(ctx, "editor");
     const token = accessToken ?? process.env.GOOGLE_PHOTOS_ACCESS_TOKEN;
     if (!token) {
       return {

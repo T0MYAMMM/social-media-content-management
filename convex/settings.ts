@@ -1,17 +1,16 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
-import { requireAdmin } from "./lib/auth";
+import { getMember, requireRole } from "./lib/auth";
 
 // Read of site config. Public callers (title/favicon/brand on the marketing
-// site) only get the branding fields; signed-in admins get the full row
+// site) only get the branding fields; signed-in members get the full row
 // (contact email, owner name, onboarding state) for the Settings UI.
 export const get = query({
   args: {},
   handler: async (ctx) => {
     const row = await ctx.db.query("siteSettings").first();
     if (!row) return null;
-    if (await getAuthUserId(ctx)) return row;
+    if (await getMember(ctx)) return row;
     return {
       ...row,
       ownerName: undefined,
@@ -41,7 +40,7 @@ const FIELDS = {
 export const upsert = mutation({
   args: FIELDS,
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "admin");
 
     const { markOnboarded, ...fields } = args;
     // strip undefined so we only patch provided fields

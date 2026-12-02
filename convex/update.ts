@@ -1,6 +1,5 @@
 import { action } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
-import { requireAdmin } from "./lib/auth";
+import { requireRoleInAction } from "./lib/auth";
 
 // In-app update channel.
 //
@@ -25,7 +24,7 @@ const UPSTREAM_VERSION_URL =
 export const fetchUpstreamVersion = action({
   args: {},
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireRoleInAction(ctx, "admin");
     if (!UPSTREAM_CHECK_ENABLED) return null;
     try {
       const res = await fetch(UPSTREAM_VERSION_URL, { cache: "no-store" } as RequestInit);
@@ -44,8 +43,7 @@ export const fetchUpstreamVersion = action({
 export const triggerDeploy = action({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) return { ok: false as const, reason: "unauthorized" as const };
+    await requireRoleInAction(ctx, "admin");
     const hook = process.env.VERCEL_DEPLOY_HOOK_URL;
     if (!hook) return { ok: false as const, reason: "no-hook" as const };
     try {

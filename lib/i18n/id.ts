@@ -217,6 +217,11 @@ export const id: Dictionary = {
     messageTooLong: "Pesan terlalu panjang (maks. {max} karakter). Persingkat.",
     tooManyAi: "Terlalu banyak permintaan AI. Coba lagi dalam sekitar {wait}.",
     threadsSyncFailed: "Sinkronisasi Threads gagal: {detail}",
+    forbidden: "Peran Anda tidak mengizinkan tindakan ini.",
+    ownerRoleLocked: "Peran pemilik tidak bisa diubah. Alihkan kepemilikan saja.",
+    ownerRemove: "Pemilik tidak bisa dihapus.",
+    selfChange: "Anda tidak bisa mengubah peran sendiri atau menghapus diri sendiri.",
+    memberNotFound: "Anggota tidak ditemukan.",
   },
   storeErrors: {
     accountUpsert: "Akun gagal disimpan",

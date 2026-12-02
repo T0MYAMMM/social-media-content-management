@@ -1,5 +1,5 @@
 import { action } from "../../_generated/server";
-import { requireAdmin } from "../../lib/auth";
+import { requireRoleInAction } from "../../lib/auth";
 
 // Integration status — reports which integrations are CONFIGURED (i.e. have
 // their required env present on the Convex deployment). Booleans only; never
@@ -21,7 +21,7 @@ type Status = {
 export const get = action({
   args: {},
   handler: async (ctx): Promise<Status> => {
-    await requireAdmin(ctx);
+    await requireRoleInAction(ctx, "admin");
     return {
       instagram: !!process.env.META_APP_ID && !!process.env.META_APP_SECRET,
       threads: !!process.env.THREADS_APP_ID && !!process.env.THREADS_APP_SECRET,

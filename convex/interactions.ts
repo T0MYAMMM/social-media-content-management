@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { PLATFORM } from "./schema";
-import { requireAdmin } from "./lib/auth";
+import { requireRole } from "./lib/auth";
 
 const TYPE = v.union(
   v.literal("comment"),
@@ -19,7 +19,7 @@ const STATUS = v.union(
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "viewer");
     return await ctx.db.query("interactions").order("desc").take(300);
   },
 });
@@ -39,7 +39,7 @@ export const upsert = mutation({
     ts: v.number(),
   },
   handler: async (ctx, { id, ...data }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     if (id) {
       await ctx.db.patch(id, data);
       return id;
@@ -51,7 +51,7 @@ export const upsert = mutation({
 export const setStatus = mutation({
   args: { id: v.id("interactions"), status: STATUS },
   handler: async (ctx, { id, status }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     await ctx.db.patch(id, { status });
   },
 });
@@ -59,7 +59,7 @@ export const setStatus = mutation({
 export const remove = mutation({
   args: { id: v.id("interactions") },
   handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     await ctx.db.delete(id);
   },
 });

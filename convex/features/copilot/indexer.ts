@@ -1,6 +1,6 @@
 import { action } from "../../_generated/server";
 import { internal } from "../../_generated/api";
-import { requireAdmin } from "../../lib/auth";
+import { requireRoleInAction } from "../../lib/auth";
 import { rateLimitNotice } from "../../lib/rateLimit";
 import { MAX_EMBED_TEXTS, MAX_EMBED_TEXT_CHARS } from "../../lib/aiLimits";
 
@@ -12,7 +12,7 @@ type ReindexResult =
 export const reindex = action({
   args: {},
   handler: async (ctx): Promise<ReindexResult> => {
-    const userId = await requireAdmin(ctx);
+    const { userId } = await requireRoleInAction(ctx, "editor");
     const limit = await ctx.runMutation(internal.copilot.takeRateLimit, {
       userId,
       bucket: "reindex",

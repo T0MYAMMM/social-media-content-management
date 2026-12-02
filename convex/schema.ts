@@ -24,8 +24,27 @@ export const STAGE = v.union(
   v.literal("failed"), // retries exhausted / non-retryable; see lastError
 );
 
+export const ROLE = v.union(v.literal("owner"), v.literal("admin"), v.literal("editor"), v.literal("viewer"));
+
 export default defineSchema({
   ...authTables,
+
+  // authTables.users plus an optional workspace role (lib/roles.ts). Rows
+  // without one resolve as before: the earliest user is the owner, the rest
+  // are editors.
+  users: defineTable({
+    name: v.optional(v.string()),
+    image: v.optional(v.string()),
+    email: v.optional(v.string()),
+    emailVerificationTime: v.optional(v.number()),
+    phone: v.optional(v.string()),
+    phoneVerificationTime: v.optional(v.number()),
+    isAnonymous: v.optional(v.boolean()),
+    role: v.optional(ROLE),
+  })
+    .index("email", ["email"])
+    .index("phone", ["phone"])
+    .index("by_role", ["role"]),
 
   // --- Connected accounts (IG + Threads). Token stored server-side only. ---
   socialAccounts: defineTable({

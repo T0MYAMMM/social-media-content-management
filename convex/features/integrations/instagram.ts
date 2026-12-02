@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { action } from "../../_generated/server";
 import { internal } from "../../_generated/api";
-import { requireAdmin } from "../../lib/auth";
+import { requireRoleInAction } from "../../lib/auth";
 import { resolveCredentials, type AccountRow } from "../../lib/accountTokens";
 import { MetaApiError } from "../../lib/metaGraph";
 import { openAccountForUse } from "../../lib/tokenCrypto";
@@ -23,7 +23,7 @@ type SyncResult =
 export const syncInstagram = action({
   args: { accountId: v.id("socialAccounts") },
   handler: async (ctx, { accountId }): Promise<SyncResult> => {
-    await requireAdmin(ctx);
+    await requireRoleInAction(ctx, "editor");
     const account = await ctx.runQuery(internal.accounts.getInternal, { id: accountId });
     if (!account || account.platform !== "instagram") {
       return { ok: false, notice: "Instagram account not found." };

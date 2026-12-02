@@ -1,11 +1,11 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { requireAdmin } from "./lib/auth";
+import { requireRole } from "./lib/auth";
 
 export const get = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "viewer");
     return await ctx.db.query("brandProfile").first();
   },
 });
@@ -25,7 +25,7 @@ const FIELDS = {
 export const upsert = mutation({
   args: FIELDS,
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
 
     const { markOnboarded, ...fields } = args;
     const patch: Record<string, unknown> = {};

@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { PLATFORM } from "./schema";
-import { requireAdmin } from "./lib/auth";
+import { requireRole } from "./lib/auth";
 import { redactAccount, type AccountRow } from "./lib/accountTokens";
 
 // Public shape is REDACTED: the access token never leaves the backend. Clients
@@ -9,7 +9,7 @@ import { redactAccount, type AccountRow } from "./lib/accountTokens";
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "viewer");
     const rows = await ctx.db.query("socialAccounts").order("desc").take(100);
     return rows.map((r) => redactAccount(r as AccountRow));
   },
@@ -22,7 +22,7 @@ export const list = query({
 export const scheduledCount = query({
   args: { platform: PLATFORM },
   handler: async (ctx, { platform }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "viewer");
     const CAP = 200;
     const rows = await ctx.db
       .query("contentItems")
@@ -104,7 +104,7 @@ export const upsert = mutation({
     lastSyncedAt: v.optional(v.number()),
   },
   handler: async (ctx, { id, ...data }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "admin");
     if (id) {
       await ctx.db.patch(id, data);
       return id;
@@ -116,7 +116,7 @@ export const upsert = mutation({
 export const remove = mutation({
   args: { id: v.id("socialAccounts") },
   handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "admin");
     await ctx.db.delete(id);
   },
 });
@@ -124,7 +124,7 @@ export const remove = mutation({
 export const setConnected = mutation({
   args: { id: v.id("socialAccounts"), connected: v.boolean() },
   handler: async (ctx, { id, connected }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "admin");
     // Disconnecting forgets the credentials. Connecting is only possible via
     // the OAuth flow (which stores the token), never by flipping the flag.
     if (connected) throw new ConvexError("Use Connect to link an account via OAuth.");

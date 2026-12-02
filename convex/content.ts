@@ -13,7 +13,7 @@ import {
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { PLATFORM, FORMAT, STAGE } from "./schema";
-import { requireAdmin } from "./lib/auth";
+import { requireRole, requireRoleInAction } from "./lib/auth";
 import {
   AMBIGUOUS_CONFIRM_NOTICE,
   canSetStageManually,
@@ -52,7 +52,7 @@ const toPatch = (p: PublishPatch) => p as Partial<Doc<"contentItems">>;
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "viewer");
     return await ctx.db
       .query("contentItems")
       .withIndex("by_createdAt")
@@ -77,7 +77,7 @@ export const upsert = mutation({
     externalId: v.optional(v.string()),
   },
   handler: async (ctx, { id, ...data }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     if (!id) {
       if (data.stage === "publishing" || data.stage === "failed") {
         throw new ConvexError("New items cannot start as publishing or failed.");
@@ -108,7 +108,7 @@ export const upsert = mutation({
 export const remove = mutation({
   args: { id: v.id("contentItems") },
   handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     const item = await ctx.db.get(id);
     if (item?.stage === "publishing") throw new ConvexError("This item is publishing right now.");
     await ctx.db.delete(id);
@@ -118,7 +118,7 @@ export const remove = mutation({
 export const setStage = mutation({
   args: { id: v.id("contentItems"), stage: STAGE },
   handler: async (ctx, { id, stage }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     const item = await ctx.db.get(id);
     if (!item) throw new ConvexError("Item not found.");
     const allowed = canSetStageManually(item, stage);
@@ -173,7 +173,7 @@ async function preflight(ctx: QueryCtx | MutationCtx, item: Doc<"contentItems">)
 export const schedule = mutation({
   args: { id: v.id("contentItems"), scheduledAt: v.number(), confirmAmbiguous: v.optional(v.boolean()) },
   handler: async (ctx, { id, scheduledAt, confirmAmbiguous }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     const item = await ctx.db.get(id);
     if (!item) throw new ConvexError("Item not found.");
     if (scheduledAt < Date.now() - 60_000) throw new ConvexError("Pick a time in the future.");
@@ -190,7 +190,7 @@ export const schedule = mutation({
 export const unschedule = mutation({
   args: { id: v.id("contentItems") },
   handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
+    await requireRole(ctx, "editor");
     const item = await ctx.db.get(id);
     if (!item) throw new ConvexError("Item not found.");
     try {
@@ -418,7 +418,7 @@ async function runPublish(
 export const publishNow = action({
   args: { id: v.id("contentItems"), confirmAmbiguous: v.optional(v.boolean()) },
   handler: async (ctx, { id, confirmAmbiguous }): Promise<RunResult> => {
-    await requireAdmin(ctx);
+    await requireRoleInAction(ctx, "editor");
     return await runPublish(ctx, id, true, confirmAmbiguous ?? false);
   },
 });
