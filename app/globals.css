@@ -84,6 +84,16 @@
   --pillar-7: #83870b; /* olive */
   --pillar-8: #b66c18; /* clay */
 
+  /* Charts, in fixed order: grape, then the scheduled, published, production and
+     ideation hue families of tokens-b.json. Stepped per mode so neighbours stay
+     apart (OKLab ΔE ≥ 15, colour-blind ΔE ≥ 8) and each mark keeps 3:1 on the
+     surface; checked with the dataviz palette validator. */
+  --chart-1: #773ac1;
+  --chart-2: #238cc6;
+  --chart-3: #428f53;
+  --chart-4: #8c451e;
+  --chart-5: #a88232;
+
   --shadow-drag: 0 2px 4px rgb(20 50 40 / 0.08), 0 16px 30px -12px rgb(20 50 40 / 0.24);
   --shadow-overlay: 0 4px 8px rgb(20 50 40 / 0.08), 0 24px 48px -16px rgb(20 50 40 / 0.28);
 }
@@ -143,6 +153,14 @@
   --warning-text: var(--warning-mark);
   --info-text: var(--stage-scheduled-mark);
 
+  /* Charts: same hues, deeper and more saturated than the dark marks, which
+     were too pale and too alike to tell series apart. */
+  --chart-1: #a96df9;
+  --chart-2: #307faf;
+  --chart-3: #2eab34;
+  --chart-4: #ab5e35;
+  --chart-5: #af9937;
+
   --shadow-drag: 0 2px 4px rgb(0 0 0 / 0.35), 0 14px 28px -10px rgb(0 0 0 / 0.6);
   --shadow-overlay: 0 4px 8px rgb(0 0 0 / 0.35), 0 24px 48px -16px rgb(0 0 0 / 0.65);
 }
@@ -196,13 +214,6 @@
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--line);
   --sidebar-ring: var(--focus);
-
-  /* Charts: the accent leads; further series use stage marks (3:1 on surfaces). */
-  --chart-1: var(--grape);
-  --chart-2: var(--stage-scheduled-mark);
-  --chart-3: var(--stage-published-mark);
-  --chart-4: var(--stage-production-mark);
-  --chart-5: var(--stage-ideation-mark);
 
   /* Elevation: level 0 is flat (no shadow). Legacy names map onto the levels. */
   --shadow-soft: none;
