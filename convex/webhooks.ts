@@ -10,6 +10,8 @@ import { ROLE } from "./schema";
 import { decryptToken, encryptToken } from "./lib/tokenCrypto";
 import { queueDelivery } from "./lib/webhookEmit";
 import {
+  AUTO_PAUSE_AFTER,
+  AUTO_PAUSE_REASON,
   DELIVERY_NOT_FAILED_MESSAGE,
   DELIVERY_NOT_FOUND_MESSAGE,
   DELIVERY_RETENTION_DAYS,
@@ -31,6 +33,7 @@ import {
   attemptStatus,
   buildBody,
   generateSecret,
+  healthAfterAttempt,
   isAllowLocalhost,
   nextRetryDelay,
   normaliseEvents,
@@ -81,6 +84,9 @@ function publicEndpoint(e: Doc<"webhookEndpoints">, createdByName: string | null
     createdByName,
     consecutiveFailures: e.consecutiveFailures,
     unhealthy: e.consecutiveFailures >= UNHEALTHY_AFTER,
+    /** Set when Cadence turned the endpoint off after AUTO_PAUSE_AFTER failures in a row. */
+    pausedAt: e.pausedAt ?? null,
+    pausedReason: e.pausedReason ?? null,
     lastAttemptAt: e.lastAttemptAt ?? null,
     lastSuccessAt: e.lastSuccessAt ?? null,
   };
@@ -102,6 +108,7 @@ export const config = query({
       retryDelaysSeconds: RETRY_DELAYS_MS.map((ms) => ms / 1000),
       maxAttempts: MAX_ATTEMPTS,
       unhealthyAfter: UNHEALTHY_AFTER,
+      autoPauseAfter: AUTO_PAUSE_AFTER,
       retentionDays: DELIVERY_RETENTION_DAYS,
       signatureHeader: SIGNATURE_HEADER,
     };
@@ -306,14 +313,17 @@ export const update = mutation({
   },
 });
 
-/** Turn an endpoint on or off. Turning it on clears the failure streak. */
+/** Turn an endpoint on or off. Turning it on clears the failure streak and any auto-pause. */
 export const setActive = mutation({
   args: { id: v.id("webhookEndpoints"), active: v.boolean() },
   handler: async (ctx, { id, active }) => {
     const me = await requireRole(ctx, "admin");
     const endpoint = await loadEndpoint(ctx, id);
     if (endpoint.active === active) return;
-    await ctx.db.patch(id, active ? { active, consecutiveFailures: 0 } : { active });
+    await ctx.db.patch(
+      id,
+      active ? { active, consecutiveFailures: 0, pausedAt: undefined, pausedReason: undefined } : { active },
+    );
     await writeAudit(ctx, me, {
       action: "webhook.toggle",
       targetType: "webhook",
@@ -501,13 +511,25 @@ export const recordAttempt = internalMutation({
     });
     if (delay !== null) await ctx.scheduler.runAfter(delay, internal.webhooks.deliver, { deliveryId });
 
-    // Only real sends count towards the endpoint's health.
-    const endpoint = final ? null : await ctx.db.get(d.endpointId);
+    // Only real sends count towards the endpoint's health: not test sends,
+    // and not attempts stopped before sending (`final`).
+    const endpoint = final || d.test ? null : await ctx.db.get(d.endpointId);
     if (endpoint) {
-      await ctx.db.patch(endpoint._id, {
-        lastAttemptAt: now,
-        ...(ok ? { lastSuccessAt: now, consecutiveFailures: 0 } : { consecutiveFailures: endpoint.consecutiveFailures + 1 }),
-      });
+      const health = healthAfterAttempt(endpoint, ok, now);
+      await ctx.db.patch(endpoint._id, health.patch);
+      if (health.autoPaused) {
+        await writeAudit(ctx, null, {
+          action: "webhook.toggle",
+          targetType: "webhook",
+          targetId: endpoint._id,
+          targetLabel: urlLabel(endpoint.url),
+          severity: "warn",
+          changes: [
+            { field: "active", before: "true", after: "false" },
+            { field: "pausedReason", after: AUTO_PAUSE_REASON },
+          ],
+        });
+      }
     }
   },
 });

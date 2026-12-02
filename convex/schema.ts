@@ -416,6 +416,10 @@ export default defineSchema({
     consecutiveFailures: v.number(), // failed attempts in a row; 0 after a success
     lastAttemptAt: v.optional(v.number()),
     lastSuccessAt: v.optional(v.number()),
+    // Set when Cadence turned the endpoint off after too many failures in a
+    // row (lib/webhooks.ts AUTO_PAUSE_AFTER); cleared when it is turned on.
+    pausedAt: v.optional(v.number()),
+    pausedReason: v.optional(v.string()),
   }).index("by_active", ["active"]),
   // One row per event per endpoint; kept 30 days. `body` is the exact JSON
   // sent (no secrets: allow-listed fields, redacted, capped at 64 KB).

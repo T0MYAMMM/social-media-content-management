@@ -30,7 +30,10 @@ export const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 3_600_000] 
 export const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
 /** Failed attempts in a row after which an endpoint is shown as unhealthy. */
 export const UNHEALTHY_AFTER = 5;
+/** Failed attempts in a row after which an endpoint is turned off (test sends don't count). */
+export const AUTO_PAUSE_AFTER = 20;
 export const REDIRECTED_MESSAGE = "The reply came through a redirect, which is not followed.";
+export const AUTO_PAUSE_REASON = `Turned off after ${AUTO_PAUSE_AFTER} failed attempts in a row.`;
 export const DELIVERY_RETENTION_DAYS = 30;
 export const SIGNATURE_HEADER = "X-Cadence-Signature";
 
@@ -233,6 +236,37 @@ export function nextRetryDelay(attempts: number): number | null {
 
 export function isSuccessStatus(status: number): boolean {
   return status >= 200 && status < 300;
+}
+
+export type EndpointHealth = { active: boolean; consecutiveFailures: number };
+export type HealthPatch = {
+  lastAttemptAt: number;
+  lastSuccessAt?: number;
+  consecutiveFailures: number;
+  active?: false;
+  pausedAt?: number;
+  pausedReason?: string;
+};
+
+/**
+ * The endpoint's health fields after one real (non-test) attempt. An active
+ * endpoint that reaches AUTO_PAUSE_AFTER failures in a row is turned off
+ * (`autoPaused`), which also stops its queued retries.
+ */
+export function healthAfterAttempt(
+  e: EndpointHealth,
+  ok: boolean,
+  now: number,
+): { patch: HealthPatch; autoPaused: boolean } {
+  if (ok) return { patch: { lastAttemptAt: now, lastSuccessAt: now, consecutiveFailures: 0 }, autoPaused: false };
+  const consecutiveFailures = e.consecutiveFailures + 1;
+  if (e.active && consecutiveFailures >= AUTO_PAUSE_AFTER) {
+    return {
+      patch: { lastAttemptAt: now, consecutiveFailures, active: false, pausedAt: now, pausedReason: AUTO_PAUSE_REASON },
+      autoPaused: true,
+    };
+  }
+  return { patch: { lastAttemptAt: now, consecutiveFailures }, autoPaused: false };
 }
 
 /**

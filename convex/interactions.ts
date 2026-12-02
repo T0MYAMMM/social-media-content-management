@@ -124,13 +124,13 @@ export const upsert = mutation({
     ts: v.number(),
   },
   handler: async (ctx, { id, ...data }) => {
-    await requireRole(ctx, "editor");
+    const me = await requireRole(ctx, "editor");
     if (id) {
       await ctx.db.patch(id, data);
       return id;
     }
     const newId = await ctx.db.insert("interactions", data);
-    await emitWebhook(ctx, "inbox.received", inboxEventData({ ...data, _id: newId }));
+    await emitWebhook(ctx, "inbox.received", inboxEventData({ ...data, _id: newId }), me.userId);
     return newId;
   },
 });

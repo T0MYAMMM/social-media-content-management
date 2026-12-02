@@ -60,9 +60,10 @@ async function emitPostEvent(
   ctx: MutationCtx,
   event: "post.published" | "post.failed" | "post.scheduled",
   id: Id<"contentItems">,
+  actor?: Id<"users">,
 ): Promise<void> {
   const item = await ctx.db.get(id);
-  if (item) await emitWebhook(ctx, event, postEventData(item));
+  if (item) await emitWebhook(ctx, event, postEventData(item), actor);
 }
 
 export const list = query({
@@ -161,8 +162,8 @@ export const setStage = mutation({
     if (stage === "scheduled") patch.attempts = 0;
     if (stage === "published" && !item.publishedAt) patch.publishedAt = Date.now();
     await ctx.db.patch(id, patch);
-    if (stage === "scheduled" && item.stage !== "scheduled") await emitPostEvent(ctx, "post.scheduled", id);
-    if (stage === "published" && item.stage !== "published") await emitPostEvent(ctx, "post.published", id);
+    if (stage === "scheduled" && item.stage !== "scheduled") await emitPostEvent(ctx, "post.scheduled", id, me.userId);
+    if (stage === "published" && item.stage !== "published") await emitPostEvent(ctx, "post.published", id, me.userId);
     if (stage === "published") {
       await writeAudit(ctx, me, {
         action: "content.markPublished",
@@ -221,7 +222,7 @@ export const schedule = mutation({
     } catch (e) {
       throw userError(e);
     }
-    await emitPostEvent(ctx, "post.scheduled", id);
+    await emitPostEvent(ctx, "post.scheduled", id, me.userId);
     await writeAudit(ctx, me, {
       action: "content.schedule",
       targetType: "content",

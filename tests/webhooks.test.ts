@@ -1,6 +1,8 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  AUTO_PAUSE_AFTER,
+  AUTO_PAUSE_REASON,
   MAX_ATTEMPTS,
   MAX_PAYLOAD_BYTES,
   RETRY_DELAYS_MS,
@@ -14,6 +16,7 @@ import {
   attemptStatus,
   buildBody,
   generateSecret,
+  healthAfterAttempt,
   inboxEventData,
   ipv6Groups,
   isAllowLocalhost,
@@ -262,5 +265,40 @@ describe("attemptStatus", () => {
 
   it("fails a reply that came through a followed redirect, whatever its status", () => {
     expect(attemptStatus({ status: 200, redirected: true })).toEqual({ ok: false, error: REDIRECTED_MESSAGE });
+  });
+});
+
+describe("healthAfterAttempt", () => {
+  const NOW = 1_800_000_000_000;
+
+  it("resets the streak on success", () => {
+    expect(healthAfterAttempt({ active: true, consecutiveFailures: 7 }, true, NOW)).toEqual({
+      patch: { lastAttemptAt: NOW, lastSuccessAt: NOW, consecutiveFailures: 0 },
+      autoPaused: false,
+    });
+  });
+
+  it("turns an active endpoint off when the streak reaches the limit", () => {
+    expect(healthAfterAttempt({ active: true, consecutiveFailures: AUTO_PAUSE_AFTER - 2 }, false, NOW)).toEqual({
+      patch: { lastAttemptAt: NOW, consecutiveFailures: AUTO_PAUSE_AFTER - 1 },
+      autoPaused: false,
+    });
+    expect(healthAfterAttempt({ active: true, consecutiveFailures: AUTO_PAUSE_AFTER - 1 }, false, NOW)).toEqual({
+      patch: {
+        lastAttemptAt: NOW,
+        consecutiveFailures: AUTO_PAUSE_AFTER,
+        active: false,
+        pausedAt: NOW,
+        pausedReason: AUTO_PAUSE_REASON,
+      },
+      autoPaused: true,
+    });
+  });
+
+  it("does not pause an endpoint that is already off", () => {
+    expect(healthAfterAttempt({ active: false, consecutiveFailures: AUTO_PAUSE_AFTER + 3 }, false, NOW)).toEqual({
+      patch: { lastAttemptAt: NOW, consecutiveFailures: AUTO_PAUSE_AFTER + 4 },
+      autoPaused: false,
+    });
   });
 });

@@ -120,9 +120,15 @@ same mutation as the change (`lib/webhookEmit.ts`) and sent by
   that came through a redirect, is a failure). Only the status code and
   timing are kept; the reply body is never read or stored. Failures are
   retried after 1 min, 5 min, 30 min and 2 h, then marked failed; an endpoint
-  shows as unhealthy after 5 failed attempts in a row. "Send test" makes one
-  attempt; a failed delivery can be sent again.
+  shows as unhealthy after 5 failed attempts in a row and is turned off after
+  20 (`pausedAt` / `pausedReason` in `webhooks.list`, audited as a system
+  toggle; turning it back on clears it). "Send test" makes one attempt and
+  does not count toward health; a failed delivery can be sent again.
   Deliveries are deleted after 30 days (daily cron).
+- **Event rate limit:** events caused by a member (inbox items, scheduling,
+  marking published) are limited to 20 per event type per minute and 200 per
+  hour per member; past that the change still happens but no webhook is sent.
+  Events from the publish cron are not limited.
 - **URL checks:** https on port 443 only; no user name or password; no
   `localhost`, `.local`, `.internal` (and similar) hosts or private, loopback,
   link-local, CGNAT or multicast IP literals, including encoded forms. IPv6
