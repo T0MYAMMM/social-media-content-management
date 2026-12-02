@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { ChevronsUpDown, ExternalLink, Languages, LogOut } from "lucide-react";
+import { ChevronsUpDown, ExternalLink, Languages, LogOut, Settings } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -29,6 +29,7 @@ import {
 import { LOCALES, LOCALE_NAMES, isLocale } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/provider";
 import type { User } from "../types/common";
+import { SETTINGS_BASE } from "@/components/settings/settings-nav";
 
 /**
  * Sidebar-footer account dropdown (shadcn "nav-user" pattern). Shows the
@@ -89,6 +90,12 @@ export function NavUser({ user, homeHref }: { user: User; homeHref: string }) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
+              <DropdownMenuItem asChild>
+                <Link href={SETTINGS_BASE}>
+                  <Settings className="size-4" />
+                  {t.userMenu.settings}
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href={homeHref} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="size-4" />
