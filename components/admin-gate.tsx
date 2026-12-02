@@ -11,11 +11,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useMounted } from "@/hooks/use-mounted";
 import { api } from "@/convex/_generated/api";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
+import { useT } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 function Spinner() {
+  const t = useT();
   return (
-    <div className="grid min-h-screen place-items-center text-muted-foreground">
-      <Loader2 className="size-6 animate-spin" />
+    <div role="status" className="grid min-h-screen place-items-center text-muted-foreground">
+      <Loader2 className="size-6 animate-spin" aria-hidden />
+      <span className="sr-only">{t.common.loading}</span>
     </div>
   );
 }
@@ -60,6 +64,8 @@ function LoginForm() {
   const [signupKey, setSignupKey] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const t = useT();
+  const a = t.auth;
 
   // Zero-touch admin: if the deployer set ADMIN_EMAIL/ADMIN_PASSWORD in Convex env,
   // create the owner automatically on first visit, then prompt sign-in.
@@ -74,11 +80,11 @@ function LoginForm() {
         if (r?.ok) {
           setFlow("signIn");
           if (r.email) setEmail(r.email);
-          setEnvNote("Akun admin dibuat dari env. Masuk dengan password kamu.");
+          setEnvNote(a.envNote);
         }
       })
       .catch(() => {});
-  }, [setup, bootstrap]);
+  }, [setup, bootstrap, a.envNote]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -92,10 +98,8 @@ function LoginForm() {
       const data = (err as { data?: unknown })?.data;
       const serverMsg = typeof data === "string" ? data : null;
       setError(
-        serverMsg ??
-          (flow === "signIn"
-            ? "Wrong email or password."
-            : "Sign-up failed. Use a valid email and a password of at least 8 characters."),
+        (serverMsg ? translateServerMessage(serverMsg, t) : null) ??
+          (flow === "signIn" ? a.wrongCredentials : a.signUpFailed),
       );
     } finally {
       setBusy(false);
@@ -108,17 +112,13 @@ function LoginForm() {
         <CardContent className="p-7">
           <div className="mb-6 flex items-center gap-2 text-brand">
             <Lock className="size-4" />
-            <span className="text-xs font-medium uppercase tracking-[0.2em]">Admin</span>
+            <span className="text-xs font-medium uppercase tracking-[0.2em]">{a.eyebrow}</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {flow === "signIn" ? "Sign in to Cadence" : "Create your admin account"}
+            {flow === "signIn" ? a.signInTitle : a.signUpTitle}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {flow === "signIn"
-              ? "Manage your content workspace."
-              : ownerClaimed
-                ? "Enter a setup key to add an admin."
-                : "You're the first here. Sign up to own this workspace."}
+            {flow === "signIn" ? a.signInBody : ownerClaimed ? a.keyBody : a.firstBody}
           </p>
           {envNote && (
             <p className="mt-3 rounded-md bg-brand/10 px-3 py-2 text-xs text-brand">{envNote}</p>
@@ -127,7 +127,7 @@ function LoginForm() {
             {flow === "signUp" && (
               <>
                 <div className="space-y-1.5">
-                  <Label htmlFor="auth-name">Name</Label>
+                  <Label htmlFor="auth-name">{a.name}</Label>
                   <Input
                     id="auth-name"
                     autoComplete="name"
@@ -137,7 +137,7 @@ function LoginForm() {
                 </div>
                 {keyRequired && (
                   <div className="space-y-1.5">
-                    <Label htmlFor="auth-setup-key">Setup key</Label>
+                    <Label htmlFor="auth-setup-key">{a.setupKey}</Label>
                     <Input
                       id="auth-setup-key"
                       autoComplete="off"
@@ -150,7 +150,7 @@ function LoginForm() {
               </>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor="auth-email">Email</Label>
+              <Label htmlFor="auth-email">{a.email}</Label>
               <Input
                 id="auth-email"
                 type="email"
@@ -161,7 +161,7 @@ function LoginForm() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="auth-password">Password</Label>
+              <Label htmlFor="auth-password">{a.password}</Label>
               <Input
                 id="auth-password"
                 type="password"
@@ -177,7 +177,7 @@ function LoginForm() {
               </p>
             )}
             <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? <Loader2 className="size-4 animate-spin" /> : flow === "signIn" ? "Sign in" : "Sign up"}
+              {busy ? <Loader2 className="size-4 animate-spin" /> : flow === "signIn" ? a.signIn : a.signUp}
             </Button>
           </form>
           {signupOpen && (
@@ -189,11 +189,7 @@ function LoginForm() {
               }}
               className="mt-4 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
-              {flow === "signIn"
-                ? ownerClaimed
-                  ? "Have a setup key? Add admin"
-                  : "Sign up as owner"
-                : "Already have an account? Sign in"}
+              {flow === "signIn" ? (ownerClaimed ? a.haveKey : a.signUpOwner) : a.haveAccount}
             </button>
           )}
         </CardContent>

@@ -10,6 +10,9 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { OAUTH_CALLBACK_PATH } from "@/convex/lib/metaOAuth";
 import { OAUTH_STORAGE_KEY } from "@/components/templates/_shared/hooks/use-meta-connect";
 import { Button } from "@/components/ui/button";
+import { fmt } from "@/lib/i18n/format";
+import { useT } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 const ACCOUNTS_HREF = "/dashboard/admin/accounts";
 
@@ -22,6 +25,8 @@ export function OAuthCallback() {
   const exchangeCode = useAction(api.features.integrations.meta_oauth.exchangeCode);
   const [view, setView] = React.useState<View>({ kind: "working" });
   const started = React.useRef(false);
+  const t = useT();
+  const o = t.oauth;
 
   React.useEffect(() => {
     if (started.current) return; // codes are single-use; never run twice (StrictMode)
@@ -40,13 +45,13 @@ export function OAuthCallback() {
       }
 
       if (denied) {
-        setView({ kind: "error", text: `Authorisation was cancelled or denied: ${denied}` });
+        setView({ kind: "error", text: fmt(o.denied, { reason: denied }) });
         return;
       }
       // CSRF guard: the state we generated before leaving must come back unchanged.
       const [platform, accountId] = (state ?? "").split(".");
       if (!code || !state || !expected || state !== expected || (platform !== "instagram" && platform !== "threads") || !accountId) {
-        setView({ kind: "error", text: "This connection link is invalid or has expired. Start again from Accounts." });
+        setView({ kind: "error", text: o.invalid });
         return;
       }
 
@@ -58,15 +63,17 @@ export function OAuthCallback() {
       })
         .then((res) => {
           if (!res.ok) {
-            setView({ kind: "error", text: res.notice });
+            setView({ kind: "error", text: translateServerMessage(res.notice, t) });
             return;
           }
-          setView({ kind: "done", text: "Connected. Taking you back to Accounts…" });
+          setView({ kind: "done", text: o.connected });
           setTimeout(() => router.replace(ACCOUNTS_HREF), 1200);
         })
-        .catch(() => setView({ kind: "error", text: "Could not complete the connection. Please try again." }));
+        .catch(() => setView({ kind: "error", text: o.failed }));
     };
     void finish();
+    // Runs once per mount; the dictionary only supplies text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, router, exchangeCode]);
 
   return (
@@ -74,7 +81,7 @@ export function OAuthCallback() {
       {view.kind === "working" && (
         <>
           <Loader2 className="size-8 animate-spin text-brand" />
-          <p className="text-sm text-muted-foreground">Finishing the connection…</p>
+          <p className="text-sm text-muted-foreground">{o.working}</p>
         </>
       )}
       {view.kind === "done" && (
@@ -88,7 +95,7 @@ export function OAuthCallback() {
           <AlertTriangle className="size-8 text-destructive" />
           <p className="text-sm text-destructive">{view.text}</p>
           <Button variant="outline" onClick={() => router.replace(ACCOUNTS_HREF)}>
-            Back to Accounts
+            {o.back}
           </Button>
         </>
       )}

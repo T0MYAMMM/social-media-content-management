@@ -11,8 +11,11 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { PillarLabel } from "@/components/shared/pillar-label";
+import { fmt } from "@/lib/i18n/format";
+import { useT } from "@/lib/i18n/provider";
+import { rich } from "@/lib/i18n/rich";
 
-const STEPS = ["Workspace", "Voice", "Pillars", "Content", "Done"];
+const STEP_COUNT = 5;
 
 /**
  * Post-claim onboarding. Captures workspace identity (settings) AND the brand
@@ -27,6 +30,8 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
   const [step, setStep] = React.useState(0);
   const [busy, setBusy] = React.useState(false);
   const [seeded, setSeeded] = React.useState(false);
+  const t = useT();
+  const o = t.onboarding;
 
   const [siteName, setSiteName] = React.useState("");
   const [ownerName, setOwnerName] = React.useState("");
@@ -89,25 +94,25 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
           <div className="mb-1 flex items-center gap-2 text-brand">
             <Sparkles className="size-4" />
             <span className="text-xs font-medium uppercase tracking-[0.2em]">
-              Cadence setup · {step + 1}/{STEPS.length}
+              {fmt(o.progress, { step: step + 1, total: STEP_COUNT })}
             </span>
           </div>
-          <Progress value={((step + 1) / STEPS.length) * 100} className="mb-5 mt-2 h-1.5" />
+          <Progress value={((step + 1) / STEP_COUNT) * 100} className="mb-5 mt-2 h-1.5" />
 
           {step === 0 && (
             <div className="space-y-4">
-              <Head title="Welcome to Cadence" sub="Let's set up your workspace. You can change all of this later." />
-              <Field label="Workspace / brand name">
-                <Input value={siteName} onChange={(e) => setSiteName(e.target.value)} placeholder="e.g. Cadence" />
+              <Head title={o.welcomeTitle} sub={o.welcomeBody} />
+              <Field label={o.workspaceName}>
+                <Input value={siteName} onChange={(e) => setSiteName(e.target.value)} placeholder={o.workspacePlaceholder} aria-label={o.workspaceName} />
               </Field>
-              <Field label="Your name">
-                <Input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Owner name" />
+              <Field label={o.yourName}>
+                <Input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder={o.yourNamePlaceholder} aria-label={o.yourName} />
               </Field>
-              <Field label="Default theme">
+              <Field label={o.defaultTheme}>
                 <div className="flex gap-2">
-                  {["light", "dark", "system"].map((t) => (
-                    <Button key={t} type="button" variant={themeDefault === t ? "default" : "outline"} size="sm" className="flex-1 capitalize" onClick={() => setThemeDefault(t)}>
-                      {t}
+                  {(["light", "dark", "system"] as const).map((mode) => (
+                    <Button key={mode} type="button" variant={themeDefault === mode ? "default" : "outline"} size="sm" className="flex-1" aria-pressed={themeDefault === mode} onClick={() => setThemeDefault(mode)}>
+                      {t.theme[mode]}
                     </Button>
                   ))}
                 </div>
@@ -117,37 +122,38 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
 
           {step === 1 && (
             <div className="space-y-4">
-              <Head title="Your brand voice" sub="This teaches the AI copilot how you sound. It grounds every idea and caption." />
-              <Field label="Voice: how you sound">
-                <Textarea value={voice} onChange={(e) => setVoice(e.target.value)} rows={3} placeholder="e.g. Warm, direct, a little witty. We talk like a smart friend, never a brochure." />
+              <Head title={o.voiceTitle} sub={o.voiceBody} />
+              <Field label={o.voice}>
+                <Textarea value={voice} onChange={(e) => setVoice(e.target.value)} rows={3} placeholder={o.voicePlaceholder} aria-label={o.voice} />
               </Field>
-              <Field label="Tone (a few words)">
-                <Input value={tone} onChange={(e) => setTone(e.target.value)} placeholder="confident · playful · concise" />
+              <Field label={o.tone}>
+                <Input value={tone} onChange={(e) => setTone(e.target.value)} placeholder={o.tonePlaceholder} aria-label={o.tone} />
               </Field>
-              <Field label="Audience: who you talk to">
-                <Textarea value={audience} onChange={(e) => setAudience(e.target.value)} rows={2} placeholder="Indie founders and creators building in public." />
+              <Field label={o.audience}>
+                <Textarea value={audience} onChange={(e) => setAudience(e.target.value)} rows={2} placeholder={o.audiencePlaceholder} aria-label={o.audience} />
               </Field>
-              <Field label="Goals">
-                <Textarea value={goals} onChange={(e) => setGoals(e.target.value)} rows={2} placeholder="Grow to 25k engaged followers; drive signups; build authority on content ops." />
+              <Field label={o.goals}>
+                <Textarea value={goals} onChange={(e) => setGoals(e.target.value)} rows={2} placeholder={o.goalsPlaceholder} aria-label={o.goals} />
               </Field>
             </div>
           )}
 
           {step === 2 && (
             <div className="space-y-4">
-              <Head title="Content pillars" sub="The 3–5 themes you post about. The copilot uses these to generate on-brand ideas." />
+              <Head title={o.pillarsTitle} sub={o.pillarsBody} />
               <div className="flex gap-2">
                 <Input
                   value={pillarDraft}
                   onChange={(e) => setPillarDraft(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPillar(); } }}
-                  placeholder="e.g. Behind the scenes"
+                  placeholder={o.pillarPlaceholder}
+                  aria-label={o.pillarsTitle}
                 />
-                <Button type="button" variant="outline" onClick={addPillar}><Plus className="size-4" /></Button>
+                <Button type="button" variant="outline" onClick={addPillar} aria-label={o.addPillar}><Plus className="size-4" /></Button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {pillars.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No pillars yet. Add a few above.</p>
+                  <p className="text-sm text-muted-foreground">{o.noPillars}</p>
                 ) : (
                   pillars.map((p, i) => (
                     <PillarLabel key={p} name={p} index={i}>
@@ -155,7 +161,7 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
                         type="button"
                         onClick={() => setPillars((ps) => ps.filter((x) => x !== p))}
                         className="-ml-1 grid size-8 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
-                        aria-label={`Remove ${p}`}
+                        aria-label={fmt(o.removePillar, { name: p })}
                       >
                         <X className="size-3.5" />
                       </button>
@@ -168,19 +174,19 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
 
           {step === 3 && (
             <div className="space-y-4">
-              <Head title="Sample content" sub="Start with realistic demo data so the console is alive, or start empty." />
+              <Head title={o.sampleTitle} sub={o.sampleBody} />
               <div className="rounded-lg border border-border/60 p-4">
                 {alreadySeeded ? (
                   <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Check className="size-4 text-brand" /> Sample content is loaded.
+                    <Check className="size-4 text-brand" /> {o.sampleLoaded}
                   </p>
                 ) : (
                   <>
                     <p className="mb-3 text-sm text-muted-foreground">
-                      Fills your pipeline with sample ideas, posts, media, analytics, and an inbox so you can explore immediately.
+                      {o.sampleExplain}
                     </p>
                     <Button type="button" onClick={doSeed} disabled={busy} className="w-full">
-                      {busy ? <Loader2 className="size-4 animate-spin" /> : "Load sample content"}
+                      {busy ? <Loader2 className="size-4 animate-spin" /> : o.loadSample}
                     </Button>
                   </>
                 )}
@@ -190,10 +196,10 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
 
           {step === 4 && (
             <div className="space-y-3">
-              <Head title="You're set." sub="" />
+              <Head title={o.doneTitle} sub="" />
               <p className="text-sm text-muted-foreground">
-                {siteName ? <><b>{siteName}</b> is ready. </> : null}
-                Your brand profile powers the AI copilot. Edit it anytime under <b>Brand Profile</b>. Add your API keys in <b>Admin Panel → Integrations</b> to switch on AI and live syncing.
+                {siteName ? rich(o.ready, { name: <b>{siteName}</b> }) : null}
+                {rich(o.doneBody, { brand: <b>{o.brandPath}</b>, integrations: <b>{o.integrationsPath}</b> })}
               </p>
             </div>
           )}
@@ -201,20 +207,20 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
           <div className="mt-7 flex items-center justify-between gap-3">
             {step > 0 ? (
               <Button type="button" variant="ghost" size="sm" onClick={() => setStep((s) => s - 1)} disabled={busy}>
-                <ArrowLeft className="size-4" /> Back
+                <ArrowLeft className="size-4" /> {o.back}
               </Button>
             ) : (
               <button type="button" onClick={() => finish(true)} disabled={busy} className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                Skip setup
+                {o.skip}
               </button>
             )}
-            {step < STEPS.length - 1 ? (
+            {step < STEP_COUNT - 1 ? (
               <Button type="button" onClick={() => setStep((s) => s + 1)} disabled={busy}>
-                Next <ArrowRight className="size-4" />
+                {o.next} <ArrowRight className="size-4" />
               </Button>
             ) : (
               <Button type="button" onClick={() => finish(false)} disabled={busy}>
-                {busy ? <Loader2 className="size-4 animate-spin" /> : "Enter Cadence"} <Check className="size-4" />
+                {busy ? <Loader2 className="size-4 animate-spin" /> : o.enter} <Check className="size-4" />
               </Button>
             )}
           </div>
