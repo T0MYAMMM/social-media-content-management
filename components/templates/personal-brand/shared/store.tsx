@@ -78,6 +78,10 @@ const ITEM_READ_ONLY = [
   "failureAmbiguous",
 ] as const;
 
+// Token state comes from the redacted query, and only the OAuth flow and
+// setConnected change `connected` (the server ignores it on upsert).
+const ACCOUNT_READ_ONLY = ["hasToken", "tokenExpiresAt", "platformUserId", "connected"] as const;
+
 /** Toast title key when a dispatched action fails; the server's reason goes in the description. */
 const FAILURE_TITLE: Record<Action["type"], keyof Dictionary["storeErrors"]> = {
   "account.upsert": "accountUpsert",
@@ -155,8 +159,7 @@ function Provider({ children }: { children: React.ReactNode }) {
     async (action: Action): Promise<void> => {
       switch (action.type) {
         case "account.upsert": {
-          // Strip read-only server fields (token state comes from the redacted query).
-          const { id, hasToken: _h, tokenExpiresAt: _e, platformUserId: _p, ...d } = action.account;
+          const { id, ...d } = omit(action.account, ACCOUNT_READ_ONLY);
           await (knownIds.accounts.has(id)
             ? mAccountUpsert({ id: id as Id<"socialAccounts">, ...d })
             : mAccountUpsert(d));
