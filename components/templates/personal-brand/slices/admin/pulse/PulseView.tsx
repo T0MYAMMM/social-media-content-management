@@ -33,6 +33,7 @@ import { useNow } from "@/hooks/use-now";
 import { PageTitle } from "@/components/shared/page-title";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
+import { SETTINGS_SOCIAL } from "@/components/settings/settings-nav";
 
 const engScore = (m: PostMetric) => m.likes + m.comments + m.shares + m.saves;
 
@@ -239,7 +240,7 @@ export function PulseView() {
         </Panel>
 
         {/* Accounts */}
-        <Panel title={p.accounts} icon={Users} href="/dashboard/admin/accounts" action={p.manage}>
+        <Panel title={p.accounts} icon={Users} href={SETTINGS_SOCIAL} action={p.manage}>
           {accounts.length === 0 ? (
             <Empty>{p.noAccounts}</Empty>
           ) : (
@@ -261,7 +262,7 @@ export function PulseView() {
                     <span className="text-xs text-muted-foreground">{fmt(p.followerCount, { count: f.compact(a.followers) })}</span>
                   ) : (
                     <Link
-                      href="/dashboard/admin/accounts"
+                      href={SETTINGS_SOCIAL}
                       className="inline-flex items-center text-xs font-medium text-brand hover:underline touch:min-h-11 touch:px-1"
                     >
                       {p.connect}

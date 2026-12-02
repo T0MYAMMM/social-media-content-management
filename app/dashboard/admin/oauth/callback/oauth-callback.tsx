@@ -13,8 +13,9 @@ import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/i18n/format";
 import { useT } from "@/lib/i18n/provider";
 import { translateServerMessage } from "@/lib/i18n/server-messages";
+import { SETTINGS_SOCIAL } from "@/components/settings/settings-nav";
 
-const ACCOUNTS_HREF = "/dashboard/admin/accounts";
+const ACCOUNTS_HREF = SETTINGS_SOCIAL;
 
 type View = { kind: "working" } | { kind: "done"; text: string } | { kind: "error"; text: string };
 

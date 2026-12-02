@@ -1,5 +1,7 @@
-import { AccountsView } from "@/components/templates/personal-brand/slices/admin/accounts/AccountsView";
+import { redirect } from "next/navigation";
+import { SETTINGS_SOCIAL } from "@/components/settings/settings-nav";
 
+// Social accounts moved into Settings.
 export default function Page() {
-  return <AccountsView />;
+  redirect(SETTINGS_SOCIAL);
 }

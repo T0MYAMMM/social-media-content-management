@@ -17,6 +17,7 @@ import {
   Link2,
   Unlink,
   AlertTriangle,
+  Lock,
 } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
@@ -33,7 +34,8 @@ import type { SocialAccount, Platform } from "@/components/templates/personal-br
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PageTitle } from "@/components/shared/page-title";
+import { SettingsHeader } from "@/components/settings/settings-parts";
+import { useMe } from "@/hooks/use-me";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
@@ -134,6 +136,8 @@ function AccountCard({
   onSync,
   onDelete,
   busy,
+  canManage,
+  canSync,
 }: {
   account: SocialAccount;
   onConnect: () => void;
@@ -141,6 +145,10 @@ function AccountCard({
   onSync: () => void;
   onDelete: () => void;
   busy: "connect" | "sync" | null;
+  /** Owner/admin: connect, disconnect and remove. */
+  canManage: boolean;
+  /** Editor and up: pull fresh analytics. */
+  canSync: boolean;
 }) {
   const { label, icon: Icon } = platformMeta[account.platform];
   const [now] = React.useState(() => Date.now());
@@ -196,47 +204,55 @@ function AccountCard({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
-        <div className="flex flex-wrap items-center gap-1">
-          <Button
-            variant={live ? "ghost" : "default"}
-            size="sm"
-            className="gap-1.5 text-xs"
-            disabled={busy !== null}
-            onClick={onConnect}
-          >
-            {busy === "connect" ? <Loader2 className="size-3.5 animate-spin" /> : <Link2 className="size-3.5" />}
-            {live ? a.reconnect : status === "disconnected" ? a.connect : a.authorise}
-          </Button>
-          {account.connected && (
-            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={onDisconnect}>
-              <Unlink className="size-3.5" />
-              {a.disconnect}
-            </Button>
-          )}
+      {(canManage || canSync) && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+          <div className="flex flex-wrap items-center gap-1">
+            {canManage && (
+              <Button
+                variant={live ? "ghost" : "default"}
+                size="sm"
+                className="gap-1.5 text-xs"
+                disabled={busy !== null}
+                onClick={onConnect}
+              >
+                {busy === "connect" ? <Loader2 className="size-3.5 animate-spin" /> : <Link2 className="size-3.5" />}
+                {live ? a.reconnect : status === "disconnected" ? a.connect : a.authorise}
+              </Button>
+            )}
+            {canManage && account.connected && (
+              <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={onDisconnect}>
+                <Unlink className="size-3.5" />
+                {a.disconnect}
+              </Button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {canSync && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 text-xs"
+                disabled={busy !== null || status === "disconnected" || status === "expired"}
+                onClick={onSync}
+              >
+                <RefreshCw className={cn("size-3.5", busy === "sync" && "animate-spin")} />
+                {a.syncNow}
+              </Button>
+            )}
+            {canManage && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-danger-text"
+                onClick={onDelete}
+                aria-label={fmt(a.removeHandle, { handle: account.handle.replace(/^@/, "") })}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            )}
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 text-xs"
-            disabled={busy !== null || status === "disconnected" || status === "expired"}
-            onClick={onSync}
-          >
-            <RefreshCw className={cn("size-3.5", busy === "sync" && "animate-spin")} />
-            {a.syncNow}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground hover:text-danger-text"
-            onClick={onDelete}
-            aria-label={fmt(a.removeHandle, { handle: account.handle.replace(/^@/, "") })}
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -366,6 +382,9 @@ export function AccountsView() {
   const { dispatch } = useStore();
   const { t, f } = useI18n();
   const a = t.accounts;
+  const me = useMe();
+  const canManage = !!me?.capabilities.manageWorkspace;
+  const canSync = !!me?.capabilities.editContent;
   const [pendingDelete, setPendingDelete] = React.useState<SocialAccount | null>(null);
   const [pendingDisconnect, setPendingDisconnect] = React.useState<SocialAccount | null>(null);
   const scheduled = useQuery(
@@ -415,14 +434,20 @@ export function AccountsView() {
   };
 
   return (
-    <div className="reveal space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <PageTitle>{a.title}</PageTitle>
-          <p className="text-sm text-muted-foreground">{a.intro}</p>
-        </div>
-        <AddAccountDialog onAdd={(acct) => dispatch({ type: "account.upsert", account: acct })} />
-      </div>
+    <section className="reveal space-y-6">
+      <SettingsHeader
+        title={a.title}
+        description={a.intro}
+        actions={
+          canManage ? <AddAccountDialog onAdd={(acct) => dispatch({ type: "account.upsert", account: acct })} /> : null
+        }
+      />
+      {me && !canManage && (
+        <p className="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">
+          <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {canSync ? t.readOnly.adminOnly : t.readOnly.viewer}
+        </p>
+      )}
 
       {/* Explainer */}
       <Card className="border-border/60 bg-accent/30">
@@ -477,6 +502,8 @@ export function AccountsView() {
                         onDisconnect={() => setPendingDisconnect(acct)}
                         onSync={() => void sync(acct)}
                         onDelete={() => setPendingDelete(acct)}
+                        canManage={canManage}
+                        canSync={canSync}
                       />
                     ))}
                   </div>
@@ -559,6 +586,6 @@ export function AccountsView() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </section>
   );
 }

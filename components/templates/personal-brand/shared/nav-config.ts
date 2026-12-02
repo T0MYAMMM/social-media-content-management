@@ -2,7 +2,6 @@
 // PUBLIC_BASE / ADMIN_BASE constants and the admin sidebar groups.
 
 import {
-  AtSign,
   Bot,
   CalendarDays,
   Columns3,
@@ -64,7 +63,6 @@ export function buildAdminPrimaryNav(state: State, t: Dictionary): AdminNavItem[
     { id: "gallery", label: l.gallery, href: `${ADMIN_BASE}/gallery`, icon: Images, count: null },
     { id: "analytics", label: l.analytics, href: `${ADMIN_BASE}/analytics`, icon: LineChart, count: null },
     { id: "inbox", label: l.inbox, href: `${ADMIN_BASE}/inbox`, icon: Inbox, count: unread || null },
-    { id: "accounts", label: l.accounts, href: `${ADMIN_BASE}/accounts`, icon: AtSign, count: null },
     { id: "brand", label: l.brand, href: `${ADMIN_BASE}/brand`, icon: Sparkles, count: null },
     { id: "copilot", label: l.copilot, href: `${ADMIN_BASE}/copilot`, icon: Bot, count: null },
   ];
@@ -96,7 +94,7 @@ export function buildAdminNav(
   const groups: AdminNavGroup[] = [
     { id: "overview", label: g.overview, homeAware: true, items: pick("pulse") },
     { id: "create", label: g.create, items: pick("ideas", "studio", "pipeline", "calendar", "gallery") },
-    { id: "audience", label: g.audience, items: pick("analytics", "inbox", "accounts") },
+    { id: "audience", label: g.audience, items: pick("analytics", "inbox") },
     { id: "brand", label: g.brand, items: pick("brand", "copilot") },
   ];
   if (showAdminPanel) {

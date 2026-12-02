@@ -1,10 +1,13 @@
-import { Bell, MonitorSmartphone, UserRound } from "lucide-react";
+import { AtSign, Bell, MonitorSmartphone, UserRound } from "lucide-react";
 import type { Capability } from "@/hooks/use-me";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { IconComponent } from "@/components/templates/_shared/types/common";
 
 /** Root of the settings area (opened from the account menu). */
 export const SETTINGS_BASE = "/dashboard/admin/account";
+
+/** Instagram and Threads connections (formerly /dashboard/admin/accounts). */
+export const SETTINGS_SOCIAL = `${SETTINGS_BASE}/social`;
 
 export type SettingsSectionId = keyof Dictionary["settingsArea"]["nav"];
 
@@ -19,6 +22,7 @@ export type SettingsNavItem = {
 /** Sections in menu order. Log out is rendered separately at the end. */
 export const SETTINGS_NAV: SettingsNavItem[] = [
   { id: "account", href: SETTINGS_BASE, icon: UserRound },
+  { id: "social", href: SETTINGS_SOCIAL, icon: AtSign },
   { id: "sessions", href: `${SETTINGS_BASE}/sessions`, icon: MonitorSmartphone },
   { id: "notifications", href: `${SETTINGS_BASE}/notifications`, icon: Bell },
 ];
