@@ -15,7 +15,7 @@ export function GalleryTab({ onSelect }: { onSelect: (c: ImageValue) => void }) 
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             {t.imagePicker.sections[sec.key]}
           </p>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
             {sec.items.map((item, i) => (
               <Button
                 key={i}

@@ -72,14 +72,14 @@ export function GoogleDriveTab({
           {t.imagePicker.driveHint}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {photos.map((p) => (
           <Button
             key={p.id}
             type="button"
             variant="ghost"
             onClick={() => pick(p)}
-            className="group relative h-20 overflow-hidden rounded-md p-0 ring-1 ring-border transition hover:ring-2 hover:ring-primary"
+            className="group relative aspect-[4/3] h-auto w-full overflow-hidden rounded-md p-0 ring-1 ring-border transition hover:ring-2 hover:ring-primary"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p.thumb} alt={p.alt} loading="lazy" className="h-full w-full object-cover" />

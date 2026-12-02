@@ -18,7 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { fmt } from "@/lib/i18n/format";
 import { useT } from "@/lib/i18n/provider";
 
@@ -64,14 +63,14 @@ export function MediaPickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-5xl">
+        <DialogHeader className="shrink-0 pr-8">
           <DialogTitle>{t.studio.pickerTitle}</DialogTitle>
           <DialogDescription>{fmt(t.studio.pickerDescription, { count: draft.length })}</DialogDescription>
         </DialogHeader>
 
         {shown === undefined ? (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
             {Array.from({ length: 8 }).map((_, i) => (
               <Skeleton key={i} className="aspect-square w-full rounded-md" />
             ))}
@@ -83,8 +82,9 @@ export function MediaPickerDialog({
             <p className="text-xs text-muted-foreground">{t.studio.galleryEmptyHint}</p>
           </div>
         ) : (
-          <ScrollArea className="max-h-[55vh] pr-3">
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          // A plain scroller: it takes the height left in the dialog and reaches the last row.
+          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 py-1">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
               {media.map((asset) => {
                 const active = draft.includes(asset.id);
                 return (
@@ -114,7 +114,7 @@ export function MediaPickerDialog({
                 );
               })}
             </div>
-          </ScrollArea>
+          </div>
         )}
 
         {shown && shown.totalPages > 1 && (
@@ -127,7 +127,7 @@ export function MediaPickerDialog({
           />
         )}
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t.common.cancel}
           </Button>

@@ -48,16 +48,16 @@ export function ImagePickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl gap-0 p-0">
-        <DialogHeader className="border-b border-border px-4 py-3">
+      <DialogContent aria-describedby={undefined} className="flex h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+        <DialogHeader className="shrink-0 border-b border-border py-3 pr-12 pl-4">
           <DialogTitle className="text-sm">{title ?? i18n.chooseImage}</DialogTitle>
         </DialogHeader>
-        <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
+        <div className="flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-border px-2 py-1.5 [scrollbar-width:none]">
           {tabs.map((t) => (
             <Button
               key={t.id} type="button" variant="ghost" onClick={() => setTab(t.id)}
               className={cn(
-                "h-auto rounded-md px-3 py-1 text-xs font-medium transition",
+                "h-auto shrink-0 rounded-md px-3 py-1 text-xs font-medium transition",
                 tab === t.id ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/50",
               )}
             >
@@ -65,7 +65,7 @@ export function ImagePickerDialog({
             </Button>
           ))}
         </div>
-        <div className="h-[440px] overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {tab === "gallery" && <GalleryTab onSelect={handle} />}
           {tab === "upload" && onUpload && <UploadTab onSelect={handle} onUpload={onUpload} />}
           {tab === "link" && <LinkTab onSelect={handle} />}
