@@ -19,6 +19,7 @@ import {
   stepTour,
   stepsForRole,
   tourStepDone,
+  welcomeBackfillAction,
   workspaceDone,
 } from "../convex/lib/onboarding";
 import { TOURS } from "../lib/onboarding/tours";
@@ -202,5 +203,21 @@ describe("tour steps", () => {
     expect(tourStepDone("tourCalendar", ["calendar"])).toBe(true);
     expect(tourStepDone("tour", ["pulse"])).toBe(true);
     expect(tourStepDone("idea", ["pulse", "ideas"])).toBe(false);
+  });
+});
+
+describe("welcomeBackfillAction", () => {
+  it("inserts a row for a member without one", () => {
+    expect(welcomeBackfillAction(null)).toBe("insert");
+    expect(welcomeBackfillAction(undefined)).toBe("insert");
+  });
+
+  it("patches a row that has no welcomeSeenAt yet", () => {
+    expect(welcomeBackfillAction({ toursDone: ["pulse"] })).toBe("patch");
+  });
+
+  it("leaves a row that already has welcomeSeenAt (idempotent)", () => {
+    expect(welcomeBackfillAction({ welcomeSeenAt: 1 })).toBe("skip");
+    expect(welcomeBackfillAction({ welcomeSeenAt: 0 })).toBe("skip");
   });
 });

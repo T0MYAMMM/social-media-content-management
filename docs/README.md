@@ -387,6 +387,14 @@ See [`.env.example`](../.env.example) for the annotated list. Summary:
 `convex deploy --cmd 'next build'`; otherwise it runs a plain `next build`. The
 Convex deploy also registers the crons.
 
+### One-time step: welcome backfill
+
+After the first deploy that ships onboarding, run
+`npx convex run onboarding:backfillWelcomeSeen` once against that deployment.
+It marks the welcome dialog as seen for every existing member, so people who
+were already in the workspace are not greeted as newcomers. It is internal,
+idempotent and batched (see the CHANGELOG deploy notes).
+
 ## Legacy
 
 [`_template-legacy/`](_template-legacy/) holds docs inherited from the

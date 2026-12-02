@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireRole } from "./lib/auth";
 import { providerStatus } from "./lib/aiStatus";
@@ -20,6 +21,7 @@ import {
   skipTourLists,
   stepsForRole,
   tourStepDone,
+  welcomeBackfillAction,
   workspaceDone,
   ARTICLE_IDS,
   type ChecklistStep,
@@ -218,5 +220,47 @@ export const markArticleRead = mutation({
     if (!isArticleId(articleId)) throw new ConvexError(UNKNOWN_ARTICLE_MESSAGE);
     const row = await loadRow(ctx, me.userId);
     return await save(ctx, me.userId, row, { articlesRead: addId(row?.articlesRead, articleId, ARTICLE_IDS) });
+  },
+});
+
+const BACKFILL_BATCH = 100;
+
+/**
+ * One-time deploy step: mark the welcome dialog as seen for every member who
+ * existed before it shipped, so they are not greeted as newcomers. Idempotent
+ * (rows that already have welcomeSeenAt are left alone). Processes one page of
+ * users and schedules itself for the next; members created after the first
+ * run started are skipped, so new invitees still get their welcome.
+ *
+ *   npx convex run onboarding:backfillWelcomeSeen
+ */
+export const backfillWelcomeSeen = internalMutation({
+  args: {
+    cursor: v.optional(v.union(v.string(), v.null())),
+    startedAt: v.optional(v.number()),
+  },
+  handler: async (ctx, args): Promise<{ inserted: number; patched: number; done: boolean }> => {
+    const startedAt = args.startedAt ?? Date.now();
+    const page = await ctx.db
+      .query("users")
+      .withIndex("by_creation_time", (q) => q.lte("_creationTime", startedAt))
+      .paginate({ cursor: args.cursor ?? null, numItems: BACKFILL_BATCH });
+    let inserted = 0;
+    let patched = 0;
+    for (const user of page.page) {
+      const row = await loadRow(ctx, user._id);
+      const action = welcomeBackfillAction(row);
+      if (action === "skip") continue;
+      await save(ctx, user._id, row, { welcomeSeenAt: startedAt });
+      if (action === "insert") inserted += 1;
+      else patched += 1;
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.onboarding.backfillWelcomeSeen, {
+        cursor: page.continueCursor,
+        startedAt,
+      });
+    }
+    return { inserted, patched, done: page.isDone };
   },
 });

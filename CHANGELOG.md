@@ -252,6 +252,22 @@ All notable changes to Cadence. Format follows
   attempts in a row.
 - **Backup restore.** `backup:importAll` is owner-only.
 
+### Deploy notes
+
+- **Welcome backfill (one time).** The welcome dialog greets invited members
+  who have not seen it (`onboardingProgress.welcomeSeenAt`). Members who joined
+  before it shipped have no such row, so right after the first deploy that
+  includes onboarding, mark them as having seen it:
+
+  ```bash
+  npx convex run onboarding:backfillWelcomeSeen
+  ```
+
+  It is an internal mutation and idempotent: it sets `welcomeSeenAt` only where
+  it is missing, works through users 100 at a time (scheduling itself for the
+  next batch) and skips anyone who signs up after the run starts. Running it
+  again changes nothing.
+
 ## [1.0.0] - 2026-12-01
 
 First Cadence release. Cadence started from the "Personal Brand OS" template

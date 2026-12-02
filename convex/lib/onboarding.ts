@@ -179,6 +179,17 @@ export function resolveProgress(row: ProgressRow | null | undefined): Onboarding
   };
 }
 
+/**
+ * The one-time welcome backfill (onboarding:backfillWelcomeSeen): members who
+ * existed before the welcome dialog shipped should not see it. "insert" when
+ * they have no progress row, "patch" when the row has no welcomeSeenAt, and
+ * "skip" when it is already set (so a second run changes nothing).
+ */
+export function welcomeBackfillAction(row: ProgressRow | null | undefined): "insert" | "patch" | "skip" {
+  if (!row) return "insert";
+  return row.welcomeSeenAt == null ? "patch" : "skip";
+}
+
 type TourLists = { toursDone: string[]; toursSkipped: string[] };
 
 /** Finishing a tour marks it done and clears an earlier skip. */
