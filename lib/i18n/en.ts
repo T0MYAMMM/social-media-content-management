@@ -708,6 +708,30 @@ export const en = {
     viewerEmptyTitle: "No chats to read yet",
     viewerEmptyBody: "Chats your team has with Copilot show up here.",
     grounded: { one: "Grounded in {count} item", other: "Grounded in {count} items" },
+    history: "Chats",
+    openHistory: "Show chat history",
+    searchChats: "Search chats",
+    noMatches: "No chats match your search on this page.",
+    today: "Today",
+    yesterday: "Yesterday",
+    earlier: "Earlier",
+    you: "You",
+    enterKey: "Enter",
+    shiftKey: "Shift",
+    toSend: "to send",
+    forNewLine: "for a new line",
+    starters: {
+      hooks: "Give me 3 hooks for my next post",
+      rewrite: "Rewrite my latest caption in my voice",
+      week: "Plan a week of posts for Instagram and Threads",
+      working: "What has worked best in my recent posts?",
+    },
+    pillarStarters: {
+      hooks: "Give me 3 hooks about {pillar}",
+      week: "Plan a week of {pillar} posts",
+      carousel: "Outline a carousel on {pillar}",
+      gaps: "What haven't I said yet about {pillar}?",
+    },
   },
   settings: {
     workspace: "Identity",
@@ -1190,6 +1214,7 @@ export const en = {
   settingsArea: {
     title: "Settings",
     menuLabel: "Settings sections",
+    backToApp: "Back to app",
     backToApp: "Back to app",
     nav: {
       account: "Account",

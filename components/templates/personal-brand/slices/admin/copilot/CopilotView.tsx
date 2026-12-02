@@ -1,34 +1,26 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAction, useMutation, useQuery } from "convex/react";
-import {
-  ArrowUp,
-  Loader2,
-  MessageSquarePlus,
-  RefreshCw,
-  Sparkles,
-  Trash2,
-  Database,
-} from "lucide-react";
+import { Database, History, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { PageTitle } from "@/components/shared/page-title";
 import { ReadOnlyNote } from "@/components/auth/read-only-note";
+import { useBrand } from "@/components/templates/personal-brand/shared/store";
 import { useCanEdit } from "@/hooks/use-me";
+import { starterPrompts, titleFromPrompt } from "@/lib/copilot-history";
 import { fmt } from "@/lib/i18n/format";
-import { useI18n, useT } from "@/lib/i18n/provider";
+import { useI18n } from "@/lib/i18n/provider";
 import { translateServerMessage } from "@/lib/i18n/server-messages";
-import { NumberedPagination } from "@/components/shared/numbered-pagination";
 import { useKeepPageInRange, useLastResult, useListParams } from "@/hooks/use-list-params";
+import { EmptyChat, MessageRow, ThinkingRow } from "./ChatParts";
+import { Composer } from "./Composer";
+import { HistoryRail } from "./HistoryRail";
 
 type SessionId = Id<"copilotSessions">;
 
@@ -48,46 +40,54 @@ export function CopilotView() {
   const chat = useAction(api.features.copilot.chat.chat);
   const reindex = useAction(api.features.copilot.indexer.reindex);
   const generateIdeas = useAction(api.features.copilot.generate.generateIdeas);
+  const brand = useBrand();
+  const router = useRouter();
 
   const [activeId, setActiveId] = React.useState<SessionId | null>(null);
+  // "New chat" opens a blank chat; it is saved (and named) by its first message.
+  const [draft, setDraft] = React.useState(false);
   const [input, setInput] = React.useState("");
   const [pending, setPending] = React.useState(false);
   const [reindexing, setReindexing] = React.useState(false);
   const [generating, setGenerating] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
+  // Size of the knowledge index, known once it has been rebuilt here.
+  const [indexedCount, setIndexedCount] = React.useState<number | null>(null);
+  const [historyOpen, setHistoryOpen] = React.useState(false);
   const { t, f } = useI18n();
   const canEdit = useCanEdit();
   const c = t.copilot;
   const say = (msg: string) => translateServerMessage(msg, t);
 
-  const messages = useQuery(
-    api.copilot.messages,
-    activeId ? { sessionId: activeId } : "skip",
-  );
+  const messages = useQuery(api.copilot.messages, activeId ? { sessionId: activeId } : "skip");
+  const starters = starterPrompts(brand?.pillars, Object.values(c.pillarStarters), Object.values(c.starters));
 
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const composerRef = React.useRef<HTMLTextAreaElement>(null);
   React.useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [messages, pending]);
 
-  // Auto-select the newest session on the page when none is active.
-  if (!activeId && sessions && sessions.length > 0) {
+  // Open the newest chat on the page unless a blank one was asked for.
+  if (!activeId && !draft && sessions && sessions.length > 0) {
     setActiveId(sessions[0]._id);
   }
 
-  async function ensureSession(): Promise<SessionId> {
-    if (activeId) return activeId;
-    const id = (await startSession({ title: c.newChat })) as SessionId;
+  function selectSession(id: SessionId) {
     setActiveId(id);
-    return id;
+    setDraft(false);
+    setNotice(null);
+    setHistoryOpen(false);
   }
 
-  async function handleNewChat() {
-    const id = (await startSession({ title: c.newChat })) as SessionId;
-    setActiveId(id);
-    set({ page: 1 }); // the new chat is the newest, at the top of page 1
+  function handleNewChat() {
+    setActiveId(null);
+    setDraft(true);
+    set({ page: 1 }); // the chat lands at the top of page 1 once saved
     setInput("");
     setNotice(null);
+    setHistoryOpen(false);
+    composerRef.current?.focus();
   }
 
   async function handleDelete(id: SessionId) {
@@ -96,8 +96,16 @@ export function CopilotView() {
     toast.success(c.chatDeleted);
   }
 
-  async function handleSend() {
-    const prompt = input.trim();
+  async function ensureSession(prompt: string): Promise<SessionId> {
+    if (activeId) return activeId;
+    const id = (await startSession({ title: titleFromPrompt(prompt, c.newChat) })) as SessionId;
+    setActiveId(id);
+    setDraft(false);
+    return id;
+  }
+
+  async function send(text: string) {
+    const prompt = text.trim();
     if (!prompt || pending) return;
 
     setPending(true);
@@ -105,33 +113,17 @@ export function CopilotView() {
     setNotice(null);
 
     try {
-      const sessionId = await ensureSession();
-
+      const sessionId = await ensureSession(prompt);
       // History from the current thread (before this turn).
-      const history = (messages ?? []).map((m) => ({
-        role: m.role,
-        content: m.content,
-      }));
-
+      const history = (messages ?? []).map((m) => ({ role: m.role, content: m.content }));
       // Optimistically persist the user turn.
       await addMessage({ sessionId, role: "user", content: prompt });
-
       const res = await chat({ prompt, history });
-
       if (res.ok) {
-        await addMessage({
-          sessionId,
-          role: "assistant",
-          content: res.text,
-          sources: res.sources,
-        });
+        await addMessage({ sessionId, role: "assistant", content: res.text, sources: res.sources });
       } else {
         setNotice(say(res.notice));
-        await addMessage({
-          sessionId,
-          role: "assistant",
-          content: say(res.notice),
-        });
+        await addMessage({ sessionId, role: "assistant", content: say(res.notice) });
         toast.error(say(res.notice));
       }
     } catch (err) {
@@ -147,6 +139,7 @@ export function CopilotView() {
       const res = await reindex({});
       if (res.ok) {
         toast.success(f.plural(res.count, c.indexed));
+        setIndexedCount(res.count);
         setNotice(null);
       } else {
         setNotice(say(res.notice));
@@ -164,17 +157,12 @@ export function CopilotView() {
     try {
       const res = await generateIdeas({});
       if (res.ok) {
-        toast.success(
-          f.plural(res.created, c.created),
-          {
-            action: {
-              label: c.viewIdeas,
-              onClick: () => {
-                window.location.href = "/dashboard/admin/ideas";
-              },
-            },
+        toast.success(f.plural(res.created, c.created), {
+          action: {
+            label: c.viewIdeas,
+            onClick: () => router.push("/dashboard/admin/ideas"),
           },
-        );
+        });
         setNotice(null);
       } else {
         setNotice(say(res.notice));
@@ -187,238 +175,111 @@ export function CopilotView() {
     }
   }
 
-  function onComposerKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      void handleSend();
-    }
-  }
+  const rail = (
+    <HistoryRail
+      sessions={sessions}
+      paging={sessionsPage}
+      activeId={activeId}
+      canEdit={canEdit}
+      onSelect={selectSession}
+      onNewChat={handleNewChat}
+      onDelete={(id) => void handleDelete(id)}
+      onPageChange={(next) => set({ page: next })}
+    />
+  );
+  const showEmpty = !activeId || (messages !== undefined && messages.length === 0);
 
   return (
-    <div className="reveal flex h-[calc(100vh-9rem)] flex-col gap-4">
-      {/* Header + toolbar */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
+    // Fills the main area below the top bar (h-14) and its padding, so only
+    // the thread and the rail scroll, never the page.
+    <div className="reveal flex h-[calc(100dvh-5.5rem)] flex-col gap-4 md:h-[calc(100dvh-6.5rem)]">
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 space-y-1">
           <PageTitle>{c.title}</PageTitle>
-          <p className="text-sm text-muted-foreground">{c.intro}</p>
+          <p className="hidden text-sm text-muted-foreground sm:block">{c.intro}</p>
         </div>
-        {canEdit ? (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={handleReindex}
-              disabled={reindexing}
-            >
-              {reindexing ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <RefreshCw className="text-brand" />
-              )}
-              {c.reindex}
-            </Button>
-            <Button
-              className="bg-brand text-brand-foreground hover:bg-brand/90"
-              onClick={handleGenerate}
-              disabled={generating}
-            >
-              {generating ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <Sparkles />
-              )}
-              {c.generate}
-            </Button>
-          </div>
-        ) : (
-          <ReadOnlyNote message={c.viewerNote} />
-        )}
-      </div>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="md:hidden"
+            onClick={() => setHistoryOpen(true)}
+            aria-label={c.openHistory}
+          >
+            <History />
+            {c.history}
+          </Button>
+          {canEdit && (
+            <>
+              <Button variant="ghost" size="sm" onClick={handleReindex} disabled={reindexing} aria-label={c.reindex}>
+                {reindexing ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                <span className="hidden sm:inline">{c.reindex}</span>
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleGenerate} disabled={generating} aria-label={c.generate}>
+                {generating ? <Loader2 className="animate-spin" /> : <Sparkles className="text-accent-ink" />}
+                <span className="hidden sm:inline">{c.generate}</span>
+              </Button>
+            </>
+          )}
+        </div>
+      </header>
+
+      {!canEdit && <ReadOnlyNote message={c.viewerNote} className="self-start" />}
 
       {notice ? (
-        <div className="flex items-start gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-          <Database className="mt-0.5 size-4 shrink-0 text-brand" />
+        <div className="flex items-start gap-2 rounded-lg border border-border/60 bg-surface-2 px-3 py-2 text-sm text-muted-foreground">
+          <Database className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden />
           <span>{notice}</span>
         </div>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-[16rem_1fr]">
-        {/* Sessions sidebar */}
-        <Card className="hidden min-h-0 flex-col p-2 md:flex">
-          {canEdit && (
-            <Button
-              variant="outline"
-              className="mb-2 justify-start"
-              onClick={handleNewChat}
-            >
-              <MessageSquarePlus />
-              {c.newChat}
-            </Button>
-          )}
-          <ScrollArea className="min-h-0 flex-1">
-            <div className="flex flex-col gap-1 pr-1">
-              {sessions === undefined ? (
-                <>
-                  <Skeleton className="h-9 w-full" />
-                  <Skeleton className="h-9 w-full" />
-                  <Skeleton className="h-9 w-full" />
-                </>
-              ) : sessions.length === 0 ? (
-                <p className="px-2 py-6 text-center text-xs text-muted-foreground">
-                  {c.noChats}
-                </p>
-              ) : (
-                sessions.map((s) => (
-                  <div
-                    key={s._id}
-                    className={cn(
-                      "group flex items-center gap-1 rounded-md px-1",
-                      activeId === s._id
-                        ? "bg-accent font-semibold text-accent-ink"
-                        : "hover:bg-accent",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setActiveId(s._id)}
-                      className="flex-1 truncate px-2 py-2 text-left text-sm"
-                    >
-                      {s.title}
-                    </button>
-                    {canEdit && (
-                      <button
-                        type="button"
-                        aria-label={fmt(c.deleteChat, { title: s.title })}
-                        onClick={() => handleDelete(s._id)}
-                        className="grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground transition hover:text-danger-text"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </ScrollArea>
-          {sessionsPage && sessionsPage.totalPages > 1 && (
-            <NumberedPagination
-              compact
-              className="mt-2 border-t border-border/60 pt-2"
-              page={sessionsPage.page}
-              totalPages={sessionsPage.totalPages}
-              total={sessionsPage.total}
-              pageSize={sessionsPage.pageSize}
-              onPageChange={(next) => set({ page: next })}
-            />
-          )}
-        </Card>
+      <div className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-border/70 bg-card">
+        <aside aria-label={c.history} className="hidden w-64 shrink-0 border-r border-border/60 bg-surface-2/40 md:block">
+          {rail}
+        </aside>
 
-        {/* Chat thread */}
-        <Card className="flex min-h-0 flex-col overflow-hidden">
+        <section aria-label={c.title} className="flex min-w-0 flex-1 flex-col">
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-            <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
-              {!activeId || (messages?.length ?? 0) === 0 ? (
-                <EmptyState readOnly={!canEdit} />
+            <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
+              {showEmpty ? (
+                <EmptyChat
+                  readOnly={!canEdit}
+                  starters={pending ? [] : starters}
+                  indexedCount={indexedCount}
+                  onPick={(prompt) => void send(prompt)}
+                />
               ) : (
                 messages?.map((m) => (
-                  <MessageBubble
-                    key={m._id}
-                    role={m.role}
-                    content={m.content}
-                    sourceCount={m.sources?.length ?? 0}
-                  />
+                  <MessageRow key={m._id} role={m.role} content={m.content} sourceCount={m.sources?.length ?? 0} />
                 ))
               )}
-              {pending ? (
-                <div className="flex items-center gap-2 self-start rounded-2xl border border-border/60 bg-card px-3 py-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-3.5 animate-spin" />
-                  {c.thinking}
-                </div>
-              ) : null}
+              {pending ? <ThinkingRow /> : null}
             </div>
           </div>
 
-          {/* Composer (editors and up) */}
           {canEdit && (
-            <div className="border-t border-border/60 p-3">
-              <div className="mx-auto flex max-w-2xl items-end gap-2">
-                <textarea
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={onComposerKeyDown}
-                  placeholder={c.composerPlaceholder}
-                  aria-label={c.composerPlaceholder}
-                  rows={1}
-                  className="max-h-40 min-h-[2.75rem] flex-1 resize-none rounded-md border-[1.5px] border-input bg-card px-3 py-2.5 text-sm transition placeholder:text-muted-foreground focus:border-ring"
-                />
-                <Button
-                  size="icon"
-                  className="size-11 shrink-0 rounded-xl bg-brand text-brand-foreground hover:bg-brand/90"
-                  onClick={handleSend}
-                  disabled={pending || !input.trim()}
-                  aria-label={c.send}
-                >
-                  {pending ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <ArrowUp />
-                  )}
-                </Button>
-              </div>
+            <div className="px-3 pt-1 pb-3 sm:px-6 sm:pb-4">
+              <Composer
+                value={input}
+                onChange={setInput}
+                onSend={() => void send(input)}
+                pending={pending}
+                textareaRef={composerRef}
+              />
             </div>
           )}
-        </Card>
+        </section>
       </div>
-    </div>
-  );
-}
 
-function EmptyState({ readOnly }: { readOnly: boolean }) {
-  const c = useT().copilot;
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-      <div className="flex size-12 items-center justify-center rounded-full bg-brand/10 text-brand">
-        <Sparkles className="size-5" />
-      </div>
-      <h2 className="text-lg font-semibold tracking-tight">
-        {readOnly ? c.viewerEmptyTitle : c.emptyTitle}
-      </h2>
-      <p className="max-w-sm text-sm text-muted-foreground">{readOnly ? c.viewerEmptyBody : c.emptyBody}</p>
-    </div>
-  );
-}
-
-function MessageBubble({
-  role,
-  content,
-  sourceCount,
-}: {
-  role: "user" | "assistant";
-  content: string;
-  sourceCount: number;
-}) {
-  const isUser = role === "user";
-  const { t, f } = useI18n();
-  return (
-    <div className={cn("flex flex-col", isUser ? "items-end" : "items-start")}>
-      <div
-        className={cn(
-          "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
-          isUser
-            ? "bg-surface-2 text-foreground"
-            : "border border-border bg-card text-foreground",
-        )}
-      >
-        {content}
-      </div>
-      {!isUser && sourceCount > 0 ? (
-        <Badge
-          variant="outline"
-          className="mt-1.5 gap-1 border-border text-xs font-normal text-muted-foreground"
-        >
-          <Database className="size-3 text-muted-foreground" />
-          {f.plural(sourceCount, t.copilot.grounded)}
-        </Badge>
-      ) : null}
+      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+        <SheetContent side="left" className="w-[85vw] max-w-xs gap-0 p-0">
+          <SheetHeader className="border-b border-border/60">
+            <SheetTitle>{c.history}</SheetTitle>
+            <SheetDescription className="sr-only">{c.openHistory}</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1">{rail}</div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

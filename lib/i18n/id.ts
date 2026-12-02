@@ -709,6 +709,30 @@ export const id: Dictionary = {
     viewerEmptyTitle: "Belum ada obrolan untuk dibaca",
     viewerEmptyBody: "Obrolan timmu dengan Copilot muncul di sini.",
     grounded: { one: "Berdasarkan {count} item", other: "Berdasarkan {count} item" },
+    history: "Obrolan",
+    openHistory: "Tampilkan riwayat obrolan",
+    searchChats: "Cari obrolan",
+    noMatches: "Tidak ada obrolan di halaman ini yang cocok dengan pencarianmu.",
+    today: "Hari ini",
+    yesterday: "Kemarin",
+    earlier: "Sebelumnya",
+    you: "Kamu",
+    enterKey: "Enter",
+    shiftKey: "Shift",
+    toSend: "untuk mengirim",
+    forNewLine: "untuk baris baru",
+    starters: {
+      hooks: "Beri aku 3 hook untuk post berikutnya",
+      rewrite: "Tulis ulang caption terakhirku dengan gayaku",
+      week: "Rencanakan post seminggu untuk Instagram dan Threads",
+      working: "Post terakhirku yang mana yang paling berhasil?",
+    },
+    pillarStarters: {
+      hooks: "Beri aku 3 hook tentang {pillar}",
+      week: "Rencanakan post {pillar} untuk seminggu",
+      carousel: "Buat kerangka carousel tentang {pillar}",
+      gaps: "Apa yang belum pernah kubahas tentang {pillar}?",
+    },
   },
   settings: {
     workspace: "Identitas",
@@ -1191,6 +1215,7 @@ export const id: Dictionary = {
   settingsArea: {
     title: "Pengaturan",
     menuLabel: "Bagian pengaturan",
+    backToApp: "Kembali ke aplikasi",
     backToApp: "Kembali ke aplikasi",
     nav: {
       account: "Akun",
