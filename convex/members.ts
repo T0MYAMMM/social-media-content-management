@@ -105,6 +105,12 @@ async function deleteUserCascade(ctx: MutationCtx, userId: Id<"users">): Promise
       .withIndex("accountId", (q) => q.eq("accountId", a._id))
       .collect();
     for (const c of codes) await ctx.db.delete(c._id);
+    // @convex-dev/auth keys failed sign-in counters by account id.
+    const limits = await ctx.db
+      .query("authRateLimits")
+      .withIndex("identifier", (q) => q.eq("identifier", a._id))
+      .collect();
+    for (const l of limits) await ctx.db.delete(l._id);
     await ctx.db.delete(a._id);
   }
   const limits = await ctx.db
