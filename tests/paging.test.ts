@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  COUNT_BADGE_CAP,
   DEFAULT_PAGE_SIZE,
   PAGE_SCAN_CAP,
   cappedCount,
@@ -91,6 +92,12 @@ describe("counts and search", () => {
   it("caps a count read with take(cap + 1)", () => {
     expect(cappedCount(12)).toEqual({ count: 12, capped: false });
     expect(cappedCount(PAGE_SCAN_CAP + 1)).toEqual({ count: PAGE_SCAN_CAP, capped: true });
+  });
+
+  it("caps badge counts at 99, read with take(100)", () => {
+    expect(COUNT_BADGE_CAP).toBe(99);
+    expect(cappedCount(99, COUNT_BADGE_CAP)).toEqual({ count: 99, capped: false });
+    expect(cappedCount(COUNT_BADGE_CAP + 1, COUNT_BADGE_CAP)).toEqual({ count: 99, capped: true });
   });
 
   it("matches the search text anywhere in the fields, ignoring case", () => {

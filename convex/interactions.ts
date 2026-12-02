@@ -3,7 +3,7 @@ import { mutation, query, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { PLATFORM } from "./schema";
 import { requireRole } from "./lib/auth";
-import { PAGE_SCAN_CAP, cappedCount, pageWindow, slicePage } from "./lib/paging";
+import { COUNT_BADGE_CAP, PAGE_SCAN_CAP, cappedCount, pageWindow, slicePage } from "./lib/paging";
 import { emitWebhook } from "./lib/webhookEmit";
 import { inboxEventData } from "./lib/webhooks";
 
@@ -72,28 +72,28 @@ export const page = query({
   },
 });
 
-/** How many interactions each segment chip holds for a platform (capped at PAGE_SCAN_CAP). */
+/** How many interactions each segment chip holds for a platform (capped at COUNT_BADGE_CAP, shown "99+"). */
 export const counts = query({
   args: { platform: v.optional(PLATFORM) },
   handler: async (ctx, { platform }) => {
     await requireRole(ctx, "viewer");
     const entries = await Promise.all(
       SEGMENTS.map(async (segment) => {
-        const rows = await segmentQuery(ctx, segment, platform).take(PAGE_SCAN_CAP + 1);
-        return [segment, cappedCount(rows.length)] as const;
+        const rows = await segmentQuery(ctx, segment, platform).take(COUNT_BADGE_CAP + 1);
+        return [segment, cappedCount(rows.length, COUNT_BADGE_CAP)] as const;
       }),
     );
     return Object.fromEntries(entries) as Record<Segment, { count: number; capped: boolean }>;
   },
 });
 
-/** Unread count (capped) and the newest few unread, for the sidebar badge and Pulse. */
+/** Unread count (capped at COUNT_BADGE_CAP, shown "99+") and the newest few unread, for the sidebar badge and Pulse. */
 export const unreadSummary = query({
   args: {},
   handler: async (ctx) => {
     await requireRole(ctx, "viewer");
-    const rows = await segmentQuery(ctx, "unread", undefined).order("desc").take(PAGE_SCAN_CAP + 1);
-    return { ...cappedCount(rows.length), recent: rows.slice(0, 3) };
+    const rows = await segmentQuery(ctx, "unread", undefined).order("desc").take(COUNT_BADGE_CAP + 1);
+    return { ...cappedCount(rows.length, COUNT_BADGE_CAP), recent: rows.slice(0, 3) };
   },
 });
 

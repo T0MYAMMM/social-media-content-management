@@ -93,6 +93,13 @@ export async function collectMatches<T>(
   return { matches, scanCapped: false };
 }
 
+/**
+ * Cap for count badges (Inbox chips, unread summary): shown as "99+". These
+ * queries re-run on every write to their table, so they read at most
+ * COUNT_BADGE_CAP + 1 rows each instead of a full page scan.
+ */
+export const COUNT_BADGE_CAP = 99;
+
 /** A count read with `take(cap + 1)`: the number, capped, and whether there are more. */
 export function cappedCount(rows: number, cap: number = PAGE_SCAN_CAP): { count: number; capped: boolean } {
   return { count: Math.min(rows, cap), capped: rows > cap };
