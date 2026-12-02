@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  NEW_ITEM_STAGE_MESSAGE,
+  newItemStageProblem,
   AMBIGUOUS_CONFIRM_NOTICE,
   AMBIGUOUS_LOCKED_REASON,
   BACKOFF_MS,
@@ -207,5 +209,15 @@ describe("ambiguous failures (may already be live)", () => {
     expect(canSetStageManually(ambiguous(), "scheduled")).toEqual({ ok: false, reason: AMBIGUOUS_LOCKED_REASON });
     expect(canSetStageManually(ambiguous(), "production").ok).toBe(false);
     expect(canSetStageManually(ambiguous(), "published").ok).toBe(true);
+  });
+});
+
+describe("newItemStageProblem", () => {
+  it("lets new items start only as drafts", () => {
+    expect(newItemStageProblem("ideation")).toBeNull();
+    expect(newItemStageProblem("production")).toBeNull();
+    for (const stage of ["scheduled", "published", "publishing", "failed"] as const) {
+      expect(newItemStageProblem(stage)).toBe(NEW_ITEM_STAGE_MESSAGE);
+    }
   });
 });

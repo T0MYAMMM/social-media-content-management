@@ -22,6 +22,7 @@ import {
   canSetStageManually,
   claim,
   isDraft,
+  newItemStageProblem,
   isDue,
   isStalePublishing,
   needsAmbiguousConfirm,
@@ -94,13 +95,14 @@ export const upsert = mutation({
   handler: async (ctx, { id, ...data }) => {
     await requireRole(ctx, "editor");
     if (!id) {
-      if (data.stage === "publishing" || data.stage === "failed") {
-        throw new ConvexError("New items cannot start as publishing or failed.");
-      }
-      if (data.stage === "scheduled" && data.scheduledAt === undefined) {
-        throw new ConvexError("Pick a publish time to schedule an item.");
-      }
-      return await ctx.db.insert("contentItems", { ...data, createdAt: Date.now() });
+      const problem = newItemStageProblem(data.stage);
+      if (problem) throw new ConvexError(problem);
+      // Release fields are set by the release machine, never on create.
+      const { scheduledAt, publishedAt, externalId, ...draft } = data;
+      void scheduledAt;
+      void publishedAt;
+      void externalId;
+      return await ctx.db.insert("contentItems", { ...draft, createdAt: Date.now() });
     }
 
     const existing = await ctx.db.get(id);

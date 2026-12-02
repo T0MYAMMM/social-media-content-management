@@ -69,6 +69,17 @@ export const postedNotRecordedMessage = (platform: "instagram" | "threads"): str
 
 export const isDraft = (stage: ItemStage): boolean => stage === "ideation" || stage === "production";
 
+export const NEW_ITEM_STAGE_MESSAGE = "New items start as drafts. Schedule or publish them from Studio.";
+
+/**
+ * Why a new item can't be created in `stage`, or null. Items are created as
+ * drafts; scheduling and publishing go through schedule / setStage, which run
+ * the preflight, audit and webhooks.
+ */
+export function newItemStageProblem(stage: ItemStage): string | null {
+  return isDraft(stage) ? null : NEW_ITEM_STAGE_MESSAGE;
+}
+
 /** Stages from which an item may be (re)scheduled. */
 export function canSchedule(stage: ItemStage): boolean {
   return isDraft(stage) || stage === "scheduled" || stage === "failed";
