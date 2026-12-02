@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fmt } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
+import { TONES } from "../../ui/tones";
 import type { SiteReport } from "./types";
 
 /** Signed change with an arrow, so the direction never relies on colour. */
@@ -20,7 +21,7 @@ function Change({ change, current }: { change: number | null; current: number })
     <span
       className={cn(
         "inline-flex items-center justify-end gap-0.5 font-medium",
-        change > 0 ? "text-success-ink" : change < 0 ? "text-danger-ink" : "text-muted-foreground",
+        change > 0 ? TONES.success.text : change < 0 ? TONES.danger.text : "text-muted-foreground",
       )}
     >
       <Icon className="size-3.5" aria-hidden />
