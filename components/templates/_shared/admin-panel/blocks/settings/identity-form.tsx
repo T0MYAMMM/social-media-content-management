@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { LANGUAGES, TIMEZONES } from "./seed";
 import type { WorkspaceIdentity } from "./types";
+import { useT } from "@/lib/i18n/provider";
 
 export function IdentityForm({
   identity,
@@ -25,9 +26,10 @@ export function IdentityForm({
   const tzId = React.useId();
   const langId = React.useId();
   const emailId = React.useId();
+  const c = useT().adminBlocks.settings;
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <Field id={nameId} label="Workspace name">
+      <Field id={nameId} label={c.workspaceName}>
         <Input
           id={nameId}
           value={identity.name}
@@ -35,7 +37,7 @@ export function IdentityForm({
           className="text-xs"
         />
       </Field>
-      <Field id={slugId} label="URL slug" hint={`/w/${identity.slug || "…"}`}>
+      <Field id={slugId} label={c.urlSlug} hint={`/w/${identity.slug || "…"}`}>
         <Input
           id={slugId}
           value={identity.slug}
@@ -48,7 +50,7 @@ export function IdentityForm({
           className="font-mono text-xs"
         />
       </Field>
-      <Field id={tzId} label="Timezone">
+      <Field id={tzId} label={c.timezone}>
         <Select
           value={identity.timezone}
           onValueChange={(v) => setIdentity((p) => ({ ...p, timezone: v }))}
@@ -65,7 +67,7 @@ export function IdentityForm({
           </SelectContent>
         </Select>
       </Field>
-      <Field id={langId} label="Language">
+      <Field id={langId} label={c.language}>
         <Select
           value={identity.language}
           onValueChange={(v) => setIdentity((p) => ({ ...p, language: v }))}
@@ -82,7 +84,7 @@ export function IdentityForm({
           </SelectContent>
         </Select>
       </Field>
-      <Field id={emailId} label="Contact email" hint="Used for billing + ops alerts">
+      <Field id={emailId} label={c.contactEmail} hint={c.contactHint}>
         <Input
           id={emailId}
           type="email"

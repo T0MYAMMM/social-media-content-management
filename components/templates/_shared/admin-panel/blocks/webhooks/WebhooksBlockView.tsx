@@ -10,6 +10,9 @@ import { EndpointRow } from "./endpoint-row";
 import { DeliveryTable } from "./delivery-table";
 import { BlockHeader } from "../../ui/block-header";
 import { EmptyState } from "../../ui/empty-state";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
+import { rich } from "@/lib/i18n/rich";
 
 /** Real admin-panel "Webhooks" block — fifth BS-pattern impl.
  *  Pure client demo: endpoint list (active/paused/failing) with
@@ -22,20 +25,28 @@ export function WebhooksBlockView() {
   const activeCount = endpoints.filter((e) => e.status === "active").length;
   const failingCount = endpoints.filter((e) => e.status === "failing").length;
   const last24h = deliveries.length;
-  const successRate = (
-    (deliveries.filter((d) => d.status === "delivered").length / Math.max(1, deliveries.length)) *
-    100
-  ).toFixed(0);
+  const { t, f } = useI18n();
+  const c = t.adminBlocks.webhooks;
+  const successRate = f.percent(
+    deliveries.filter((d) => d.status === "delivered").length / Math.max(1, deliveries.length),
+    0,
+  );
 
   return (
     <div className="space-y-6 p-6">
       <BlockHeader
-        title="Webhooks"
-        meta={`${endpoints.length} endpoint${endpoints.length === 1 ? "" : "s"} · ${activeCount} active · ${failingCount} failing · ${last24h} deliveries (24h) · ${successRate}% success`}
+        title={c.title}
+        meta={fmt(c.meta, {
+          endpoints: f.plural(endpoints.length, c.endpointCount),
+          active: activeCount,
+          failing: failingCount,
+          deliveries: last24h,
+          rate: successRate,
+        })}
         actions={
           <Button size="sm" className="gap-1.5">
             <Plus className="size-3.5" />
-            Add endpoint
+            {c.addEndpoint}
           </Button>
         }
       />
@@ -43,19 +54,19 @@ export function WebhooksBlockView() {
       <Tabs defaultValue="endpoints">
         <TabsList>
           <TabsTrigger value="endpoints" className="text-xs">
-            Endpoints
+            {c.tabs.endpoints}
           </TabsTrigger>
           <TabsTrigger value="deliveries" className="text-xs">
-            Recent deliveries
+            {c.tabs.deliveries}
           </TabsTrigger>
           <TabsTrigger value="payload" className="text-xs">
-            Payload format
+            {c.tabs.payload}
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="endpoints" className="mt-4">
           {endpoints.length === 0 ? (
-            <EmptyState icon={Webhook} label="No endpoints configured" hint="Add one to start delivering events." />
+            <EmptyState icon={Webhook} label={c.noEndpoints} hint={c.noEndpointsHint} />
           ) : (
             <div className="divide-y rounded-lg border bg-card">
               {endpoints.map((e) => (
@@ -77,27 +88,27 @@ export function WebhooksBlockView() {
 
         <TabsContent value="payload" className="mt-4 space-y-3">
           <div>
-            <p className="text-xs uppercase text-muted-foreground">Sample event body</p>
+            <p className="text-xs uppercase text-muted-foreground">{c.sampleBody}</p>
             <pre className="mt-1 overflow-x-auto rounded-lg border bg-muted/60 p-3 font-mono text-xs leading-relaxed">
               {SAMPLE_PAYLOAD}
             </pre>
           </div>
           <div>
-            <p className="text-xs uppercase text-muted-foreground">HMAC-SHA256 signature header</p>
+            <p className="text-xs uppercase text-muted-foreground">{c.signatureHeader}</p>
             <pre className="mt-1 overflow-x-auto rounded-lg border bg-muted/60 p-3 font-mono text-xs leading-relaxed">
               {SAMPLE_SIGNATURE}
             </pre>
           </div>
           <p className="text-xs text-muted-foreground">
-            Verify with: <code className="font-mono">HMAC-SHA256(secret, `${"${t}"}.${"${body}"}`)</code> ==
-            the v1 token. Reject if older than 5 minutes (replay protection).
+            {rich(c.verifyWith, {
+              formula: <code className="font-mono">HMAC-SHA256(secret, `${"${t}"}.${"${body}"}`)</code>,
+            })}
           </p>
         </TabsContent>
       </Tabs>
 
       <p className="text-xs text-muted-foreground">
-        Demo data: resets on browser reload. Real impl would write deliveries to a Convex table
-        + a scheduled function for retry-with-exponential-backoff.
+        {c.demoNote}
       </p>
     </div>
   );

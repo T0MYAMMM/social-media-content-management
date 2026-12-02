@@ -6,9 +6,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SCOPE_META, SEED_KEYS } from "./seed";
 import type { ApiKey } from "./types";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
+import { rich } from "@/lib/i18n/rich";
 
 export function ApiKeysList() {
   const [keys, setKeys] = React.useState<ApiKey[]>(SEED_KEYS);
+  const { t, f } = useI18n();
+  const c = t.adminBlocks.settings;
+  const scopeLabel = (s: ApiKey["scope"]) => (s === "read-write" ? c.scopes.readWrite : c.scopes[s]);
   function remove(id: string) {
     setKeys((prev) => prev.filter((k) => k.id !== id));
   }
@@ -16,16 +22,16 @@ export function ApiKeysList() {
     <div>
       <div className="mb-3 flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
-          {keys.length} key{keys.length === 1 ? "" : "s"} · rotate every 90 days
+          {f.plural(keys.length, c.keyCount)}
         </p>
         <Button size="sm" className="h-7 gap-1.5 text-xs">
           <Plus className="size-3" />
-          Create key
+          {c.createKey}
         </Button>
       </div>
       <div className="divide-y rounded-lg border bg-card">
         {keys.length === 0 ? (
-          <p className="p-6 text-center text-xs text-muted-foreground">No keys.</p>
+          <p className="p-6 text-center text-xs text-muted-foreground">{c.noKeys}</p>
         ) : (
           keys.map((k) => (
             <div key={k.id} className="flex items-center gap-3 px-3 py-2">
@@ -37,28 +43,30 @@ export function ApiKeysList() {
                     variant="outline"
                     className={"text-xs uppercase " + SCOPE_META[k.scope].tone}
                   >
-                    {k.scope}
+                    {scopeLabel(k.scope)}
                   </Badge>
                 </div>
                 <p className="font-mono text-xs text-muted-foreground">
-                  rr_sk_live_…{k.tail} · created{" "}
-                  <time dateTime={k.createdAt}>{formatDate(k.createdAt)}</time> · last used{" "}
-                  {k.lastUsedAt ? (
-                    <time dateTime={k.lastUsedAt}>{formatRelative(k.lastUsedAt)}</time>
-                  ) : (
-                    "never"
-                  )}
+                  {rich(c.keyLine, {
+                    tail: k.tail,
+                    created: <time dateTime={k.createdAt}>{f.date(new Date(k.createdAt))}</time>,
+                    used: k.lastUsedAt ? (
+                      <time dateTime={k.lastUsedAt}>{f.relative(new Date(k.lastUsedAt).getTime())}</time>
+                    ) : (
+                      c.never
+                    ),
+                  })}
                 </p>
               </div>
-              <Button variant="ghost" size="icon" className="size-7" aria-label={`Copy ${k.label}`} title="Copy">
+              <Button variant="ghost" size="icon" className="size-7" aria-label={fmt(c.copyKey, { name: k.label })} title={c.copy}>
                 <Copy className="size-3.5" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
                 className="size-7 text-destructive"
-                aria-label={`Revoke ${k.label}`}
-                title="Revoke"
+                aria-label={fmt(c.revokeKey, { name: k.label })}
+                title={c.revoke}
                 onClick={() => remove(k.id)}
               >
                 <Trash2 className="size-3.5" />
@@ -71,13 +79,3 @@ export function ApiKeysList() {
   );
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString();
-}
-
-function formatRelative(iso: string): string {
-  const hrs = (Date.now() - new Date(iso).getTime()) / 3600000;
-  if (hrs < 1) return `${Math.floor(hrs * 60)}m ago`;
-  if (hrs < 24) return `${Math.floor(hrs)}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}

@@ -10,6 +10,8 @@ import { IntegrationGrid } from "./integration-grid";
 import { ApiKeysList } from "./api-keys-list";
 import { BlockHeader } from "../../ui/block-header";
 import { SectionHeader } from "../../ui/section-header";
+import { fmt } from "@/lib/i18n/format";
+import { useT } from "@/lib/i18n/provider";
 
 /** Real admin-panel "Settings" block — sixth + final BS-pattern impl.
  *  Pure client demo: 4-tab layout (Identity, Integrations, API keys,
@@ -23,15 +25,21 @@ import { SectionHeader } from "../../ui/section-header";
 export function SettingsBlockView() {
   const { identity, integrations, setIdentity } = useSettingsBindings();
   const connectedCount = integrations.filter((i) => i.status === "connected").length;
+  const c = useT().adminBlocks.settings;
   return (
     <div className="space-y-6 p-6">
       <BlockHeader
-        title="Workspace settings"
-        meta={`${identity.name} · ${identity.timezone} · ${connectedCount} of ${integrations.length} integrations connected`}
+        title={c.title}
+        meta={fmt(c.meta, {
+          name: identity.name,
+          timezone: identity.timezone,
+          connected: connectedCount,
+          total: integrations.length,
+        })}
         actions={
           <Button size="sm" className="gap-1.5">
             <Save className="size-3.5" />
-            Save changes
+            {c.saveChanges}
           </Button>
         }
       />
@@ -39,22 +47,22 @@ export function SettingsBlockView() {
       <Tabs defaultValue="identity">
         <TabsList>
           <TabsTrigger value="identity" className="text-xs">
-            Identity
+            {c.tabs.identity}
           </TabsTrigger>
           <TabsTrigger value="integrations" className="text-xs">
-            Integrations
+            {c.tabs.integrations}
           </TabsTrigger>
           <TabsTrigger value="keys" className="text-xs">
-            API keys
+            {c.tabs.keys}
           </TabsTrigger>
           <TabsTrigger value="danger" className="text-xs">
-            Danger zone
+            {c.tabs.danger}
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="identity" className="mt-4">
           <div className="overflow-hidden rounded-lg border bg-card">
-            <SectionHeader icon={Settings2} title="Workspace identity" />
+            <SectionHeader icon={Settings2} title={c.identityTitle} />
             <div className="p-4">
               <IdentityForm identity={identity} setIdentity={setIdentity} />
             </div>
@@ -75,39 +83,20 @@ export function SettingsBlockView() {
       </Tabs>
 
       <p className="text-xs text-muted-foreground">
-        Demo data: resets on browser reload. Real impl backs identity to a Convex workspace doc,
-        integrations to encrypted secret vault, API keys to hashed table with audit-log writes.
+        {c.demoNote}
       </p>
     </div>
   );
 }
 
 function DangerZone() {
-  const actions = [
-    {
-      id: "transfer",
-      label: "Transfer ownership",
-      desc: "Hand the workspace over to another owner. Requires that recipient is already a member.",
-      cta: "Transfer…",
-    },
-    {
-      id: "archive",
-      label: "Archive workspace",
-      desc: "Make the workspace read-only. Reversible within 30 days.",
-      cta: "Archive…",
-    },
-    {
-      id: "delete",
-      label: "Delete workspace",
-      desc: "Permanently delete the workspace and all data. Cannot be undone.",
-      cta: "Delete…",
-    },
-  ];
+  const c = useT().adminBlocks.settings;
+  const actions = (["transfer", "archive", "delete"] as const).map((id) => ({ id, ...c.dangerActions[id] }));
   return (
     <div className="overflow-hidden rounded-lg border border-destructive/30 bg-card">
       <div className="flex items-center gap-2 border-b border-destructive/30 bg-destructive/5 px-4 py-2">
         <AlertTriangle className="size-3.5 text-destructive" />
-        <h2 className="text-sm font-semibold text-destructive">Danger zone</h2>
+        <h2 className="text-sm font-semibold text-destructive">{c.danger}</h2>
       </div>
       <div className="divide-y">
         {actions.map((a) => (

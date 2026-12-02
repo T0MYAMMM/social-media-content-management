@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { STATUS_META } from "./seed";
 import type { WebhookEndpoint } from "./types";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function EndpointRow({
   endpoint,
@@ -27,17 +29,19 @@ export function EndpointRow({
 }) {
   const status = STATUS_META[endpoint.status];
   const isPaused = endpoint.status === "paused";
+  const { t, f } = useI18n();
+  const c = t.adminBlocks.webhooks;
   return (
     <div className="space-y-2 px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className={"text-xs uppercase " + status.tone}>
-          {status.label}
+          {c.statuses[endpoint.status]}
         </Badge>
         <p className="truncate text-sm font-medium">{endpoint.description}</p>
         {endpoint.failingRetries > 0 && (
           <span className="flex items-center gap-1 text-xs text-danger-text">
             <AlertTriangle className="size-3" />
-            {endpoint.failingRetries} retries
+            {f.plural(endpoint.failingRetries, c.retries)}
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
@@ -47,10 +51,10 @@ export function EndpointRow({
             className="h-7 gap-1 text-xs"
             onClick={onFire}
             disabled={!onFire || endpoint.status === "paused"}
-            title={endpoint.status === "paused" ? "Resume endpoint to fire" : "Fire a mock event"}
+            title={endpoint.status === "paused" ? c.resumeToFire : c.fireMock}
           >
             <Send className="size-3" />
-            Test
+            {c.test}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -58,7 +62,7 @@ export function EndpointRow({
                 variant="ghost"
                 size="icon"
                 className="size-7"
-                aria-label={`Actions for ${endpoint.description}`}
+                aria-label={fmt(c.actionsFor, { name: endpoint.description })}
               >
                 <MoreHorizontal className="size-3.5" />
               </Button>
@@ -68,22 +72,22 @@ export function EndpointRow({
                 {isPaused ? (
                   <>
                     <PlayCircle className="size-3.5" />
-                    Resume
+                    {c.resume}
                   </>
                 ) : (
                   <>
                     <PauseCircle className="size-3.5" />
-                    Pause
+                    {c.pause}
                   </>
                 )}
               </DropdownMenuItem>
               <DropdownMenuItem>
                 <KeyRound className="size-3.5" />
-                Rotate secret
+                {c.rotateSecret}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-destructive" onClick={onDelete}>
-                Delete
+                {t.common.delete}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -97,7 +101,7 @@ export function EndpointRow({
           </span>
         ))}
         <span className="ml-auto font-mono text-xs text-muted-foreground">
-          secret: whsec_…{endpoint.secretTail}
+          {fmt(c.secret, { tail: endpoint.secretTail })}
         </span>
       </div>
     </div>
