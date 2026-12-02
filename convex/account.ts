@@ -11,6 +11,8 @@ import {
   PASSWORD_WRONG_MESSAGE,
   SESSION_CURRENT_MESSAGE,
   SESSION_NOT_FOUND_MESSAGE,
+  SESSIONS_SCANNED,
+  activeSessions,
   cleanDisplayName,
   newPasswordProblem,
   passwordCheckMessage,
@@ -90,11 +92,13 @@ export const sessions = query({
   handler: async (ctx) => {
     const me = await requireRole(ctx, "viewer");
     const now = Date.now();
+    // Newest first, so a long history of old sessions never hides the recent ones.
     const rows = await ctx.db
       .query("authSessions")
       .withIndex("userId", (q) => q.eq("userId", me.userId))
-      .take(100);
-    const active = rows.filter((s) => s.expirationTime > now);
+      .order("desc")
+      .take(SESSIONS_SCANNED);
+    const active = activeSessions(rows, now);
     const out = await Promise.all(
       active.map(async (s) => {
         const token = await ctx.db

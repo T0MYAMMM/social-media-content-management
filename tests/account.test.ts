@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeSessions,
   NAME_INVALID_MESSAGE,
   NAME_MAX,
   NO_PASSWORD_MESSAGE,
@@ -63,5 +64,27 @@ describe("account server messages are localised", () => {
       [SESSION_CURRENT_MESSAGE, en.server.sessionCurrent],
     ];
     for (const [server, text] of pairs) expect(translateServerMessage(server, en)).toBe(text);
+  });
+});
+
+describe("activeSessions", () => {
+  const NOW = 1_800_000_000_000;
+  const row = (id: number, expired: boolean) => ({ id, expirationTime: expired ? NOW - 1 : NOW + 1000 });
+
+  it("skips expired sessions and keeps the newest-first order", () => {
+    const rows = [row(5, false), row(4, true), row(3, false), row(2, false)];
+    expect(activeSessions(rows, NOW).map((r) => r.id)).toEqual([5, 3, 2]);
+  });
+
+  it("stops at the limit, taking the newest", () => {
+    const rows = Array.from({ length: 150 }, (_, i) => row(150 - i, false));
+    const shown = activeSessions(rows, NOW);
+    expect(shown).toHaveLength(100);
+    expect(shown[0].id).toBe(150);
+    expect(activeSessions(rows, NOW, 2).map((r) => r.id)).toEqual([150, 149]);
+  });
+
+  it("treats a session expiring exactly now as gone", () => {
+    expect(activeSessions([{ expirationTime: NOW }], NOW)).toEqual([]);
   });
 });

@@ -38,3 +38,18 @@ export function passwordCheckMessage(error: unknown): string {
   if (code === "InvalidAccountId") return NO_PASSWORD_MESSAGE;
   return PASSWORD_WRONG_MESSAGE;
 }
+
+export const SESSIONS_SHOWN = 100;
+/** How many session rows (newest first) a sessions list reads at most. */
+export const SESSIONS_SCANNED = 500;
+
+/** The first `limit` unexpired sessions of `newestFirst`, keeping its order. */
+export function activeSessions<T extends { expirationTime: number }>(newestFirst: Iterable<T>, now: number, limit = SESSIONS_SHOWN): T[] {
+  const out: T[] = [];
+  for (const s of newestFirst) {
+    if (s.expirationTime <= now) continue;
+    out.push(s);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
