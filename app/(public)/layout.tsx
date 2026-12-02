@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { type ReactNode } from "react";
-import { StoreProvider } from "@/components/templates/personal-brand/shared/store";
 import { DemoRibbon } from "@/components/demo-ribbon";
 import { PublicChrome } from "@/components/public-chrome";
 import { DEFAULT_SITE_CONFIG } from "@/components/templates/personal-brand/shared/site-config";
@@ -27,11 +26,13 @@ export const metadata: Metadata = {
 
 export const viewport = { themeColor: c.themeColor };
 
+// No StoreProvider here: its queries are admin-only and fail for signed-out
+// visitors. Public pages read only public queries (e.g. settings.get).
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
-    <StoreProvider>
+    <>
       <PublicChrome>{children}</PublicChrome>
       <DemoRibbon />
-    </StoreProvider>
+    </>
   );
 }
