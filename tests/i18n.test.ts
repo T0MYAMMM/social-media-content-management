@@ -111,3 +111,29 @@ describe("formatting", () => {
     expect(f.plural(4, { one: "{count} post", other: "{count} posts" })).toBe("4 posts");
   });
 });
+
+describe("server messages", async () => {
+  const { translateServerMessage } = await import("../lib/i18n/server-messages");
+  const { NOT_ADMIN_MESSAGE } = await import("../convex/lib/auth");
+  const { AMBIGUOUS_LOCKED_REASON, AMBIGUOUS_CONFIRM_NOTICE } = await import("../convex/lib/publishState");
+
+  it("maps the Indonesian server text to English and back to Indonesian", () => {
+    expect(translateServerMessage(NOT_ADMIN_MESSAGE, en)).toBe(en.server.notAdmin);
+    expect(translateServerMessage(NOT_ADMIN_MESSAGE, id)).toBe(id.server.notAdmin);
+  });
+
+  it("maps fixed English server notices to the active language", () => {
+    expect(translateServerMessage(AMBIGUOUS_LOCKED_REASON, id)).toBe(id.server.ambiguousLocked);
+    expect(translateServerMessage(AMBIGUOUS_CONFIRM_NOTICE, id)).toBe(id.server.ambiguousConfirm);
+  });
+
+  it("fills placeholders from patterned messages", () => {
+    expect(translateServerMessage("Threads token expired. Reconnect the account.", id)).toBe(
+      "Token Threads kedaluwarsa. Hubungkan ulang akun.",
+    );
+  });
+
+  it("passes unknown text through unchanged", () => {
+    expect(translateServerMessage("(#100) Invalid parameter", id)).toBe("(#100) Invalid parameter");
+  });
+});
