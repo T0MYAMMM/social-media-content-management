@@ -1,8 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "convex/react";
 import { Check, ImageOff } from "lucide-react";
-import { useMedia } from "@/components/templates/personal-brand/shared/store";
+import { api } from "@/convex/_generated/api";
+import { withId } from "@/components/templates/personal-brand/shared/store";
+import type { MediaAsset } from "@/components/templates/personal-brand/shared/types";
+import { NumberedPagination } from "@/components/shared/numbered-pagination";
+import { useLastResult } from "@/hooks/use-list-params";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,9 +22,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { fmt } from "@/lib/i18n/format";
 import { useT } from "@/lib/i18n/provider";
 
+/** Assets per picker page. */
+const PICKER_PAGE_SIZE = 20;
+
 /**
- * Media picker — multi-select toggles over the existing gallery. Selection is
- * staged locally and committed on "Done"; uploads are handled by the Gallery.
+ * Media picker — multi-select toggles over the existing gallery, one page at a
+ * time (newest first). Selection is staged locally, kept across pages and
+ * committed on "Done"; uploads are handled by the Gallery.
  */
 export function MediaPickerDialog({
   open,
@@ -31,15 +41,21 @@ export function MediaPickerDialog({
   selectedIds: string[];
   onConfirm: (ids: string[]) => void;
 }) {
-  const media = useMedia();
   const t = useT();
   const [draft, setDraft] = React.useState<string[]>(selectedIds);
+  const [page, setPage] = React.useState(1);
+  const result = useQuery(api.media.page, open ? { page, pageSize: PICKER_PAGE_SIZE } : "skip");
+  const shown = useLastResult(result);
+  const media = React.useMemo(() => withId<MediaAsset>(shown?.items), [shown]);
 
   // Re-seed the draft whenever the dialog opens (or the selection changes while open).
   const [prevSeed, setPrevSeed] = React.useState({ open: false, selectedIds });
   if (prevSeed.open !== open || prevSeed.selectedIds !== selectedIds) {
     setPrevSeed({ open, selectedIds });
-    if (open) setDraft(selectedIds);
+    if (open) {
+      setDraft(selectedIds);
+      setPage(1);
+    }
   }
 
   const toggle = (id: string) => {
@@ -54,7 +70,13 @@ export function MediaPickerDialog({
           <DialogDescription>{fmt(t.studio.pickerDescription, { count: draft.length })}</DialogDescription>
         </DialogHeader>
 
-        {media.length === 0 ? (
+        {shown === undefined ? (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="aspect-square w-full rounded-md" />
+            ))}
+          </div>
+        ) : media.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/60 text-center">
             <ImageOff className="size-6 text-muted-foreground/50" />
             <p className="text-sm text-muted-foreground">{t.studio.galleryEmpty}</p>
@@ -93,6 +115,16 @@ export function MediaPickerDialog({
               })}
             </div>
           </ScrollArea>
+        )}
+
+        {shown && shown.totalPages > 1 && (
+          <NumberedPagination
+            page={shown.page}
+            totalPages={shown.totalPages}
+            total={shown.total}
+            pageSize={shown.pageSize}
+            onPageChange={setPage}
+          />
         )}
 
         <DialogFooter>

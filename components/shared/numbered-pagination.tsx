@@ -30,6 +30,8 @@ export function NumberedPagination({
   onPageChange,
   onPageSizeChange,
   pageSizeOptions = PAGE_SIZE_OPTIONS,
+  pageSizeLabel,
+  compact = false,
   className,
 }: {
   page: number;
@@ -40,24 +42,34 @@ export function NumberedPagination({
   /** Shows the rows-per-page menu when set. */
   onPageSizeChange?: (pageSize: number) => void;
   pageSizeOptions?: readonly number[];
+  /** Label of the size menu; "Rows per page" by default. */
+  pageSizeLabel?: string;
+  /** Narrow places (a side rail, a dialog): only the current page between previous and next. */
+  compact?: boolean;
   className?: string;
 }) {
   const { t, f } = useI18n();
   const p = t.pagination;
   const isMobile = useIsMobile();
-  const slots = pageSlots(page, totalPages, isMobile ? 0 : 1);
+  const slots = pageSlots(page, totalPages, isMobile || compact ? 0 : 1);
   const { start, end } = pageRange(page, pageSize, total);
   const sizeId = React.useId();
 
   return (
-    <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between", className)}>
+    <div
+      className={cn(
+        "flex flex-col gap-3",
+        !compact && "sm:flex-row sm:items-center sm:justify-between",
+        className,
+      )}
+    >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
         <p aria-live="polite">
           {fmt(p.range, { start: f.number(start), end: f.number(end), total: f.number(total) })}
         </p>
         {onPageSizeChange && (
           <div className="flex items-center gap-2">
-            <label htmlFor={sizeId}>{p.pageSize}</label>
+            <label htmlFor={sizeId}>{pageSizeLabel ?? p.pageSize}</label>
             <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
               <SelectTrigger id={sizeId} className="w-20">
                 <SelectValue />
@@ -75,7 +87,7 @@ export function NumberedPagination({
       </div>
 
       {totalPages > 1 && (
-        <Pagination aria-label={p.label} className="mx-0 w-auto justify-start sm:justify-end">
+        <Pagination aria-label={p.label} className={cn("mx-0 w-auto justify-start", !compact && "sm:justify-end")}>
           <PaginationContent className="flex-wrap">
             <PaginationItem>
               <Button
@@ -86,7 +98,7 @@ export function NumberedPagination({
                 aria-label={p.previousPage}
               >
                 <ChevronLeft aria-hidden />
-                <span className="hidden sm:inline">{p.previous}</span>
+                <span className={cn("hidden", !compact && "sm:inline")}>{p.previous}</span>
               </Button>
             </PaginationItem>
             {slots.map((slot, i) =>
@@ -119,7 +131,7 @@ export function NumberedPagination({
                 onClick={() => onPageChange(page + 1)}
                 aria-label={p.nextPage}
               >
-                <span className="hidden sm:inline">{p.next}</span>
+                <span className={cn("hidden", !compact && "sm:inline")}>{p.next}</span>
                 <ChevronRight aria-hidden />
               </Button>
             </PaginationItem>

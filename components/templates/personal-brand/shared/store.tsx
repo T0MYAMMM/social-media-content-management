@@ -13,7 +13,6 @@ import type {
   BrandProfile,
   ContentIdea,
   ContentItem,
-  MediaAsset,
   PostMetric,
   SocialAccount,
   State,
@@ -106,13 +105,12 @@ function Provider({ children }: { children: React.ReactNode }) {
   const accounts = useQuery(api.accounts.list, {});
   const ideas = useQuery(api.ideas.list, {});
   const items = useQuery(api.content.list, {});
-  const media = useQuery(api.media.list, {});
   const snapshots = useQuery(api.analytics.snapshots, {});
   const metrics = useQuery(api.analytics.metrics, {});
   const brand = useQuery(api.brandProfile.get, {});
   const aiConfig = useQuery(api.aiConfig.get, {});
 
-  const queries = [accounts, ideas, items, media, snapshots, metrics, brand, aiConfig];
+  const queries = [accounts, ideas, items, snapshots, metrics, brand, aiConfig];
   const ready = queries.every((q) => q !== undefined);
   const progress = Math.round((queries.filter((q) => q !== undefined).length / queries.length) * 100);
 
@@ -121,13 +119,12 @@ function Provider({ children }: { children: React.ReactNode }) {
       accounts: withId<SocialAccount>(accounts),
       ideas: withId<ContentIdea>(ideas),
       items: withId<ContentItem>(items),
-      media: withId<MediaAsset>(media),
       snapshots: withId<AnalyticsSnapshot>(snapshots),
       metrics: withId<PostMetric>(metrics),
       brand: oneWithId<BrandProfile>(brand),
       aiConfig: oneWithId<AiConfig>(aiConfig),
     }),
-    [accounts, ideas, items, media, snapshots, metrics, brand, aiConfig],
+    [accounts, ideas, items, snapshots, metrics, brand, aiConfig],
   );
 
   // ---- mutations ----
@@ -154,7 +151,6 @@ function Provider({ children }: { children: React.ReactNode }) {
       accounts: new Set(state.accounts.map((a) => a.id)),
       ideas: new Set(state.ideas.map((i) => i.id)),
       items: new Set(state.items.map((i) => i.id)),
-      media: new Set(state.media.map((m) => m.id)),
     }),
     [state],
   );
@@ -206,7 +202,7 @@ function Provider({ children }: { children: React.ReactNode }) {
         case "media.upsert": {
           const { id, createdAt: _c, storageId, ...d } = action.asset;
           const base = { ...d, storageId: storageId as Id<"_storage"> | undefined };
-          await (knownIds.media.has(id) ? mMediaUpsert({ id: id as Id<"mediaAssets">, ...base }) : mMediaUpsert(base));
+          await (isServerId(id) ? mMediaUpsert({ id: id as Id<"mediaAssets">, ...base }) : mMediaUpsert(base));
           return;
         }
         case "media.delete":
@@ -274,7 +270,6 @@ export { useStore };
 export const useAccounts = () => useStore().state.accounts;
 export const useIdeas = () => useStore().state.ideas;
 export const useItems = () => useStore().state.items;
-export const useMedia = () => useStore().state.media;
 export const useSnapshots = () => useStore().state.snapshots;
 export const useMetrics = () => useStore().state.metrics;
 export const useBrand = () => useStore().state.brand;

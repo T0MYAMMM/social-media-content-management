@@ -130,7 +130,10 @@ export default defineSchema({
     alt: v.string(),
     tags: v.array(v.string()),
     createdAt: v.number(),
-  }).index("by_createdAt", ["createdAt"]),
+  })
+    .index("by_createdAt", ["createdAt"])
+    // Gallery pages filtered by source.
+    .index("by_source_createdAt", ["source", "createdAt"]),
 
   // --- Inbox: comments / mentions / replies / DMs across platforms ---
   interactions: defineTable({

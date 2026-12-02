@@ -29,8 +29,9 @@ import {
   GripVertical,
 } from "lucide-react";
 
-import { useItems, useMedia } from "@/components/templates/personal-brand/shared/store";
-import type { ContentItem, Platform, Stage } from "@/components/templates/personal-brand/shared/types";
+import { useItems } from "@/components/templates/personal-brand/shared/store";
+import { useMediaByIds } from "@/components/templates/personal-brand/shared/use-media-by-ids";
+import type { ContentItem, MediaAsset, Platform, Stage } from "@/components/templates/personal-brand/shared/types";
 import { StageGlyph } from "@/components/shared/stage-glyph";
 import { ReadOnlyNote } from "@/components/auth/read-only-note";
 import { useCanEdit } from "@/hooks/use-me";
@@ -81,10 +82,13 @@ type PlatformFilter = "all" | Platform;
 /* Card                                                                       */
 /* -------------------------------------------------------------------------- */
 
+/** Card thumbnails, looked up once for the whole board (the Gallery is not in the store). */
+const ThumbsContext = React.createContext<Map<string, MediaAsset> | undefined>(undefined);
+
 function Thumb({ item }: { item: ContentItem }) {
-  const media = useMedia();
+  const thumbs = React.useContext(ThumbsContext);
   const firstId = item.mediaAssetIds[0];
-  const asset = firstId ? media.find((m) => m.id === firstId) : undefined;
+  const asset = firstId ? thumbs?.get(firstId) : undefined;
 
   if (asset) {
     return (
@@ -453,6 +457,12 @@ export function PipelineView() {
     [items, filter],
   );
 
+  const thumbIds = React.useMemo(
+    () => visible.flatMap((i) => (i.mediaAssetIds[0] ? [i.mediaAssetIds[0]] : [])),
+    [visible],
+  );
+  const thumbs = useMediaByIds(thumbIds);
+
   const byStage = React.useMemo(() => {
     const map: Record<Stage, ContentItem[]> = {
       ideation: [],
@@ -569,34 +579,36 @@ export function PipelineView() {
           ))}
         </div>
       ) : (
-        <DndContext
-          sensors={sensors}
-          accessibility={{ announcements, screenReaderInstructions }}
-          collisionDetection={closestCorners}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          onDragCancel={() => setActiveId(null)}
-        >
-          <div className={BOARD}>
-            {STAGES.map((s) => (
-              <Column
-                key={s.key}
-                stage={s.key}
-                items={byStage[s.key]}
-                onMove={move}
-                onDelete={remove}
-                readOnly={!canEdit}
-              />
-            ))}
-          </div>
-          <DragOverlay dropAnimation={null}>
-            {activeItem ? (
-              <div className="w-72 -rotate-2 cursor-grabbing motion-reduce:rotate-0">
-                <CardInner item={activeItem} onMove={move} onDelete={remove} dragging />
-              </div>
-            ) : null}
-          </DragOverlay>
-        </DndContext>
+        <ThumbsContext.Provider value={thumbs}>
+          <DndContext
+            sensors={sensors}
+            accessibility={{ announcements, screenReaderInstructions }}
+            collisionDetection={closestCorners}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            onDragCancel={() => setActiveId(null)}
+          >
+            <div className={BOARD}>
+              {STAGES.map((s) => (
+                <Column
+                  key={s.key}
+                  stage={s.key}
+                  items={byStage[s.key]}
+                  onMove={move}
+                  onDelete={remove}
+                  readOnly={!canEdit}
+                />
+              ))}
+            </div>
+            <DragOverlay dropAnimation={null}>
+              {activeItem ? (
+                <div className="w-72 -rotate-2 cursor-grabbing motion-reduce:rotate-0">
+                  <CardInner item={activeItem} onMove={move} onDelete={remove} dragging />
+                </div>
+              ) : null}
+            </DragOverlay>
+          </DndContext>
+        </ThumbsContext.Provider>
       )}
 
       <AmbiguousConfirmDialog

@@ -1,14 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "convex/react";
 import { ImageIcon, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  useMedia,
-  useStore,
-  nid,
-} from "@/components/templates/personal-brand/shared/store";
+import { api } from "@/convex/_generated/api";
+import { PAGE_SCAN_CAP } from "@/convex/lib/paging";
+import { useStore, nid, withId } from "@/components/templates/personal-brand/shared/store";
 import type { MediaAsset, MediaSource } from "@/components/templates/personal-brand/shared/types";
 import { ImageField } from "@/components/image-field";
 import { ReadOnlyNote } from "@/components/auth/read-only-note";
@@ -16,6 +15,9 @@ import { useCan, useCanEdit } from "@/hooks/use-me";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/shared/page-title";
+import { NumberedPagination } from "@/components/shared/numbered-pagination";
+import { useKeepPageInRange, useLastResult, useListParams } from "@/hooks/use-list-params";
+import { PAGE_SIZES } from "@/lib/list-params";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -51,32 +53,56 @@ const SOURCE_KEYS: Record<MediaSource, keyof Dictionary["gallery"]["sources"]> =
 
 const SOURCES: MediaSource[] = ["upload", "google-photos", "gdrive", "url", "unsplash"];
 
+/** Wait this long after the last keystroke before searching. */
+const SEARCH_DELAY_MS = 300;
+
 export function GalleryView() {
-  const { ready, dispatch } = useStore();
+  const { dispatch } = useStore();
   const canEdit = useCanEdit();
   // The hint points at Integrations, which is in the Admin Panel.
   const canManage = useCan("manageWorkspace");
-  const media = useMedia();
   const { t, f } = useI18n();
   const g = t.gallery;
   const sourceLabel = (s: MediaSource) => g.sources[SOURCE_KEYS[s]];
 
-  const [query, setQuery] = React.useState("");
-  const [source, setSource] = React.useState<"all" | MediaSource>("all");
+  // Page, size, source and search live in the URL (?q=&source=&page=&size=).
+  const { page, pageSize, get, set } = useListParams();
+  const urlQuery = get("q") ?? "";
+  const source = SOURCES.find((s) => s === get("source")) ?? "all";
+  const [query, setQuery] = React.useState(urlQuery);
+  const [seenUrlQuery, setSeenUrlQuery] = React.useState(urlQuery);
+  if (seenUrlQuery !== urlQuery) {
+    // Back/forward changed the search: show it in the box (typing already matches it).
+    setSeenUrlQuery(urlQuery);
+    if (query.trim() !== urlQuery) setQuery(urlQuery);
+  }
+  React.useEffect(() => {
+    if (query.trim() === urlQuery.trim()) return;
+    const timer = setTimeout(() => set({ q: query.trim() }), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [query, urlQuery, set]);
+
   const [active, setActive] = React.useState<MediaAsset | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<MediaAsset | null>(null);
+  const gridRef = React.useRef<HTMLDivElement>(null);
 
-  const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return media
-      .filter((m) => (source === "all" ? true : m.source === source))
-      .filter((m) => {
-        if (!q) return true;
-        const hay = `${m.alt} ${m.tags.join(" ")}`.toLowerCase();
-        return hay.includes(q);
-      })
-      .sort((a, b) => b.createdAt - a.createdAt);
-  }, [media, query, source]);
+  // The Gallery only grows, so Convex returns one page at a time (newest first).
+  const result = useQuery(api.media.page, {
+    page,
+    pageSize,
+    source: source === "all" ? undefined : source,
+    search: urlQuery || undefined,
+  });
+  const shown = useLastResult(result);
+  const totalAssets = useQuery(api.media.total);
+  useKeepPageInRange(page, result, set);
+  const filtered = React.useMemo(() => withId<MediaAsset>(shown?.items), [shown]);
+  const hasMedia = (totalAssets?.count ?? 0) > 0;
+
+  const goToPage = (next: number) => {
+    set({ page: next });
+    gridRef.current?.scrollIntoView({ block: "start" });
+  };
 
   const handleAdd = React.useCallback(
     (url: string) => {
@@ -115,7 +141,11 @@ export function GalleryView() {
           <div>
             <PageTitle>{g.title}</PageTitle>
             <p className="mt-1 text-sm text-muted-foreground">
-              {ready ? f.plural(media.length, g.assetCount) : g.loading}
+              {totalAssets
+                ? totalAssets.capped
+                  ? fmt(t.pagination.countCapped, { count: f.number(totalAssets.count) })
+                  : f.plural(totalAssets.count, g.assetCount)
+                : g.loading}
             </p>
           </div>
           {canEdit ? (
@@ -138,7 +168,7 @@ export function GalleryView() {
               className="pl-9"
             />
           </div>
-          <Select value={source} onValueChange={(v) => setSource(v as typeof source)}>
+          <Select value={source} onValueChange={(v) => set({ source: v })}>
             <SelectTrigger className="w-[170px]" aria-label={g.allSources}>
               <SelectValue placeholder={g.allSources} />
             </SelectTrigger>
@@ -160,14 +190,15 @@ export function GalleryView() {
       </div>
 
       {/* Grid */}
-      {!ready ? (
+      <div ref={gridRef} className="scroll-mt-20" />
+      {shown === undefined ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <Skeleton key={i} className="aspect-square w-full rounded-lg" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState hasMedia={media.length > 0} onAdd={canEdit ? handleAdd : undefined} />
+        <EmptyState hasMedia={hasMedia} onAdd={canEdit ? handleAdd : undefined} />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {filtered.map((m) => (
@@ -219,6 +250,26 @@ export function GalleryView() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {shown && shown.total > 0 && (
+        <div className="space-y-3">
+          {shown.capped && (
+            <p className="text-xs text-muted-foreground">
+              {fmt(t.pagination.capped, { count: f.number(PAGE_SCAN_CAP) })}
+            </p>
+          )}
+          <NumberedPagination
+            page={shown.page}
+            totalPages={shown.totalPages}
+            total={shown.total}
+            pageSize={shown.pageSize}
+            onPageChange={goToPage}
+            onPageSizeChange={(size) => set({ size })}
+            pageSizeOptions={PAGE_SIZES}
+            pageSizeLabel={t.pagination.itemsPerPage}
+          />
         </div>
       )}
 

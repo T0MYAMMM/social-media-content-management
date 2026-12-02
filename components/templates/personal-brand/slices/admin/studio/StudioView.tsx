@@ -14,7 +14,6 @@ import { toast } from "sonner";
 import {
   nid,
   useItems,
-  useMedia,
   useStore,
 } from "@/components/templates/personal-brand/shared/store";
 import type {
@@ -43,6 +42,7 @@ import {
   parseBodyBlocks,
 } from "./bodyBlocks";
 import { MediaPickerDialog } from "./MediaPickerDialog";
+import { useMediaByIds } from "@/components/templates/personal-brand/shared/use-media-by-ids";
 import { PublishPanel } from "./PublishPanel";
 import { SlidesEditor } from "./SlidesEditor";
 import { StatusChip } from "../pipeline/StatusChip";
@@ -90,7 +90,6 @@ export function StudioView() {
   const t = useT();
   const s = t.studio;
   const items = useItems();
-  const media = useMedia();
 
   const drafts = React.useMemo(
     () =>
@@ -113,10 +112,6 @@ export function StudioView() {
     setSelectedId(drafts[0]?.id ?? null);
   }
 
-  const mediaById = React.useMemo(
-    () => new Map(media.map((m) => [m.id, m])),
-    [media],
-  );
 
   return (
     <div className="reveal space-y-6">
@@ -160,7 +155,6 @@ export function StudioView() {
           <Editor
             key={selected.id}
             item={selected}
-            mediaById={mediaById}
             readOnly={!canEdit}
             onSave={(item, msg) => {
               void dispatch({ type: "item.upsert", item }).then((ok) => {
@@ -247,7 +241,6 @@ function DraftRail({
 
 function Editor({
   item,
-  mediaById,
   onSave,
   saveNow,
   readOnly,
@@ -255,12 +248,13 @@ function Editor({
   item: ContentItem;
   /** Viewers: fields are disabled and every action is hidden. */
   readOnly: boolean;
-  mediaById: Map<string, ReturnType<typeof useMedia>[number]>;
   onSave: (item: ContentItem, msg: string) => void;
   /** Save without toasts; rejects with the server error (used before a release action). */
   saveNow: (item: ContentItem) => Promise<void>;
 }) {
   const [draft, setDraft] = React.useState<Draft>(() => draftFromItem(item));
+  // Thumbnails for the attached media (undefined while they load).
+  const mediaById = useMediaByIds(draft.mediaAssetIds);
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const t = useT();
   const s = t.studio;
@@ -436,7 +430,7 @@ function Editor({
           ) : (
             <div className="flex flex-wrap gap-2">
               {draft.mediaAssetIds.map((id) => {
-                const asset = mediaById.get(id);
+                const asset = mediaById?.get(id);
                 return (
                   <div
                     key={id}
@@ -451,7 +445,7 @@ function Editor({
                       />
                     ) : (
                       <div className="grid h-full w-full place-items-center bg-muted text-xs text-muted-foreground">
-                        {s.missing}
+                        {mediaById ? s.missing : null}
                       </div>
                     )}
                     {!readOnly && (
