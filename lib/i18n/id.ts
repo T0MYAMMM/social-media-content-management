@@ -1061,6 +1061,17 @@ export const id: Dictionary = {
     noAccessBody: "Peranmu ({role}) tidak mencakup bagian ini. Minta akses ke pemilik atau admin jika perlu.",
     backToPulse: "Kembali ke Pulse",
   },
+  pagination: {
+    label: "Halaman",
+    previous: "Sebelumnya",
+    next: "Berikutnya",
+    previousPage: "Halaman sebelumnya",
+    nextPage: "Halaman berikutnya",
+    page: "Halaman {page}",
+    morePages: "Halaman lain",
+    pageSize: "Baris per halaman",
+    range: "{start} sampai {end} dari {total}",
+  },
   landing: {
     nav: { pipeline: "Pipeline", copilot: "Copilot", analytics: "Analitik", pricing: "Harga" },
     cta: "Buka konsol",

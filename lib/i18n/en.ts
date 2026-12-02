@@ -1060,6 +1060,17 @@ export const en = {
     noAccessBody: "Your role ({role}) doesn't include it. Ask an owner or admin if you need access.",
     backToPulse: "Back to Pulse",
   },
+  pagination: {
+    label: "Pages",
+    previous: "Previous",
+    next: "Next",
+    previousPage: "Previous page",
+    nextPage: "Next page",
+    page: "Page {page}",
+    morePages: "More pages",
+    pageSize: "Rows per page",
+    range: "{start} to {end} of {total}",
+  },
   landing: {
     nav: { pipeline: "Pipeline", copilot: "Copilot", analytics: "Analytics", pricing: "Pricing" },
     cta: "Open the console",
