@@ -14,6 +14,7 @@ import { PillarLabel } from "@/components/shared/pillar-label";
 import { fmt } from "@/lib/i18n/format";
 import { useT } from "@/lib/i18n/provider";
 import { rich } from "@/lib/i18n/rich";
+import { useOnboardingOverlay } from "@/hooks/use-onboarding-overlay";
 
 const STEP_COUNT = 5;
 
@@ -32,6 +33,8 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }) {
   const [seeded, setSeeded] = React.useState(false);
   const t = useT();
   const o = t.onboarding;
+  // Keeps product tours from starting while the wizard is open.
+  useOnboardingOverlay(true);
 
   const [siteName, setSiteName] = React.useState("");
   const [ownerName, setOwnerName] = React.useState("");

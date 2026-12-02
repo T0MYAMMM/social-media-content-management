@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useAction, useConvexAuth, useQuery } from "convex/react";
+import { useAction, useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMounted } from "@/hooks/use-mounted";
 import { api } from "@/convex/_generated/api";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
+import { shouldShowWizard } from "@/lib/onboarding/get-started";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n, useT } from "@/lib/i18n/provider";
 import { INVITE_PARAM, extractInviteCode } from "@/lib/auth/invite-code";
@@ -40,13 +41,30 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
 function AdminGateInner({ children }: { children: React.ReactNode }) {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const status = useQuery(api.setup.status);
+  const me = useQuery(api.users.currentUser, isAuthenticated ? {} : "skip");
+  const markWelcomeSeen = useMutation(api.onboarding.markWelcomeSeen);
   const [onboardDone, setOnboardDone] = React.useState(false);
   if (isLoading) return <Spinner />;
   if (!isAuthenticated) return <LoginForm />;
-  // Wait for setup state before deciding wizard vs dashboard (avoid a flash).
-  if (status === undefined) return <Spinner />;
-  if (!status.onboarded && !onboardDone) {
-    return <OnboardingWizard onDone={() => setOnboardDone(true)} />;
+  // Wait for setup state and the member's role before deciding wizard vs
+  // dashboard (avoid a flash). A signed-in user without a member row (null)
+  // falls through to the dashboard, which handles that case.
+  if (status === undefined || me === undefined) return <Spinner />;
+  const showWizard = shouldShowWizard({
+    onboarded: status.onboarded,
+    canManageWorkspace: !!me?.capabilities.manageWorkspace,
+    finishedThisSession: onboardDone,
+  });
+  if (showWizard) {
+    return (
+      <OnboardingWizard
+        onDone={() => {
+          setOnboardDone(true);
+          // Whoever set the workspace up needs no welcome dialog afterwards.
+          markWelcomeSeen().catch(() => {});
+        }}
+      />
+    );
   }
   return <>{children}</>;
 }
