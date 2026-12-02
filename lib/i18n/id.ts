@@ -141,7 +141,7 @@ export const id: Dictionary = {
   adminPanel: {
     eyebrow: "Panel Admin",
     title: "Alat operasional",
-    intro: "Alat untuk menjalankan ruang kerja: pengaturan AI, trafik, layanan terhubung, pengguna, riwayat perubahan, webhook, dan pengaturan ruang kerja.",
+    intro: "Alat untuk menjalankan ruang kerja: pengaturan AI, trafik, layanan terhubung, riwayat perubahan, dan webhook. Pengguna dan pengaturan ruang kerja ada di Pengaturan.",
     poweredBy: "didukung oleh",
     stub: "Draf",
     stubNote: "Segera hadir. Blok ini masih placeholder.",

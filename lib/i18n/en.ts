@@ -140,7 +140,7 @@ export const en = {
   adminPanel: {
     eyebrow: "Admin Panel",
     title: "Operational tools",
-    intro: "Tools for running the workspace: AI settings, traffic, connected services, people, the change history, webhooks and workspace settings.",
+    intro: "Tools for running the workspace: AI settings, traffic, connected services, the change history and webhooks. People and workspace settings are in Settings.",
     poweredBy: "powered by",
     stub: "Stub",
     stubNote: "Coming soon. This block is a placeholder.",
