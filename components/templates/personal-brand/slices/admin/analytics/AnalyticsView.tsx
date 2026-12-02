@@ -303,6 +303,9 @@ function ChartAxes() {
         tickLine={false}
         axisLine={false}
         minTickGap={24}
+        tickMargin={8}
+        // Keeps the first and last date labels clear of the card's rounded corners.
+        padding={{ left: 12, right: 12 }}
       />
       <YAxis
         tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}

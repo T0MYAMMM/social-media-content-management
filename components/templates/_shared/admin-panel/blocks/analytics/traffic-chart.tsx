@@ -81,10 +81,12 @@ export function TrafficChart({ report }: { report: SiteReport }) {
         <div
           role="img"
           aria-label={`${c.title}. ${names.views}: ${f.number(report.totals.views)}. ${names.sessions}: ${f.number(report.totals.sessions)}.`}
-          className="px-3 pt-4 pb-2"
+          // Inset past the card's 28 px corner radius so the first and last
+          // date labels never sit in the rounded corner.
+          className="px-4 pt-4 pb-5"
         >
           <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={rows} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
+            <LineChart data={rows} margin={{ top: 8, right: 16, left: -8, bottom: 0 }}>
               <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="label"
@@ -92,6 +94,8 @@ export function TrafficChart({ report }: { report: SiteReport }) {
                 tickLine={false}
                 axisLine={false}
                 minTickGap={24}
+                tickMargin={8}
+                padding={{ left: 12, right: 12 }}
               />
               <YAxis
                 tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
