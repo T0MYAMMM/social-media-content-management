@@ -1246,7 +1246,6 @@ export const en = {
     title: "Settings",
     menuLabel: "Settings sections",
     backToApp: "Back to app",
-    backToApp: "Back to app",
     nav: {
       account: "Account",
       social: "Social accounts",

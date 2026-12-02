@@ -1247,7 +1247,6 @@ export const id: Dictionary = {
     title: "Pengaturan",
     menuLabel: "Bagian pengaturan",
     backToApp: "Kembali ke aplikasi",
-    backToApp: "Kembali ke aplikasi",
     nav: {
       account: "Akun",
       social: "Akun sosial",
