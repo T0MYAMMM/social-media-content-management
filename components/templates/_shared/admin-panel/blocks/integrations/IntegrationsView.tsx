@@ -26,6 +26,10 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BlockHeader } from "../../ui/block-header";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
+import { rich } from "@/lib/i18n/rich";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 /** Admin → Integrations. Editorial warm-paper card grid showing which external
  *  services are configured (from features.integrations.status.get) plus a
@@ -48,7 +52,6 @@ type CardDef = {
   key: StatusKey;
   name: string;
   icon: React.ComponentType<{ className?: string }>;
-  description: string;
   envKeys: string[];
   action: "connect" | "sync" | "none";
 };
@@ -58,7 +61,6 @@ const CARDS: CardDef[] = [
     key: "instagram",
     name: "Instagram",
     icon: Instagram,
-    description: "Publish scheduled posts and sync followers, insights & post metrics via the Meta Graph API.",
     envKeys: ["META_APP_ID", "META_APP_SECRET"],
     action: "sync",
   },
@@ -66,7 +68,6 @@ const CARDS: CardDef[] = [
     key: "threads",
     name: "Threads",
     icon: MessageCircle,
-    description: "Publish scheduled threads and sync insights via the Threads API.",
     envKeys: ["THREADS_APP_ID", "THREADS_APP_SECRET"],
     action: "sync",
   },
@@ -74,7 +75,6 @@ const CARDS: CardDef[] = [
     key: "googlePhotos",
     name: "Google Photos",
     icon: Images,
-    description: "Browse your library inside the image picker (read-only).",
     envKeys: ["GOOGLE_PHOTOS_ACCESS_TOKEN"],
     action: "connect",
   },
@@ -82,7 +82,6 @@ const CARDS: CardDef[] = [
     key: "googleDrive",
     name: "Google Drive",
     icon: HardDrive,
-    description: "Pull image files from Drive inside the image picker (read-only).",
     envKeys: ["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"],
     action: "connect",
   },
@@ -90,7 +89,6 @@ const CARDS: CardDef[] = [
     key: "anthropic",
     name: "Anthropic",
     icon: Brain,
-    description: "Powers the copilot: idea generation and caption drafting.",
     envKeys: ["ANTHROPIC_API_KEY"],
     action: "none",
   },
@@ -98,7 +96,6 @@ const CARDS: CardDef[] = [
     key: "openai",
     name: "OpenAI",
     icon: Sparkles,
-    description: "Embeddings (text-embedding-3-small, 1024-dim) for RAG retrieval that grounds the copilot.",
     envKeys: ["OPENAI_API_KEY"],
     action: "none",
   },
@@ -106,26 +103,25 @@ const CARDS: CardDef[] = [
     key: "voyage",
     name: "Voyage",
     icon: Sparkles,
-    description: "Alternative embeddings provider for RAG retrieval (used if OpenAI is unset).",
     envKeys: ["VOYAGE_API_KEY"],
     action: "none",
   },
 ];
 
-const STATUS_TEXT: Record<TokenStatus, string> = {
-  disconnected: "No account connected",
-  no_token: "Account added. Authorise it to publish",
-  active: "Account connected",
-  expiring: "Token expiring soon. Reconnect",
-  expired: "Token expired. Reconnect",
+/** Dictionary key for each token state. */
+const STATE_KEY: Record<TokenStatus, "disconnected" | "noToken" | "active" | "expiring" | "expired"> = {
+  disconnected: "disconnected",
+  no_token: "noToken",
+  active: "active",
+  expiring: "expiring",
+  expired: "expired",
 };
-
-const fmtDate = (ts: number) =>
-  new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 export function IntegrationsView() {
   const [status, setStatus] = React.useState<Status | null>(null);
   const [busy, setBusy] = React.useState<StatusKey | null>(null);
+  const { t, f } = useI18n();
+  const c = t.adminBlocks.integrations;
 
   const getStatus = useAction(api.features.integrations.status.get);
   const syncInstagram = useAction(api.features.integrations.instagram.syncInstagram);
@@ -166,7 +162,7 @@ export function IntegrationsView() {
   const connect = async (card: CardDef) => {
     const conn = connectionOf(card.key);
     if (!conn) {
-      toast.error(`Add a ${card.name} account on the Accounts page first, then connect it here.`);
+      toast.error(fmt(c.addAccountFirst, { name: card.name }));
       return;
     }
     setBusy(card.key);
@@ -186,24 +182,24 @@ export function IntegrationsView() {
           (a) => a.platform === (card.key === "instagram" ? "instagram" : "threads"),
         );
         if (!account) {
-          toast.error(`No ${card.name} account found to sync.`);
+          toast.error(fmt(c.noAccount, { name: card.name }));
           return;
         }
         const fn = card.key === "instagram" ? syncInstagram : syncThreads;
         const res = await fn({ accountId: account._id });
-        if (res.ok) toast.success(`${card.name} synced.`);
-        else toast.message(res.notice);
+        if (res.ok) toast.success(fmt(c.synced, { name: card.name }));
+        else toast.message(translateServerMessage(res.notice, t));
       } else {
         // Google sources: connecting happens in the image picker; here we just
         // surface configuration state honestly.
         toast.message(
           status?.[card.key]
-            ? `${card.name} is configured. Browse it from the image picker.`
-            : `${card.name} not connected. Add ${card.envKeys.join(" / ")} on the Convex deployment.`,
+            ? fmt(c.googleConfigured, { name: card.name })
+            : fmt(c.googleMissing, { name: card.name, keys: card.envKeys.join(" / ") }),
         );
       }
     } catch (err) {
-      toast.error(`${card.name} failed: ${String(err)}`);
+      toast.error(fmt(c.failed, { name: card.name, error: String(err) }));
     } finally {
       setBusy(null);
     }
@@ -212,12 +208,8 @@ export function IntegrationsView() {
   return (
     <div className="reveal space-y-6 p-6">
       <BlockHeader
-        title="Integrations"
-        meta={
-          status
-            ? `${configuredCount} of ${CARDS.length} services configured · keys live on the Convex deployment`
-            : "Checking configuration…"
-        }
+        title={c.title}
+        meta={status ? fmt(c.meta, { configured: configuredCount, total: CARDS.length }) : c.checking}
       />
 
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -232,12 +224,12 @@ export function IntegrationsView() {
                     <Icon className="size-4" />
                   </span>
                   <Badge variant={configured ? "default" : "outline"}>
-                    {configured ? "Configured" : "Not connected"}
+                    {configured ? c.configured : c.notConnected}
                   </Badge>
                 </div>
                 <CardTitle className="text-base">{card.name}</CardTitle>
                 <CardDescription className="text-xs">
-                  {card.description}
+                  {c.descriptions[card.key]}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -257,9 +249,9 @@ export function IntegrationsView() {
                   return (
                     <div className="space-y-2">
                       <p className="text-xs text-muted-foreground">
-                        {STATUS_TEXT[state]}
+                        {c.tokenStates[STATE_KEY[state]]}
                         {conn?.account.tokenExpiresAt && (state === "active" || state === "expiring")
-                          ? ` · valid until ${fmtDate(conn.account.tokenExpiresAt)}`
+                          ? fmt(c.validUntil, { date: f.date(conn.account.tokenExpiresAt) })
                           : ""}
                       </p>
                       <Button
@@ -270,7 +262,7 @@ export function IntegrationsView() {
                         onClick={() => connect(card)}
                       >
                         <Cable className="size-3.5" />
-                        {state === "active" || state === "expiring" || state === "expired" ? "Reconnect" : "Connect"}
+                        {state === "active" || state === "expiring" || state === "expired" ? c.reconnect : c.connect}
                       </Button>
                     </div>
                   );
@@ -290,7 +282,7 @@ export function IntegrationsView() {
                     ) : (
                       <Cable className="size-3.5" />
                     )}
-                    {card.action === "sync" ? "Sync" : "Connect"}
+                    {card.action === "sync" ? c.sync : c.connect}
                   </Button>
                 )}
               </CardContent>
@@ -300,12 +292,12 @@ export function IntegrationsView() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Every integration is key-guarded: unset keys degrade gracefully and the
-        seeded sample data keeps the app fully usable. Set keys with{" "}
-        <code className="rounded bg-muted px-1 py-0.5 text-xs">
-          npx convex env set &lt;KEY&gt; &lt;value&gt;
-        </code>{" "}
-        and never expose them as <code className="rounded bg-muted px-1 py-0.5 text-xs">NEXT_PUBLIC_</code>.
+        {rich(c.footer, {
+          command: (
+            <code className="rounded bg-muted px-1 py-0.5 text-xs">npx convex env set &lt;KEY&gt; &lt;value&gt;</code>
+          ),
+          prefix: <code className="rounded bg-muted px-1 py-0.5 text-xs">NEXT_PUBLIC_</code>,
+        })}
       </p>
     </div>
   );

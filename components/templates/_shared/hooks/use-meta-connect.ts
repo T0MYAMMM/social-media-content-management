@@ -6,6 +6,8 @@ import { toast } from "sonner";
 
 import { api } from "@/convex/_generated/api";
 import { OAUTH_CALLBACK_PATH } from "@/convex/lib/metaOAuth";
+import { useT } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 export const OAUTH_STORAGE_KEY = "cadence.oauth.state";
 
@@ -16,6 +18,7 @@ export const OAUTH_STORAGE_KEY = "cadence.oauth.state";
  */
 export function useMetaConnect() {
   const authorize = useAction(api.features.integrations.meta_oauth.authorizeUrl);
+  const t = useT();
 
   return React.useCallback(
     async (platform: "instagram" | "threads", accountId: string): Promise<void> => {
@@ -27,15 +30,15 @@ export function useMetaConnect() {
           state,
         });
         if (!res.ok) {
-          toast.message(res.notice);
+          toast.message(translateServerMessage(res.notice, t));
           return;
         }
         sessionStorage.setItem(OAUTH_STORAGE_KEY, state);
         window.location.assign(res.url);
       } catch {
-        toast.error("Could not start the connection. Please try again.");
+        toast.error(t.oauth.startFailed);
       }
     },
-    [authorize],
+    [authorize, t],
   );
 }
