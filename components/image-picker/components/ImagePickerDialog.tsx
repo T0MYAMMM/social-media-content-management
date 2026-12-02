@@ -52,12 +52,15 @@ export function ImagePickerDialog({
         <DialogHeader className="shrink-0 border-b border-border py-3 pr-12 pl-4">
           <DialogTitle className="text-sm">{title ?? i18n.chooseImage}</DialogTitle>
         </DialogHeader>
-        <div className="flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-border px-2 py-1.5 [scrollbar-width:none]">
+        {/* The strip scrolls sideways, which clips anything drawn outside it: the
+            padding leaves room for the buttons' 2 px ring and 2 px offset. */}
+        <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto overflow-y-hidden border-b border-border p-2 [scrollbar-width:none]">
           {tabs.map((t) => (
             <Button
               key={t.id} type="button" variant="ghost" onClick={() => setTab(t.id)}
+              aria-pressed={tab === t.id}
               className={cn(
-                "h-auto shrink-0 rounded-md px-3 py-1 text-xs font-medium transition",
+                "h-auto shrink-0 rounded-md px-3 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 tab === t.id ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/50",
               )}
             >
