@@ -452,6 +452,14 @@ button {
   .link-underline::after { transition: none; }
 }
 
+/* Sidebar nav scroller: a thin bar in the line colour, with its own gutter so the
+   bar never sits on top of the nav items or the separators. */
+[data-slot="sidebar-content"] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+  scrollbar-gutter: stable;
+}
+
 /* Sidebar nav: smooth state changes (default only transitions size). */
 [data-slot="sidebar-menu-button"],
 [data-slot="sidebar-menu-sub-button"] {

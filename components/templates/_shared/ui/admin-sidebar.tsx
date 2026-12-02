@@ -122,6 +122,13 @@ export function AdminSidebar(props: SidebarProps) {
         {props.settingsNav && props.settingsNav.length > 0 && (
           <NavGroup label={t.shell.settings} items={props.settingsNav} />
         )}
+        {/* Scroll edge: while the nav scrolls, items fade into the sidebar surface
+            instead of being sliced by the account block. Sticky, so at the end of
+            the list it sits below the last item and covers nothing. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none sticky bottom-0 -mt-2 h-8 shrink-0 bg-linear-to-t from-sidebar to-transparent group-data-[collapsible=icon]:hidden"
+        />
       </SidebarContent>
       <SidebarSeparator />
       <SidebarFooter>
