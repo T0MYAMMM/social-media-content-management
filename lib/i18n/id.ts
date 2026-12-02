@@ -334,12 +334,6 @@ export const id: Dictionary = {
     thePlatform: "platform",
     markConfirm: "Tandai terbit",
   },
-  setupBanner: {
-    title: "Ruang kerjamu masih kosong",
-    body: "Isi dengan konten contoh (ide, post, media, pesan) supaya langsung terlihat cara kerjanya. Bisa kamu ganti kapan saja.",
-    statusLink: "Cek status setup",
-    fill: "Isi konten contoh",
-  },
   pulse: {
     greeting: "Senang bertemu lagi",
     drafts: "Draf",

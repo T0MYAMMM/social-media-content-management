@@ -334,12 +334,6 @@ export const en = {
     thePlatform: "the platform",
     markConfirm: "Mark published",
   },
-  setupBanner: {
-    title: "Your workspace is empty",
-    body: "Load sample content (ideas, posts, media, messages) to see how it works. You can replace it any time.",
-    statusLink: "Check setup status",
-    fill: "Load sample content",
-  },
   pulse: {
     greeting: "Good to see you",
     drafts: "Drafts",
