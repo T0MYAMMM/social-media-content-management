@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminFeatureCard } from "./AdminFeatureCard";
 import { ADMIN_PANEL_BLOCKS } from "./feature-blocks";
-import { AuditLogBlockView } from "./blocks/audit-log/AuditLogBlockView";
 import { AiConfigBlockView } from "./blocks/ai-config/AiConfigBlockView";
 import { AnalyticsBlockView } from "./blocks/analytics/AnalyticsBlockView";
 import { WebhooksBlockView } from "./blocks/webhooks/WebhooksBlockView";
@@ -22,7 +21,6 @@ import { IntegrationsView } from "./blocks/integrations/IntegrationsView";
 export function AdminFeatureStubPage({ segment }: { segment: string }) {
   const block = ADMIN_PANEL_BLOCKS.find((b) => b.segment === segment);
   if (!block) notFound();
-  if (segment === "audit-log") return <AuditLogBlockView />;
   if (segment === "ai-config") return <AiConfigBlockView />;
   if (segment === "analytics") return <AnalyticsBlockView />;
   if (segment === "webhooks") return <WebhooksBlockView />;

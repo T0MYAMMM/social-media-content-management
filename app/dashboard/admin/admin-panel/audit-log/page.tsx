@@ -1,5 +1,10 @@
-import { AdminFeatureStubPage } from "@/components/templates/_shared/admin-panel/AdminFeatureStubPage";
+import { Suspense } from "react";
+import { AuditLogView } from "@/components/audit/audit-log-view";
 
 export default function Page() {
-  return <AdminFeatureStubPage segment="audit-log" />;
+  return (
+    <Suspense>
+      <AuditLogView />
+    </Suspense>
+  );
 }
