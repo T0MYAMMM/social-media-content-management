@@ -1,5 +1,6 @@
 import type { MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
+import { bumpUsage } from "./aiUsage";
 
 // Per-user rolling-window rate limit for the paid AI endpoints, backed by the
 // `rateLimits` table (one row per accepted request). Each bucket has a short
@@ -52,6 +53,7 @@ export async function consumeRateLimit(
   }
 
   await ctx.db.insert("rateLimits", { userId, bucket, ts: now });
+  await bumpUsage(ctx, userId, bucket, { requests: 1 }, now);
 
   // Opportunistic cleanup of rows older than the longest window.
   const stale = await ctx.db

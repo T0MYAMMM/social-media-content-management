@@ -302,6 +302,18 @@ export default defineSchema({
     ts: v.number(),
   }).index("by_user_bucket_ts", ["userId", "bucket", "ts"]),
 
+  // --- AI usage per user, bucket and UTC day (lib/aiUsage.ts). Counts only, no prompts. ---
+  aiUsage: defineTable({
+    day: v.number(), // YYYYMMDD (UTC)
+    userId: v.id("users"),
+    bucket: v.string(), // chat | generate | reindex (lib/rateLimit.ts buckets)
+    requests: v.number(), // accepted by the rate limiter
+    inputTokens: v.optional(v.number()), // reported by the model on success
+    outputTokens: v.optional(v.number()),
+  })
+    .index("by_day", ["day"])
+    .index("by_user_bucket_day", ["userId", "bucket", "day"]),
+
   // --- Copilot chat history (internal assistant) ---
   copilotSessions: defineTable({
     title: v.string(),

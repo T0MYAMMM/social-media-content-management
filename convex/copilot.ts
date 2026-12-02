@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { requireRole } from "./lib/auth";
 import { consumeRateLimit } from "./lib/rateLimit";
+import { bumpUsage } from "./lib/aiUsage";
 
 export const listSessions = query({
   args: {},
@@ -71,4 +72,18 @@ export const takeRateLimit = internalMutation({
     bucket: v.union(v.literal("chat"), v.literal("generate"), v.literal("reindex")),
   },
   handler: async (ctx, { userId, bucket }) => consumeRateLimit(ctx, userId, bucket),
+});
+
+/** Server-only: add the tokens a model call reported to today's usage row. */
+export const recordTokens = internalMutation({
+  args: {
+    userId: v.id("users"),
+    bucket: v.union(v.literal("chat"), v.literal("generate")),
+    inputTokens: v.number(),
+    outputTokens: v.number(),
+  },
+  handler: async (ctx, { userId, bucket, inputTokens, outputTokens }) => {
+    const clean = (n: number) => (Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
+    await bumpUsage(ctx, userId, bucket, { inputTokens: clean(inputTokens), outputTokens: clean(outputTokens) });
+  },
 });

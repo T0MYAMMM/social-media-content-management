@@ -6,6 +6,22 @@ All notable changes to Cadence. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **AI configuration data.** `aiConfig:overview` lists the allowed Claude
+  models (one list in `convex/lib/aiModels.ts`: Haiku 4.5, the previous
+  default, plus Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2) and the model
+  in effect; `aiConfig:upsert` rejects other models and temperatures outside
+  0-1. Chat and idea generation use the chosen model and fall back to Haiku 4.5
+  when the stored one is not on the list. For the 5.x models the request drops
+  `temperature` (they reject it) and asks for low effort so replies fit the
+  existing token caps. `aiConfig:providers` reports whether the Anthropic,
+  OpenAI and Voyage keys are set and which embedder is active.
+- **AI usage counts.** A new `aiUsage` table counts accepted requests per
+  member, bucket (chat, generate, reindex) and UTC day, plus the input and
+  output tokens Claude reports. `aiConfig:usage` returns today's and this
+  month's numbers with the rate limits. Counting starts with this release.
+
 ### Changed
 
 - **Audit entries carry a summary key.** New entries store `summaryKey` and

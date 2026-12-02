@@ -6,6 +6,7 @@ import { api, internal } from "../../_generated/api";
 import { requireRoleInAction } from "../../lib/auth";
 import { getEmbeddingProvider } from "../../lib/embeddingProvider";
 import { rateLimitNotice } from "../../lib/rateLimit";
+import { modelAwareFetch, resolveModel } from "../../lib/aiModels";
 import { CONTEXT_SYSTEM_NOTE, renderContextBlock } from "../../lib/promptContext";
 import { CHAT_MAX_TOKENS, MAX_PROMPT_CHARS, trimHistory } from "../../lib/aiLimits";
 
@@ -126,7 +127,9 @@ export const chat = action({
 
     const { generateText } = await import("ai");
     const { createAnthropic } = await import("@ai-sdk/anthropic");
-    const anthropic = createAnthropic({ apiKey: key });
+    // modelAwareFetch drops request params the chosen model rejects (lib/aiModels.ts).
+    const anthropic = createAnthropic({ apiKey: key, fetch: modelAwareFetch(fetch) });
+    const model = resolveModel(aiConfig?.model);
 
     // Retrieved chunks ride in the user turn (delimited), not the system prompt.
     const contextBlock = renderContextBlock(chunks);
@@ -139,17 +142,29 @@ export const chat = action({
     ];
 
     let text: string;
+    let usage: { promptTokens: number; completionTokens: number };
     try {
       const result = await generateText({
-        model: anthropic(aiConfig?.model ?? "claude-haiku-4-5"),
+        model: anthropic(model.id),
         system,
         messages,
         maxTokens: CHAT_MAX_TOKENS,
-        temperature: aiConfig?.temperature ?? 0.7,
+        temperature: model.samplingParams ? (aiConfig?.temperature ?? 0.7) : undefined,
       });
       text = result.text;
+      usage = result.usage;
     } catch (err) {
       return { ok: false, notice: `AI request failed: ${String(err)}` };
+    }
+    try {
+      await ctx.runMutation(internal.copilot.recordTokens, {
+        userId,
+        bucket: "chat",
+        inputTokens: usage.promptTokens,
+        outputTokens: usage.completionTokens,
+      });
+    } catch {
+      // Usage counting must never cost the user their reply.
     }
 
     if (sessionId) {

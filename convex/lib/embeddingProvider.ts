@@ -6,8 +6,10 @@
 export type EmbeddingProvider = "openai" | "voyage";
 
 /** The configured embedding provider, or null when no key is set. */
-export function getEmbeddingProvider(): EmbeddingProvider | null {
-  if (process.env.OPENAI_API_KEY) return "openai";
-  if (process.env.VOYAGE_API_KEY) return "voyage";
+export function getEmbeddingProvider(
+  env: Record<string, string | undefined> = process.env,
+): EmbeddingProvider | null {
+  if (env.OPENAI_API_KEY) return "openai";
+  if (env.VOYAGE_API_KEY) return "voyage";
   return null;
 }

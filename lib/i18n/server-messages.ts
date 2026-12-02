@@ -87,6 +87,8 @@ const RULES: Rule[] = [
   { key: "backupNotCadence", exact: "This file is not a Cadence backup." },
   { key: "backupTooLarge", pattern: /^This backup is too large to restore \(more than (?<max>\d+) rows\)\.$/ },
   { key: "backupBadRow", pattern: /^This backup has an invalid row in (?<table>\w+) \(row (?<row>\d+)\)\.$/ },
+  { key: "unknownModel", exact: "Pick one of the listed models." },
+  { key: "temperatureRange", exact: "Temperature must be between 0 and 1." },
 ];
 
 /**

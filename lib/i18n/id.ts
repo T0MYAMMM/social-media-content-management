@@ -232,6 +232,8 @@ export const id: Dictionary = {
     backupNotCadence: "File ini bukan cadangan Cadence.",
     backupTooLarge: "Cadangan ini terlalu besar untuk dipulihkan (lebih dari {max} baris).",
     backupBadRow: "Cadangan ini berisi baris yang tidak valid di {table} (baris {row}).",
+    unknownModel: "Pilih salah satu model yang tersedia.",
+    temperatureRange: "Temperature harus antara 0 dan 1.",
   },
   storeErrors: {
     accountUpsert: "Akun gagal disimpan",

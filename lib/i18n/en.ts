@@ -231,6 +231,8 @@ export const en = {
     backupNotCadence: "This file is not a Cadence backup.",
     backupTooLarge: "This backup is too large to restore (more than {max} rows).",
     backupBadRow: "This backup has an invalid row in {table} (row {row}).",
+    unknownModel: "Pick one of the listed models.",
+    temperatureRange: "Temperature must be between 0 and 1.",
   },
   storeErrors: {
     accountUpsert: "Couldn't save the account",

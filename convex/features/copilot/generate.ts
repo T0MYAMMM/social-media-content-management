@@ -6,6 +6,7 @@ import { api, internal } from "../../_generated/api";
 import { requireRoleInAction } from "../../lib/auth";
 import { getEmbeddingProvider } from "../../lib/embeddingProvider";
 import { rateLimitNotice } from "../../lib/rateLimit";
+import { modelAwareFetch, resolveModel } from "../../lib/aiModels";
 import { CONTEXT_SYSTEM_NOTE, renderContextBlock } from "../../lib/promptContext";
 import { GENERATE_MAX_TOKENS, clampIdeaCount } from "../../lib/aiLimits";
 
@@ -109,20 +110,34 @@ export const generateIdeas = action({
 
     const { generateText } = await import("ai");
     const { createAnthropic } = await import("@ai-sdk/anthropic");
-    const anthropic = createAnthropic({ apiKey: key });
+    // modelAwareFetch drops request params the chosen model rejects (lib/aiModels.ts).
+    const anthropic = createAnthropic({ apiKey: key, fetch: modelAwareFetch(fetch) });
+    const model = resolveModel(aiConfig?.model);
 
     let text: string;
+    let usage: { promptTokens: number; completionTokens: number };
     try {
       const result = await generateText({
-        model: anthropic(aiConfig?.model ?? "claude-haiku-4-5"),
+        model: anthropic(model.id),
         system,
         messages: [{ role: "user", content: prompt }],
         maxTokens: GENERATE_MAX_TOKENS,
-        temperature: aiConfig?.temperature ?? 0.8,
+        temperature: model.samplingParams ? (aiConfig?.temperature ?? 0.8) : undefined,
       });
       text = result.text;
+      usage = result.usage;
     } catch (err) {
       return { ok: false, notice: `AI request failed: ${String(err)}` };
+    }
+    try {
+      await ctx.runMutation(internal.copilot.recordTokens, {
+        userId,
+        bucket: "generate",
+        inputTokens: usage.promptTokens,
+        outputTokens: usage.completionTokens,
+      });
+    } catch {
+      // Usage counting must never cost the user their reply.
     }
 
     const raw = extractJsonArray(text);
