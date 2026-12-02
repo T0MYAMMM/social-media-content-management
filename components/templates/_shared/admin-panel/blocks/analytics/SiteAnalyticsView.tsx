@@ -65,7 +65,7 @@ export function SiteAnalyticsView() {
           <Tabs value={String(days)} onValueChange={setDays}>
             <TabsList aria-label={c.range} className="group-data-[orientation=horizontal]/tabs:h-[50px]">
               {RANGES.map((r) => (
-                <TabsTrigger key={r} value={String(r)} className="min-w-11 px-3">
+                <TabsTrigger key={r} value={String(r)} className="min-w-11 flex-none px-3">
                   {fmt(c.rangeOption, { count: r })}
                 </TabsTrigger>
               ))}

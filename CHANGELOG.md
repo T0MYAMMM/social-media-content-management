@@ -66,6 +66,18 @@ All notable changes to Cadence. Format follows
   visitors came from (including direct), the device split and CTA clicks per
   button. The range (7, 30 or 90 days) is kept in the URL.
 
+- **Webhooks page.** Admin Panel -> Webhooks replaces the demo with the real
+  endpoints from `webhooks:*`. Endpoints: add (the signing secret is shown
+  once, with copy), edit, turn on or off, send a test, rotate the secret and
+  delete (with a confirm); failing endpoints are marked with the number of
+  failures in a row, and long URLs wrap with a copy button. Recent
+  deliveries: filter by endpoint and status, colour-coded status with icons,
+  response and timing, details with the body sent and the reply, and send a
+  failed delivery again. Signature: the headers, how to verify
+  `X-Cadence-Signature`, the replay window, retries, a Node.js example and a
+  sample body per event. Without `TOKEN_ENCRYPTION_KEY` the page explains how
+  to set it and adding is turned off.
+
 - **Audit entries carry a summary key.** New entries store `summaryKey` and
   `summaryParams` next to the English summary, and `audit:list` returns them
   for every entry (older entries are mapped from their English text), so the

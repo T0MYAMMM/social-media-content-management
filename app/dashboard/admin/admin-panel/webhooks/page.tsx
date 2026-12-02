@@ -1,5 +1,10 @@
-import { AdminFeatureStubPage } from "@/components/templates/_shared/admin-panel/AdminFeatureStubPage";
+import { Suspense } from "react";
+import { WebhooksView } from "@/components/templates/_shared/admin-panel/blocks/webhooks/WebhooksView";
 
 export default function Page() {
-  return <AdminFeatureStubPage segment="webhooks" />;
+  return (
+    <Suspense>
+      <WebhooksView />
+    </Suspense>
+  );
 }

@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminFeatureCard } from "./AdminFeatureCard";
 import { ADMIN_PANEL_BLOCKS } from "./feature-blocks";
-import { WebhooksBlockView } from "./blocks/webhooks/WebhooksBlockView";
 import { IntegrationsView } from "./blocks/integrations/IntegrationsView";
 
 /**
@@ -12,7 +11,6 @@ import { IntegrationsView } from "./blocks/integrations/IntegrationsView";
 export function AdminFeatureStubPage({ segment }: { segment: string }) {
   const block = ADMIN_PANEL_BLOCKS.find((b) => b.segment === segment);
   if (!block) notFound();
-  if (segment === "webhooks") return <WebhooksBlockView />;
   if (segment === "integrations") return <IntegrationsView />;
   return <AdminFeatureCard block={block} />;
 }
