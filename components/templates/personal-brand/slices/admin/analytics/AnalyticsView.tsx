@@ -189,8 +189,8 @@ export function AnalyticsView() {
               <AreaChart data={rows} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                 <defs>
                   <linearGradient id="fillFollowers" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
+                    <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -200,7 +200,7 @@ export function AnalyticsView() {
                   type="monotone"
                   dataKey="followers"
                   name={a.followers}
-                  stroke="var(--brand)"
+                  stroke="var(--chart-1)"
                   strokeWidth={2}
                   fill="url(#fillFollowers)"
                 />
@@ -218,7 +218,7 @@ export function AnalyticsView() {
                   type="monotone"
                   dataKey="reach"
                   name={a.reach}
-                  stroke="var(--brand)"
+                  stroke="var(--chart-1)"
                   strokeWidth={2}
                   dot={false}
                 />
@@ -226,7 +226,7 @@ export function AnalyticsView() {
                   type="monotone"
                   dataKey="impressions"
                   name={a.impressions}
-                  stroke="var(--muted-foreground)"
+                  stroke="var(--chart-2)"
                   strokeWidth={1.5}
                   strokeDasharray="4 3"
                   dot={false}
@@ -241,7 +241,7 @@ export function AnalyticsView() {
                 <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                 <ChartAxes />
                 <Tooltip content={<ChartTooltip suffix="%" />} cursor={{ fill: "var(--accent)" }} />
-                <Bar dataKey="engagement" name={a.engagement} fill="var(--brand)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="engagement" name={a.engagement} fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -281,7 +281,7 @@ export function AnalyticsView() {
                   <Metric label={a.saves} value={m.saves} />
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-semibold text-brand">{fmt(engScore(m))}</p>
+                  <p className="text-sm font-semibold text-accent-ink">{fmt(engScore(m))}</p>
                   <p className="text-xs text-muted-foreground">{a.engagementLower}</p>
                 </div>
               </div>
