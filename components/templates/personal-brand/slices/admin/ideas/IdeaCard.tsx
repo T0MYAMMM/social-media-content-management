@@ -56,7 +56,11 @@ export function IdeaCard({
   const i18n = t.ideas;
 
   return (
-    <div className="group rounded-lg border border-border bg-card p-3 transition hover:border-line-strong">
+    // The tour's "Move it along" step points at the whole card; viewers have no menu, so it skips them.
+    <div
+      data-tour={readOnly ? undefined : "ideas.card"}
+      className="group rounded-lg border border-border bg-card p-3 transition hover:border-line-strong"
+    >
       <div className="flex items-start justify-between gap-2">
         <span
           className={`inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-semibold tabular-nums ${scoreChipClass(
@@ -73,7 +77,6 @@ export function IdeaCard({
                 size="icon-sm"
                 variant="ghost"
                 className="text-muted-foreground"
-                data-tour="ideas.card"
                 aria-label={fmt(i18n.actionsFor, { title: idea.title })}
               >
                 <MoreHorizontal />

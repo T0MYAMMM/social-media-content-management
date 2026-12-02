@@ -1318,7 +1318,7 @@ export const en = {
       name: "Ideation",
       s1: { title: "Your idea board", body: "Ideas move left to right: Spark, Exploring, Approved. Archive the ones you want to keep for later." },
       s2: { title: "Capture an idea", body: "Jot down a title and a hook. You can refine it any time." },
-      s3: { title: "Move it along", body: "Open a card's menu to move it to another column, edit it, or send it to Studio." },
+      s3: { title: "Move it along", body: "Each card is one idea. Its menu at the top right moves it to another column, edits it, or sends it to Studio." },
       s4: { title: "Then shape it in Studio", body: "Approved ideas become drafts in Studio, where you write the caption and add media." },
     },
     studio: {

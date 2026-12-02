@@ -1318,7 +1318,7 @@ export const id: Dictionary = {
       name: "Ide",
       s1: { title: "Papan idemu", body: "Ide bergerak dari kiri ke kanan: Ide mentah, Dijajaki, Disetujui. Arsipkan yang ingin kamu simpan untuk nanti." },
       s2: { title: "Catat ide", body: "Tulis judul dan hook-nya. Kamu bisa merapikannya kapan saja." },
-      s3: { title: "Gerakkan idenya", body: "Buka menu kartu untuk memindahkannya ke kolom lain, mengubahnya, atau mengirimnya ke Studio." },
+      s3: { title: "Gerakkan idenya", body: "Tiap kartu adalah satu ide. Menu di kanan atasnya memindahkan ide ke kolom lain, mengubahnya, atau mengirimnya ke Studio." },
       s4: { title: "Lalu matangkan di Studio", body: "Ide yang disetujui menjadi draf di Studio, tempat kamu menulis caption dan menambah media." },
     },
     studio: {
