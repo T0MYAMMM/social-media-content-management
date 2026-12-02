@@ -15,7 +15,7 @@ import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n, useT } from "@/lib/i18n/provider";
 import { INVITE_PARAM, extractInviteCode } from "@/lib/auth/invite-code";
-import { translateServerMessage } from "@/lib/i18n/server-messages";
+import { authError, type AuthError } from "@/lib/auth/auth-error";
 
 function Spinner() {
   const t = useT();
@@ -79,7 +79,7 @@ function LoginForm() {
   const [name, setName] = React.useState("");
   const [signupKey, setSignupKey] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<AuthError | null>(null);
   const { t, f } = useI18n();
   const a = t.auth;
 
@@ -110,6 +110,17 @@ function LoginForm() {
     if (linkCode) router.replace(pathname ?? "/dashboard/admin");
   }
 
+  // After "this email already has an account": sign in with the same email.
+  function signInWithEmail() {
+    setEmail(email);
+    setPassword("");
+    if (inviteMode) leaveInvite();
+    else {
+      setError(null);
+      setFlow("signIn");
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (inviteMode && !validInvite) return;
@@ -126,11 +137,7 @@ function LoginForm() {
       // Surface our server-thrown ConvexError message when present (e.g. wrong
       // setup key / signup closed); otherwise a clear, non-misleading fallback.
       const data = (err as { data?: unknown })?.data;
-      const serverMsg = typeof data === "string" ? data : null;
-      setError(
-        (serverMsg ? translateServerMessage(serverMsg, t) : null) ??
-          (flow === "signIn" ? a.wrongCredentials : a.signUpFailed),
-      );
+      setError(authError(typeof data === "string" ? data : null, flow, t));
     } finally {
       setBusy(false);
     }
@@ -248,9 +255,12 @@ function LoginForm() {
               )}
             </div>
             {error && (
-              <p role="alert" className="text-sm text-danger-text">
-                {error}
-              </p>
+              <div className="space-y-1">
+                <p role="alert" className="text-sm text-danger-text">
+                  {error.message}
+                </p>
+                {error.offerSignIn && <AuthLink onClick={signInWithEmail}>{a.signInWithEmail}</AuthLink>}
+              </div>
             )}
             <Button type="submit" className="w-full" disabled={busy || inviteBlocked}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : flow === "signIn" ? a.signIn : a.signUp}
