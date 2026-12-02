@@ -9,9 +9,21 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { PageTitle } from "@/components/shared/page-title";
 import { ReadOnlyNote } from "@/components/auth/read-only-note";
 import { useBrand } from "@/components/templates/personal-brand/shared/store";
+import { errorMessage } from "@/components/templates/personal-brand/shared/errors";
+import { logError } from "@/lib/shared/error";
 import { useCanEdit } from "@/hooks/use-me";
 import { starterPrompts, titleFromPrompt } from "@/lib/copilot-history";
 import { fmt } from "@/lib/i18n/format";
@@ -54,6 +66,9 @@ export function CopilotView() {
   // Size of the knowledge index, known once it has been rebuilt here.
   const [indexedCount, setIndexedCount] = React.useState<number | null>(null);
   const [historyOpen, setHistoryOpen] = React.useState(false);
+  // The chat waiting for "Delete" in the confirm dialog (kept while it animates closed).
+  const [pendingDelete, setPendingDelete] = React.useState<{ id: SessionId; title: string } | null>(null);
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
   const { t, f } = useI18n();
   const canEdit = useCanEdit();
   const c = t.copilot;
@@ -90,10 +105,21 @@ export function CopilotView() {
     composerRef.current?.focus();
   }
 
+  function askDelete(id: SessionId) {
+    const title = sessions?.find((s) => s._id === id)?.title ?? c.newChat;
+    setPendingDelete({ id, title });
+    setConfirmOpen(true);
+  }
+
   async function handleDelete(id: SessionId) {
-    await removeSession({ id });
-    if (activeId === id) setActiveId(null);
-    toast.success(c.chatDeleted);
+    try {
+      await removeSession({ id });
+      if (activeId === id) setActiveId(null);
+      toast.success(c.chatDeleted);
+    } catch (e) {
+      logError("copilot", e, { action: "copilot.removeSession" });
+      toast.error(c.deleteChatFailed, { description: errorMessage(e, t) });
+    }
   }
 
   async function ensureSession(prompt: string): Promise<SessionId> {
@@ -183,7 +209,7 @@ export function CopilotView() {
       canEdit={canEdit}
       onSelect={selectSession}
       onNewChat={handleNewChat}
-      onDelete={(id) => void handleDelete(id)}
+      onDelete={askDelete}
       onPageChange={(next) => set({ page: next })}
     />
   );
@@ -280,6 +306,26 @@ export function CopilotView() {
           <div className="min-h-0 flex-1">{rail}</div>
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{c.deleteChatTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{fmt(c.deleteChatBody, { title: pendingDelete?.title ?? "" })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (pendingDelete) void handleDelete(pendingDelete.id);
+              }}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {t.common.delete}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
