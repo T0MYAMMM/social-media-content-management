@@ -33,6 +33,8 @@ function endpoint(overrides: Record<string, unknown> = {}) {
     createdByName: "QA Admin",
     consecutiveFailures: 0,
     unhealthy: false,
+    pausedAt: null,
+    pausedReason: null,
     lastAttemptAt: null,
     lastSuccessAt: null,
     ...overrides,
@@ -65,6 +67,37 @@ describe("webhook endpoint card", () => {
     expect(html).toContain("Zapier</h3>");
     expect(html).toContain("Failing");
     expect(html).toContain("6 deliveries in a row failed");
+  });
+
+  it("shows an auto-paused endpoint with its reason and what turning it on does", () => {
+    const html = render(
+      endpoint({
+        active: false,
+        unhealthy: true,
+        consecutiveFailures: 20,
+        pausedAt: Date.now() - 3_600_000,
+        pausedReason: "Turned off after 20 failed attempts in a row.",
+      }),
+    );
+    expect(html).toContain("Paused automatically");
+    expect(html).toContain("Turned off after 20 failed attempts in a row.");
+    expect(html).toContain("Turning it back on resets the failure count.");
+    expect(html).not.toContain("deliveries in a row failed");
+  });
+
+  it("shows the auto-pause reason in Indonesian", () => {
+    const html = render(
+      endpoint({ active: false, pausedAt: Date.now(), pausedReason: "Turned off after 20 failed attempts in a row." }),
+      "id",
+    );
+    expect(html).toContain("Dijeda otomatis");
+    expect(html).toContain("Dimatikan setelah 20 percobaan gagal berturut-turut.");
+  });
+
+  it("shows a turned-off endpoint without a pause reason as plain Off", () => {
+    const html = render(endpoint({ active: false, pausedAt: null, pausedReason: null }));
+    expect(html).toContain("Off");
+    expect(html).not.toContain("Paused automatically");
   });
 
   it("renders in Indonesian", () => {

@@ -973,6 +973,7 @@ export const id: Dictionary = {
       intro: "Cadence mengirim POST bertanda tangan ke URL Anda saat postingan dijadwalkan, terbit, atau gagal, dan saat pesan masuk.",
       endpointCount: { one: "{count} endpoint", other: "{count} endpoint" },
       summary: "{endpoints} · {active} aktif · {failing} bermasalah",
+      summaryPaused: "{count} dijeda otomatis",
       add: "Tambah endpoint",
       limitReached: "Anda sudah punya {max} endpoint, batas maksimal. Hapus satu untuk menambah yang lain.",
       tabs: { endpoints: "Endpoint", deliveries: "Pengiriman terbaru", signature: "Tanda tangan" },
@@ -987,7 +988,7 @@ export const id: Dictionary = {
         bodyNoKey: "Atur kunci enkripsi di atas, lalu tambahkan URL.",
       },
       endpoint: {
-        statuses: { on: "Aktif", off: "Nonaktif", failing: "Bermasalah" },
+        statuses: { on: "Aktif", off: "Nonaktif", failing: "Bermasalah", paused: "Dijeda otomatis" },
         failing: {
           one: "{count} pengiriman berturut-turut gagal. Periksa URL dan server Anda, lalu kirim tes.",
           other: "{count} pengiriman berturut-turut gagal. Periksa URL dan server Anda, lalu kirim tes.",
@@ -1007,6 +1008,9 @@ export const id: Dictionary = {
         rotate: "Ganti secret",
         delete: "Hapus",
         turnedOn: "Endpoint diaktifkan",
+        resumed: "Endpoint diaktifkan lagi. Hitungan kegagalannya mulai lagi dari nol.",
+        pausedAt: "Dijeda {time}.",
+        pausedHelp: "Perbaiki URL atau server Anda, lalu kirim tes untuk memeriksanya (tes tidak dihitung sebagai kegagalan). Mengaktifkannya lagi akan mengatur ulang hitungan kegagalan.",
         turnedOff: "Endpoint dinonaktifkan. Event tidak lagi dikirim ke sana.",
       },
       form: {

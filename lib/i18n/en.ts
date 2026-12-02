@@ -972,6 +972,7 @@ export const en = {
       intro: "Cadence sends a signed POST to your URLs when a post is scheduled, published or fails, and when a message arrives.",
       endpointCount: { one: "{count} endpoint", other: "{count} endpoints" },
       summary: "{endpoints} · {active} on · {failing} failing",
+      summaryPaused: "{count} paused automatically",
       add: "Add endpoint",
       limitReached: "You have {max} endpoints, the most allowed. Delete one to add another.",
       tabs: { endpoints: "Endpoints", deliveries: "Recent deliveries", signature: "Signature" },
@@ -986,7 +987,7 @@ export const en = {
         bodyNoKey: "Set the encryption key above, then add a URL.",
       },
       endpoint: {
-        statuses: { on: "On", off: "Off", failing: "Failing" },
+        statuses: { on: "On", off: "Off", failing: "Failing", paused: "Paused automatically" },
         failing: {
           one: "{count} delivery in a row failed. Check the URL and your server, then send a test.",
           other: "{count} deliveries in a row failed. Check the URL and your server, then send a test.",
@@ -1006,6 +1007,9 @@ export const en = {
         rotate: "Rotate secret",
         delete: "Delete",
         turnedOn: "Endpoint turned on",
+        resumed: "Endpoint turned back on. Its failure count starts again from zero.",
+        pausedAt: "Paused {time}.",
+        pausedHelp: "Fix the URL or your server, then send a test to check it (tests don't count as failures). Turning it back on resets the failure count.",
         turnedOff: "Endpoint turned off. Events are no longer sent to it.",
       },
       form: {

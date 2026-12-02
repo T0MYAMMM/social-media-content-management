@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation } from "convex/react";
-import { AlertTriangle, KeyRound, ListChecks, Loader2, MoreHorizontal, Pencil, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, KeyRound, ListChecks, Loader2, CirclePause, MoreHorizontal, Pencil, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { errorMessage } from "@/components/templates/personal-brand/shared/errors";
@@ -20,11 +20,14 @@ import { Switch } from "@/components/ui/switch";
 import { CopyButton } from "@/components/shared/copy-button";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 import { cn } from "@/lib/utils";
 import { TONES } from "../../ui/tones";
 import { endpointName, eventLabel, type Endpoint } from "./types";
 
 export type EndpointAction = "edit" | "rotate" | "remove" | "deliveries";
+
+const STATE_TONE = { on: TONES.success, off: TONES.neutral, failing: TONES.danger, paused: TONES.danger } as const;
 
 /**
  * One endpoint: name and state, the full URL (wraps, with copy), its events,
@@ -50,7 +53,7 @@ export function EndpointCard({
     setBusy("toggle");
     try {
       await setActive({ id: e._id, active });
-      toast.success(active ? c.turnedOn : c.turnedOff);
+      toast.success(active ? (e.pausedAt !== null ? c.resumed : c.turnedOn) : c.turnedOff);
     } catch (err) {
       toast.error(errorMessage(err, t));
     } finally {
@@ -70,11 +73,13 @@ export function EndpointCard({
     }
   };
 
-  const state = !e.active ? "off" : e.unhealthy ? "failing" : "on";
-  const tone = state === "on" ? TONES.success : state === "failing" ? TONES.danger : TONES.neutral;
+  // Auto-paused: Cadence turned it off after too many failures in a row.
+  const pausedAt = e.active ? null : e.pausedAt;
+  const state = pausedAt !== null ? "paused" : !e.active ? "off" : e.unhealthy ? "failing" : "on";
+  const tone = STATE_TONE[state];
 
   return (
-    <Card className={cn("gap-0 p-0", e.unhealthy && e.active && "border-stage-failed-mark/60")}>
+    <Card className={cn("gap-0 p-0", (pausedAt !== null || (e.unhealthy && e.active)) && "border-stage-failed-mark/60")}>
       <div className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
         <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -100,7 +105,19 @@ export function EndpointCard({
             ))}
           </ul>
 
-          {e.unhealthy ? (
+          {pausedAt !== null ? (
+            <div className={cn("flex items-start gap-2 rounded-md px-3 py-2 text-sm", TONES.danger.badge)}>
+              <CirclePause className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <div className="min-w-0 space-y-1">
+                <p className="font-medium">
+                  {e.pausedReason ? translateServerMessage(e.pausedReason, t) : c.statuses.paused}
+                </p>
+                <p>
+                  {fmt(c.pausedAt, { time: f.relative(pausedAt) })} {c.pausedHelp}
+                </p>
+              </div>
+            </div>
+          ) : e.unhealthy ? (
             <p className={cn("flex items-start gap-2 text-sm", TONES.danger.text)}>
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               {f.plural(e.consecutiveFailures, c.failing)}

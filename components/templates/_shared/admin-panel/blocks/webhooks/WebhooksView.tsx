@@ -97,6 +97,7 @@ export function WebhooksView() {
   const canCreate = config.encryptionKeySet && !atLimit;
   const active = endpoints.filter((e) => e.active).length;
   const failing = endpoints.filter((e) => e.active && e.unhealthy).length;
+  const paused = endpoints.filter((e) => !e.active && e.pausedAt !== null).length;
 
   const onAction = (action: EndpointAction, endpoint: Endpoint) => {
     if (action === "edit") setForm({ mode: "edit", endpoint });
@@ -118,6 +119,7 @@ export function WebhooksView() {
                   active: f.number(active),
                   failing: f.number(failing),
                 })}
+                {paused > 0 ? ` · ${fmt(c.summaryPaused, { count: f.number(paused) })}` : null}
               </span>
             ) : null}
           </>
