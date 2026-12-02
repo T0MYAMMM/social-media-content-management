@@ -13,7 +13,6 @@ import type {
   BrandProfile,
   ContentIdea,
   ContentItem,
-  Interaction,
   MediaAsset,
   PostMetric,
   SocialAccount,
@@ -49,8 +48,16 @@ const toClient = (r: Record<string, unknown>): Record<string, unknown> => {
   return { ...rest, id: _id };
 };
 
-const withId = <T,>(rows: ReadonlyArray<Record<string, unknown>> | undefined): T[] =>
+/** Convex rows as client objects (`_id` becomes `id`). Also used by views that page their own queries. */
+export const withId = <T,>(rows: ReadonlyArray<Record<string, unknown>> | undefined): T[] =>
   ((rows ?? []) as Array<Record<string, unknown>>).map(toClient) as T[];
+
+/**
+ * True for a Convex id, false for a fresh client id from `nid` ("idea-x1y2z3").
+ * Tables the store does not load in full (they are paged by their views) use
+ * this instead of the loaded ids to tell an update from an insert.
+ */
+const isServerId = (id: string): boolean => !id.includes("-");
 
 const oneWithId = <T,>(row: Record<string, unknown> | null | undefined): T | null =>
   row ? (toClient(row) as T) : null;
@@ -100,13 +107,12 @@ function Provider({ children }: { children: React.ReactNode }) {
   const ideas = useQuery(api.ideas.list, {});
   const items = useQuery(api.content.list, {});
   const media = useQuery(api.media.list, {});
-  const interactions = useQuery(api.interactions.list, {});
   const snapshots = useQuery(api.analytics.snapshots, {});
   const metrics = useQuery(api.analytics.metrics, {});
   const brand = useQuery(api.brandProfile.get, {});
   const aiConfig = useQuery(api.aiConfig.get, {});
 
-  const queries = [accounts, ideas, items, media, interactions, snapshots, metrics, brand, aiConfig];
+  const queries = [accounts, ideas, items, media, snapshots, metrics, brand, aiConfig];
   const ready = queries.every((q) => q !== undefined);
   const progress = Math.round((queries.filter((q) => q !== undefined).length / queries.length) * 100);
 
@@ -116,13 +122,12 @@ function Provider({ children }: { children: React.ReactNode }) {
       ideas: withId<ContentIdea>(ideas),
       items: withId<ContentItem>(items),
       media: withId<MediaAsset>(media),
-      interactions: withId<Interaction>(interactions),
       snapshots: withId<AnalyticsSnapshot>(snapshots),
       metrics: withId<PostMetric>(metrics),
       brand: oneWithId<BrandProfile>(brand),
       aiConfig: oneWithId<AiConfig>(aiConfig),
     }),
-    [accounts, ideas, items, media, interactions, snapshots, metrics, brand, aiConfig],
+    [accounts, ideas, items, media, snapshots, metrics, brand, aiConfig],
   );
 
   // ---- mutations ----
@@ -150,7 +155,6 @@ function Provider({ children }: { children: React.ReactNode }) {
       ideas: new Set(state.ideas.map((i) => i.id)),
       items: new Set(state.items.map((i) => i.id)),
       media: new Set(state.media.map((m) => m.id)),
-      interactions: new Set(state.interactions.map((i) => i.id)),
     }),
     [state],
   );
@@ -211,7 +215,7 @@ function Provider({ children }: { children: React.ReactNode }) {
         case "interaction.upsert": {
           const { id, accountId, ...d } = action.interaction;
           const base = { ...d, accountId: accountId as Id<"socialAccounts"> | undefined };
-          await (knownIds.interactions.has(id)
+          await (isServerId(id)
             ? mInteractionUpsert({ id: id as Id<"interactions">, ...base })
             : mInteractionUpsert(base));
           return;
@@ -271,7 +275,6 @@ export const useAccounts = () => useStore().state.accounts;
 export const useIdeas = () => useStore().state.ideas;
 export const useItems = () => useStore().state.items;
 export const useMedia = () => useStore().state.media;
-export const useInteractions = () => useStore().state.interactions;
 export const useSnapshots = () => useStore().state.snapshots;
 export const useMetrics = () => useStore().state.metrics;
 export const useBrand = () => useStore().state.brand;

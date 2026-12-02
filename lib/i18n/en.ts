@@ -1169,6 +1169,9 @@ export const en = {
     morePages: "More pages",
     pageSize: "Rows per page",
     range: "{start} to {end} of {total}",
+    itemsPerPage: "Items per page",
+    capped: "Showing the newest {count} matches. Narrow the filters or the search to reach older ones.",
+    countCapped: "{count}+",
   },
   settingsArea: {
     title: "Settings",

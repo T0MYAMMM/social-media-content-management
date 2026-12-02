@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQuery } from "convex/react";
 import { toast } from "sonner";
 import {
   Inbox,
@@ -14,10 +15,9 @@ import {
   Instagram,
 } from "lucide-react";
 
-import {
-  useInteractions,
-  useStore,
-} from "@/components/templates/personal-brand/shared/store";
+import { api } from "@/convex/_generated/api";
+import { PAGE_SCAN_CAP } from "@/convex/lib/paging";
+import { useStore, withId } from "@/components/templates/personal-brand/shared/store";
 import type {
   Interaction,
   InteractionType,
@@ -27,9 +27,13 @@ import type {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { NumberedPagination } from "@/components/shared/numbered-pagination";
 import { PageTitle } from "@/components/shared/page-title";
 import { ReadOnlyNote } from "@/components/auth/read-only-note";
 import { useCanEdit } from "@/hooks/use-me";
+import { useKeepPageInRange, useLastResult, useListParams } from "@/hooks/use-list-params";
+import { PAGE_SIZES } from "@/lib/list-params";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -241,45 +245,46 @@ function Row({
 /* View                                                                       */
 /* -------------------------------------------------------------------------- */
 
+const SEGMENT_KEYS = SEGMENTS.map((s) => s.key);
+const PLATFORMS: Platform[] = ["instagram", "threads"];
+
+/** The Inbox's filters from the URL (?seg=unread&platform=threads&page=2&size=50). */
+function readFilters(get: (key: string) => string | undefined) {
+  const seg = get("seg");
+  const platform = get("platform");
+  return {
+    segment: SEGMENT_KEYS.find((k) => k === seg) ?? "all",
+    platform: PLATFORMS.find((p) => p === platform),
+  };
+}
+
 export function InboxView() {
-  const interactions = useInteractions();
   const { dispatch } = useStore();
   const canEdit = useCanEdit();
-  const [segment, setSegment] = React.useState<Segment>("all");
-  const [platform, setPlatform] = React.useState<PlatformFilter>("all");
+  const { page, pageSize, get, set } = useListParams();
+  const { segment, platform } = readFilters(get);
   const [openId, setOpenId] = React.useState<string | null>(null);
+  const [openSnapshot, setOpenSnapshot] = React.useState<Interaction | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<string | null>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
   const { t, f } = useI18n();
   const ib = t.inbox;
 
-  const byPlatform = React.useMemo(
-    () => (platform === "all" ? interactions : interactions.filter((i) => i.platform === platform)),
-    [interactions, platform],
-  );
+  // The Inbox grows every day, so Convex returns one page at a time (newest first).
+  const result = useQuery(api.interactions.page, { page, pageSize, segment, platform });
+  const shown = useLastResult(result);
+  const counts = useQuery(api.interactions.counts, { platform });
+  useKeepPageInRange(page, result, set);
 
-  const counts = React.useMemo<Record<Segment, number>>(
-    () => ({
-      all: byPlatform.length,
-      unread: byPlatform.filter((i) => i.status === "unread").length,
-      comment: byPlatform.filter((i) => i.type === "comment").length,
-      mention: byPlatform.filter((i) => i.type === "mention").length,
-      reply: byPlatform.filter((i) => i.type === "reply").length,
-      dm: byPlatform.filter((i) => i.type === "dm").length,
-    }),
-    [byPlatform],
-  );
+  const filtered = React.useMemo(() => withId<Interaction>(shown?.items), [shown]);
 
-  const filtered = React.useMemo(() => {
-    const base =
-      segment === "all"
-        ? byPlatform
-        : segment === "unread"
-          ? byPlatform.filter((i) => i.status === "unread")
-          : byPlatform.filter((i) => i.type === segment);
-    return [...base].sort((a, b) => b.ts - a.ts);
-  }, [byPlatform, segment]);
+  // The sheet keeps showing an item that left the page (e.g. no longer unread).
+  const open = openId ? filtered.find((i) => i.id === openId) ?? openSnapshot : null;
 
-  const open = openId ? interactions.find((i) => i.id === openId) ?? null : null;
+  const goToPage = (next: number) => {
+    set({ page: next });
+    listRef.current?.scrollIntoView({ block: "start" });
+  };
 
   const markReplied = (it: Interaction) => {
     void dispatch({ type: "interaction.setStatus", id: it.id, status: "replied" }).then((ok) => {
@@ -319,7 +324,7 @@ export function InboxView() {
                 key={s.key}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setSegment(s.key)}
+                onClick={() => set({ seg: s.key })}
                 className={cn(
                   "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border/60 px-3 text-xs font-medium transition touch:min-h-11",
                   active
@@ -329,9 +334,13 @@ export function InboxView() {
               >
                 <Icon className="size-3.5" />
                 {ib.segments[s.key]}
-                <span className={cn("text-xs tabular-nums", active ? "text-brand-foreground" : "text-muted-foreground")}>
-                  {counts[s.key]}
-                </span>
+                {counts && (
+                  <span className={cn("text-xs tabular-nums", active ? "text-brand-foreground" : "text-muted-foreground")}>
+                    {counts[s.key].capped
+                      ? fmt(t.pagination.countCapped, { count: f.number(counts[s.key].count) })
+                      : f.number(counts[s.key].count)}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -339,13 +348,13 @@ export function InboxView() {
 
         <div role="group" aria-label={ib.platformsLabel} className="flex items-center gap-1.5">
           {(["all", "instagram", "threads"] as PlatformFilter[]).map((p) => {
-            const active = platform === p;
+            const active = (platform ?? "all") === p;
             return (
               <button
                 key={p}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setPlatform(p)}
+                onClick={() => set({ platform: p })}
                 className={cn(
                   "min-h-9 rounded-full border border-border/60 px-3 text-xs font-medium transition touch:min-h-11",
                   active
@@ -361,7 +370,14 @@ export function InboxView() {
       </div>
 
       {/* List */}
-      {filtered.length === 0 ? (
+      <div ref={listRef} className="scroll-mt-20" />
+      {shown === undefined ? (
+        <div className="space-y-2" aria-busy="true">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-lg" />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 bg-card/50 py-12 text-center">
           <Inbox className="size-8 text-muted-foreground/60" />
           <div className="space-y-1">
@@ -377,6 +393,7 @@ export function InboxView() {
               it={it}
               onOpen={() => {
                 setOpenId(it.id);
+                setOpenSnapshot(it);
                 if (canEdit && it.status === "unread") {
                   dispatch({ type: "interaction.setStatus", id: it.id, status: "replied" });
                 }
@@ -387,6 +404,25 @@ export function InboxView() {
               readOnly={!canEdit}
             />
           ))}
+        </div>
+      )}
+
+      {shown && shown.total > 0 && (
+        <div className="space-y-3">
+          {shown.capped && (
+            <p className="text-xs text-muted-foreground">
+              {fmt(t.pagination.capped, { count: f.number(PAGE_SCAN_CAP) })}
+            </p>
+          )}
+          <NumberedPagination
+            page={shown.page}
+            totalPages={shown.totalPages}
+            total={shown.total}
+            pageSize={shown.pageSize}
+            onPageChange={goToPage}
+            onPageSizeChange={(size) => set({ size })}
+            pageSizeOptions={PAGE_SIZES}
+          />
         </div>
       )}
 

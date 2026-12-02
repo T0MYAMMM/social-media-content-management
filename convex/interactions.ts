@@ -1,7 +1,9 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { PLATFORM } from "./schema";
 import { requireRole } from "./lib/auth";
+import { PAGE_SCAN_CAP, cappedCount, pageWindow, slicePage } from "./lib/paging";
 import { emitWebhook } from "./lib/webhookEmit";
 import { inboxEventData } from "./lib/webhooks";
 
@@ -18,11 +20,92 @@ const STATUS = v.union(
   v.literal("archived"),
 );
 
+/** Inbox segments: everything, unread only, or one interaction type. */
+const SEGMENT = v.union(
+  v.literal("all"),
+  v.literal("unread"),
+  v.literal("comment"),
+  v.literal("mention"),
+  v.literal("reply"),
+  v.literal("dm"),
+);
+type Segment = "all" | "unread" | Doc<"interactions">["type"];
+type Platform = Doc<"interactions">["platform"];
+const SEGMENTS: Segment[] = ["all", "unread", "comment", "mention", "reply", "dm"];
+
+/** The segment (and platform) as one index range, newest first. */
+function segmentQuery(ctx: QueryCtx, segment: Segment, platform: Platform | undefined) {
+  const table = ctx.db.query("interactions");
+  if (segment === "all") {
+    return platform
+      ? table.withIndex("by_platform_ts", (q) => q.eq("platform", platform))
+      : table.withIndex("by_ts");
+  }
+  if (segment === "unread") {
+    return platform
+      ? table.withIndex("by_platform_status_ts", (q) => q.eq("platform", platform).eq("status", "unread"))
+      : table.withIndex("by_status_ts", (q) => q.eq("status", "unread"));
+  }
+  return platform
+    ? table.withIndex("by_platform_type_ts", (q) => q.eq("platform", platform).eq("type", segment))
+    : table.withIndex("by_type_ts", (q) => q.eq("type", segment));
+}
+
+/**
+ * One Inbox page, newest first, with numbered-page totals (lib/paging.ts).
+ * Totals are exact up to PAGE_SCAN_CAP; past it `capped` is true.
+ */
+export const page = query({
+  args: {
+    page: v.optional(v.number()),
+    pageSize: v.optional(v.number()),
+    segment: v.optional(SEGMENT),
+    platform: v.optional(PLATFORM),
+  },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, "viewer");
+    const win = pageWindow(args.page, args.pageSize);
+    const matches = await segmentQuery(ctx, args.segment ?? "all", args.platform)
+      .order("desc")
+      .take(PAGE_SCAN_CAP + 1);
+    return slicePage(matches, win);
+  },
+});
+
+/** How many interactions each segment chip holds for a platform (capped at PAGE_SCAN_CAP). */
+export const counts = query({
+  args: { platform: v.optional(PLATFORM) },
+  handler: async (ctx, { platform }) => {
+    await requireRole(ctx, "viewer");
+    const entries = await Promise.all(
+      SEGMENTS.map(async (segment) => {
+        const rows = await segmentQuery(ctx, segment, platform).take(PAGE_SCAN_CAP + 1);
+        return [segment, cappedCount(rows.length)] as const;
+      }),
+    );
+    return Object.fromEntries(entries) as Record<Segment, { count: number; capped: boolean }>;
+  },
+});
+
+/** Unread count (capped) and the newest few unread, for the sidebar badge and Pulse. */
+export const unreadSummary = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireRole(ctx, "viewer");
+    const rows = await segmentQuery(ctx, "unread", undefined).order("desc").take(PAGE_SCAN_CAP + 1);
+    return { ...cappedCount(rows.length), recent: rows.slice(0, 3) };
+  },
+});
+
+/**
+ * @deprecated The newest 300, for clients built before the Inbox had pages.
+ * The app reads `page`, `counts` and `unreadSummary`.
+ */
 export const list = query({
   args: {},
   handler: async (ctx) => {
     await requireRole(ctx, "viewer");
-    return await ctx.db.query("interactions").order("desc").take(300);
+    return await ctx.db.query("interactions").withIndex("by_ts").order("desc").take(300);
   },
 });
 

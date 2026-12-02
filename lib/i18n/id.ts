@@ -1170,6 +1170,9 @@ export const id: Dictionary = {
     morePages: "Halaman lain",
     pageSize: "Baris per halaman",
     range: "{start} sampai {end} dari {total}",
+    itemsPerPage: "Item per halaman",
+    capped: "Menampilkan {count} hasil terbaru. Persempit filter atau pencarian untuk melihat yang lebih lama.",
+    countCapped: "{count}+",
   },
   settingsArea: {
     title: "Pengaturan",

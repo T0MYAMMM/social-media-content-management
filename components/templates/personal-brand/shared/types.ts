@@ -148,7 +148,6 @@ export type State = {
   ideas: ContentIdea[];
   items: ContentItem[];
   media: MediaAsset[];
-  interactions: Interaction[];
   snapshots: AnalyticsSnapshot[];
   metrics: PostMetric[];
   brand: BrandProfile | null;

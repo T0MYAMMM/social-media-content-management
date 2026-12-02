@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
 import { usableBrandName } from "@/lib/brand";
 import {
   ArrowRight,
@@ -17,7 +19,6 @@ import {
 import {
   useAccounts,
   useIdeas,
-  useInteractions,
   useItems,
   useMetrics,
   useStore,
@@ -44,7 +45,8 @@ export function PulseView() {
   const { ready } = useStore();
   const items = useItems();
   const ideas = useIdeas();
-  const interactions = useInteractions();
+  // The Inbox is paged, so the unread count and newest unread come from their own query.
+  const unreadSummary = useQuery(api.interactions.unreadSummary);
   const accounts = useAccounts();
   const metrics = useMetrics();
   const brand = useBrand();
@@ -63,7 +65,6 @@ export function PulseView() {
   const scheduledThisWeek = items.filter(
     (i) => (i.stage === "scheduled" || i.stage === "publishing") && i.scheduledAt && i.scheduledAt >= now && i.scheduledAt <= now + WEEK_MS,
   ).length;
-  const unread = interactions.filter((i) => i.status === "unread");
   const totalFollowers = accounts.reduce((a, acc) => a + acc.followers, 0);
 
   const upNext = React.useMemo(
@@ -76,17 +77,14 @@ export function PulseView() {
   );
 
   const needsIdeas = ideas.filter((i) => i.status === "spark" || i.status === "exploring").length;
-  const recentUnread = React.useMemo(
-    () => [...unread].sort((a, b) => b.ts - a.ts).slice(0, 3),
-    [unread],
-  );
+  const recentUnread = unreadSummary?.recent ?? [];
 
   const topMovers = React.useMemo(
     () => [...metrics].sort((a, b) => engScore(b) - engScore(a)).slice(0, 3),
     [metrics],
   );
 
-  if (!ready) return <PulseSkeleton />;
+  if (!ready || unreadSummary === undefined) return <PulseSkeleton />;
 
   return (
     <div className="reveal space-y-6">
@@ -124,7 +122,7 @@ export function PulseView() {
         <StatCard
           icon={Inbox}
           label={p.unread}
-          value={unread.length}
+          value={`${f.number(unreadSummary.count)}${unreadSummary.capped ? "+" : ""}`}
           href="/dashboard/admin/inbox"
         />
         <StatCard
@@ -190,7 +188,7 @@ export function PulseView() {
               <ul className="space-y-2">
                 {recentUnread.map((it) => (
                   <li
-                    key={it.id}
+                    key={it._id}
                     className="rounded-md border border-border/60 bg-card px-3 py-2 text-sm"
                   >
                     <div className="flex items-center justify-between gap-2">

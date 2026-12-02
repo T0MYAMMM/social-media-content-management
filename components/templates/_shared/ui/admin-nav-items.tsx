@@ -101,7 +101,10 @@ export function LeafNavItem({
         </Link>
       </SidebarMenuButton>
       {item.count != null && item.count > 0 && (
-        <SidebarMenuBadge>{item.count}</SidebarMenuBadge>
+        <SidebarMenuBadge>
+          {item.count}
+          {item.countCapped ? "+" : ""}
+        </SidebarMenuBadge>
       )}
     </SidebarMenuItem>
   );

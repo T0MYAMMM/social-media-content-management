@@ -29,6 +29,8 @@ export type AdminNavItem = NavItem & {
   icon?: IconComponent;
   /** small badge count next to nav label */
   count?: number | null;
+  /** The count stopped at a cap: the badge shows "1000+". */
+  countCapped?: boolean;
   /** Nested sub-items. When present, the entry renders as a
    *  Collapsible parent inside the admin SidebarMenu with a
    *  SidebarMenuSub for the children. The parent's `href` is still

@@ -157,7 +157,13 @@ export default defineSchema({
     ts: v.number(),
   })
     .index("by_status_ts", ["status", "ts"])
-    .index("by_account_ts", ["accountId", "ts"]),
+    .index("by_account_ts", ["accountId", "ts"])
+    // Inbox pages: every segment and platform filter is one index range.
+    .index("by_ts", ["ts"])
+    .index("by_type_ts", ["type", "ts"])
+    .index("by_platform_ts", ["platform", "ts"])
+    .index("by_platform_status_ts", ["platform", "status", "ts"])
+    .index("by_platform_type_ts", ["platform", "type", "ts"]),
 
   // --- Daily growth snapshots per account (for charts) ---
   analyticsSnapshots: defineTable({
