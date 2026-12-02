@@ -1,21 +1,8 @@
-// Date helpers for the schedule control. The picker is an <input type="datetime-local">,
-// whose value is a wall-clock time in the BROWSER's timezone; we always show
-// that timezone next to it and store an absolute epoch-ms timestamp.
+// Date helpers for the schedule control. The DateTimePicker works in wall-clock
+// time in the BROWSER's timezone; we always show that timezone next to it and
+// store an absolute epoch-ms timestamp.
 
 const pad = (n: number) => String(n).padStart(2, "0");
-
-/** Epoch ms -> "YYYY-MM-DDTHH:mm" in the local timezone (what datetime-local expects). */
-export function toLocalInputValue(ts: number): string {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** "YYYY-MM-DDTHH:mm" (local) -> epoch ms, or null when empty/invalid. */
-export function parseLocalInput(value: string): number | null {
-  if (!value) return null;
-  const ts = new Date(value).getTime();
-  return Number.isNaN(ts) ? null : ts;
-}
 
 /** e.g. "Asia/Jakarta (UTC+07:00)" for the given instant. */
 export function timezoneLabel(at: Date = new Date(), fallbackName = "local time"): string {

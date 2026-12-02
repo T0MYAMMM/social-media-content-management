@@ -11,13 +11,13 @@ import { AMBIGUOUS_CONFIRM_NOTICE, AMBIGUOUS_LOCKED_REASON } from "@/convex/lib/
 import { errorMessage } from "@/components/templates/personal-brand/shared/errors";
 import type { ContentItem } from "@/components/templates/personal-brand/shared/types";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { AmbiguousConfirmDialog } from "../pipeline/AmbiguousConfirmDialog";
 import { platformMeta } from "../pipeline/shared";
 import { StatusChip } from "../pipeline/StatusChip";
 import { AmbiguousFailureNotice } from "./AmbiguousFailureNotice";
-import { formatWhen, parseLocalInput, timezoneLabel, toLocalInputValue } from "./schedule";
+import { formatWhen, timezoneLabel } from "./schedule";
 import { ConvexError } from "convex/values";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { fmt } from "@/lib/i18n/format";
@@ -60,7 +60,7 @@ export function PublishPanel({
   const p = t.publish;
   const when$ = (ts: number) => formatWhen(ts, f.tag);
   const id = item.id as Id<"contentItems">;
-  const [when, setWhen] = React.useState(() => (item.scheduledAt ? toLocalInputValue(item.scheduledAt) : ""));
+  const [when, setWhen] = React.useState<number | null>(item.scheduledAt ?? null);
   const [busy, setBusy] = React.useState<Busy | null>(null);
   // `pending` outlives `confirmOpen` so the dialog keeps its text while it animates closed.
   const [pending, setPending] = React.useState<Pending | null>(null);
@@ -70,14 +70,14 @@ export function PublishPanel({
     setConfirmOpen(true);
   };
   // Browser-only values; this panel only renders client-side (behind the admin gate).
-  const [minValue] = React.useState(() => toLocalInputValue(Date.now()));
+  const [minValue] = React.useState(() => Date.now());
   const [tz] = React.useState(() => timezoneLabel(new Date(), p.localTime));
 
   // Follow server-side changes to the schedule (e.g. publish-now moved it).
   const [seenScheduledAt, setSeenScheduledAt] = React.useState(item.scheduledAt);
   if (item.scheduledAt !== seenScheduledAt) {
     setSeenScheduledAt(item.scheduledAt);
-    if (item.scheduledAt) setWhen(toLocalInputValue(item.scheduledAt));
+    if (item.scheduledAt) setWhen(item.scheduledAt);
   }
 
   const locked = item.stage === "publishing" || item.stage === "published";
@@ -126,12 +126,11 @@ export function PublishPanel({
     });
 
   const onSchedule = () => {
-    const ts = parseLocalInput(when);
-    if (ts === null) {
+    if (when === null) {
       toast.error(p.invalidWhen);
       return;
     }
-    void doSchedule(ts, false);
+    void doSchedule(when, false);
   };
 
   const onUnschedule = () =>
@@ -227,33 +226,27 @@ export function PublishPanel({
       )}
 
       {!locked && !readOnly && (
-        // Label, then one row where the field and the buttons share the 44 px height,
-        // then the timezone note. Schedule is the primary action (it uses the field);
-        // Publish now is the secondary outline, Unschedule a quiet ghost.
+        // Label, then one row: the compact date-time trigger with the timezone
+        // inline, and the actions beside it (they wrap below on narrow panels).
+        // Schedule is the primary action; Publish now the secondary outline,
+        // Unschedule a quiet ghost.
         <div className="space-y-1.5">
           <Label htmlFor="studio-schedule">{p.publishAt}</Label>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <DateTimePicker
               id="studio-schedule"
-              type="datetime-local"
               value={when}
               min={minValue}
-              aria-describedby="studio-schedule-tz"
-              onChange={(e) => setWhen(e.target.value)}
-              className="h-11 min-w-56 flex-1 basis-56"
+              onChange={setWhen}
+              hint={fmt(p.timezone, { tz })}
             />
             <div className="flex flex-wrap items-center gap-2">
-              <Button disabled={!when || busy !== null} onClick={onSchedule} className="min-w-32">
+              <Button disabled={when === null || busy !== null} onClick={onSchedule}>
                 {busy === "schedule" ? <Loader2 className="animate-spin" /> : <CalendarClock />}
                 {isScheduled || isFailed ? p.reschedule : p.schedule}
               </Button>
               {!isFailed && (
-                <Button
-                  variant="outline"
-                  disabled={busy !== null}
-                  onClick={() => void doPublishNow(false)}
-                  className="min-w-32"
-                >
+                <Button variant="outline" disabled={busy !== null} onClick={() => void doPublishNow(false)}>
                   {busy === "publish" ? <Loader2 className="animate-spin" /> : <Send />}
                   {p.publishNow}
                 </Button>
@@ -266,9 +259,6 @@ export function PublishPanel({
               )}
             </div>
           </div>
-          <p id="studio-schedule-tz" className="text-xs text-muted-foreground">
-            {fmt(p.timezone, { tz })}
-          </p>
         </div>
       )}
 
