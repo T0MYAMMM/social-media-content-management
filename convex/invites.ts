@@ -183,7 +183,8 @@ export const lookup = query({
   },
 });
 
-async function findByCode(ctx: Pick<QueryCtx, "db">, code: string): Promise<Doc<"invites"> | null> {
+/** The invite stored for `code` (by its hash), in any state. */
+export async function findByCode(ctx: Pick<QueryCtx, "db">, code: string): Promise<Doc<"invites"> | null> {
   const tokenHash = await hashInviteCode(code);
   return await ctx.db
     .query("invites")

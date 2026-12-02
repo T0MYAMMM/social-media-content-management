@@ -2,8 +2,10 @@ import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
 import { ConvexError } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
+import { guardAuthParams } from "./authGuard";
 import { acceptInviteOnSignup } from "./invites";
 import { writeAudit } from "./lib/auditWrite";
+import { withAuthorizeGuard } from "./lib/authorizeGuard";
 
 // Zero-config admin onboarding:
 // - Fresh clone (no admin yet, no ADMIN_SIGNUP_KEY set): the FIRST signup claims
@@ -14,23 +16,23 @@ import { writeAudit } from "./lib/auditWrite";
 // - Invites (invites.ts): a signup with a valid `inviteCode` param for the
 //   invited email joins with the invited role, key or not.
 // There is no other way in. Existing members can always sign in.
+//
+// authGuard.ts checks every signup first (key, invite, lockout, existing
+// account), so `profile` below only shapes the user.
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [
-    Password({
-      profile(params): { email: string; name: string } | { email: string; name: string; inviteCode: string } {
-        const email = params.email as string;
-        const name = (params.name as string | undefined) || email;
-        if (params.flow !== "signUp") return { email, name };
-        // Checked in createOrUpdateUser (it needs the database).
-        const inviteCode = typeof params.inviteCode === "string" ? params.inviteCode.trim() : "";
-        if (inviteCode) return { email, name, inviteCode };
-        const required = process.env.ADMIN_SIGNUP_KEY;
-        if (required && params.signupKey !== required) {
-          throw new ConvexError("Setup key salah.");
-        }
-        return { email, name };
-      },
-    }),
+    withAuthorizeGuard(
+      Password({
+        profile(params): { email: string; name: string } | { email: string; name: string; inviteCode: string } {
+          const email = params.email as string;
+          const name = (params.name as string | undefined) || email;
+          if (params.flow !== "signUp") return { email, name };
+          const inviteCode = typeof params.inviteCode === "string" ? params.inviteCode : "";
+          return inviteCode ? { email, name, inviteCode } : { email, name };
+        },
+      }),
+      guardAuthParams,
+    ),
   ],
   callbacks: {
     async createOrUpdateUser(rawCtx, args) {
@@ -54,7 +56,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       if (inviteCode) return await acceptInviteOnSignup(ctx, { code: inviteCode, email, name });
 
       // New account: the first one claims ownership; after that only a signup
-      // key (already validated in profile) lets someone in, as an editor.
+      // key (already checked in authGuard.ts) lets someone in, as an editor.
       const firstUser = await ctx.db.query("users").first();
       const keyConfigured = !!process.env.ADMIN_SIGNUP_KEY;
       if (firstUser && !keyConfigured) {

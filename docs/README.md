@@ -212,7 +212,12 @@ Scripts: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run smoke`.
 The first account to sign up at `/dashboard/admin` becomes owner; after that
 signups close. If `ADMIN_SIGNUP_KEY` is set on the Convex deployment, every
 signup, including the first, must supply it, and signups stay open to anyone
-who has the key; this is how more admins are invited (`convex/auth.ts`). The
+who has the key; this is how more admins are invited (`convex/auth.ts`).
+`convex/authGuard.ts` checks every signup before the password provider runs:
+the key (compared in constant time) or invite first, then whether the email
+already has an account, which is refused (sign in instead) without checking
+its password. Wrong setup keys and invite codes count toward a site-wide
+lockout of 20 per hour. The
 README also documents running against an anonymous local Convex backend with
 no account.
 

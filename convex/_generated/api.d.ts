@@ -12,6 +12,7 @@ import type * as account from "../account.js";
 import type * as accounts from "../accounts.js";
 import type * as aiConfig from "../aiConfig.js";
 import type * as analytics from "../analytics.js";
+import type * as authGuard from "../authGuard.js";
 import type * as audit from "../audit.js";
 import type * as auth from "../auth.js";
 import type * as backup from "../backup.js";
@@ -58,6 +59,7 @@ declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
   aiConfig: typeof aiConfig;
   analytics: typeof analytics;
+  authGuard: typeof authGuard;
   audit: typeof audit;
   auth: typeof auth;
   backup: typeof backup;

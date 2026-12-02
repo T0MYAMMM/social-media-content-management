@@ -313,6 +313,14 @@ export default defineSchema({
     ts: v.number(),
   }).index("by_user_bucket_ts", ["userId", "bucket", "ts"]),
 
+  // --- Failed signup secrets (wrong setup key or invite code), site-wide, in
+  // a fixed one-hour window (lib/signupGuard.ts). One row per scope. ---
+  signupAttempts: defineTable({
+    scope: v.string(),
+    windowStart: v.number(),
+    failures: v.number(),
+  }).index("by_scope", ["scope"]),
+
   // --- AI usage per user, bucket and UTC day (lib/aiUsage.ts). Counts only, no prompts. ---
   aiUsage: defineTable({
     day: v.number(), // YYYYMMDD (UTC)
