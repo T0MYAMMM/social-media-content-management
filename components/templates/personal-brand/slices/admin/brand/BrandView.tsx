@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { PillarLabel } from "@/components/shared/pillar-label";
 import { cn } from "@/lib/utils";
 import { fmt } from "@/lib/i18n/format";
@@ -150,7 +149,7 @@ function ListEditor({
               className="flex items-center gap-2 rounded-md border border-border/60 bg-card px-2.5 py-1.5 text-sm"
             >
               <Icon className={cn("size-3.5 shrink-0", accent)} />
-              <span className="min-w-0 flex-1 truncate">{v}</span>
+              <span className="min-w-0 flex-1 wrap-break-word">{v}</span>
               <button
                 type="button"
                 onClick={() => onChange(values.filter((_, idx) => idx !== i))}
@@ -331,7 +330,39 @@ export function BrandView() {
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Do's and don'ts read side by side; pillars follow at full width. */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">{b.dosTitle}</CardTitle>
+            <CardDescription>{b.dosDescription}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-6 md:grid-cols-2">
+            <section aria-labelledby="brand-dos" className="space-y-2">
+              <h3 id="brand-dos" className="text-xs font-semibold text-muted-foreground">
+                {b.do}
+              </h3>
+              <ListEditor
+                values={form.dos}
+                onChange={(v) => set("dos", v)}
+                placeholder={b.doPlaceholder}
+                tone="do"
+              />
+            </section>
+            <section aria-labelledby="brand-donts" className="space-y-2">
+              <h3 id="brand-donts" className="text-xs font-semibold text-muted-foreground">
+                {b.dont}
+              </h3>
+              <ListEditor
+                values={form.donts}
+                onChange={(v) => set("donts", v)}
+                placeholder={b.dontPlaceholder}
+                tone="dont"
+              />
+            </section>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">{b.pillarsTitle}</CardTitle>
             <CardDescription>{b.pillarsDescription}</CardDescription>
@@ -342,34 +373,6 @@ export function BrandView() {
               onChange={(v) => set("pillars", v)}
               placeholder={b.pillarPlaceholder}
             />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{b.dosTitle}</CardTitle>
-            <CardDescription>{b.dosDescription}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">{b.do}</Label>
-              <ListEditor
-                values={form.dos}
-                onChange={(v) => set("dos", v)}
-                placeholder={b.doPlaceholder}
-                tone="do"
-              />
-            </div>
-            <Separator />
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">{b.dont}</Label>
-              <ListEditor
-                values={form.donts}
-                onChange={(v) => set("donts", v)}
-                placeholder={b.dontPlaceholder}
-                tone="dont"
-              />
-            </div>
           </CardContent>
         </Card>
       </div>
