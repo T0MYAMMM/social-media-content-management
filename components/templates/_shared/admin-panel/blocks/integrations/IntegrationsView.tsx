@@ -2,36 +2,23 @@
 
 import * as React from "react";
 import { useAction, useQuery } from "convex/react";
-import {
-  Brain,
-  Cable,
-  HardDrive,
-  Images,
-  Instagram,
-  Loader2,
-  MessageCircle,
-  Sparkles,
-} from "lucide-react";
+import { ListChecks, Loader2, Plug, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { tokenStatus, type TokenStatus } from "@/convex/lib/accountTokens";
 import { useMetaConnect } from "../../../hooks/use-meta-connect";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { BlockHeader } from "../../ui/block-header";
+import { TONES } from "../../ui/tones";
+import { SERVICE_MARKS, ServiceMarkTile } from "./brand-marks";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
 import { rich } from "@/lib/i18n/rich";
 import { translateServerMessage } from "@/lib/i18n/server-messages";
 
-/** Admin → Integrations. Editorial warm-paper card grid showing which external
+/** Admin → Integrations. Card grid showing which external
  *  services are configured (from features.integrations.status.get) plus a
  *  Connect/Sync action per service. Everything is KEY-GUARDED server-side:
  *  actions return { ok, notice } and we toast the result so the UI degrades
@@ -51,8 +38,9 @@ type Status = Record<StatusKey, boolean>;
 type CardDef = {
   key: StatusKey;
   name: string;
-  icon: React.ComponentType<{ className?: string }>;
   envKeys: string[];
+  /** A key the service falls back to when its own key is unset. */
+  fallbackKey?: string;
   action: "connect" | "sync" | "none";
 };
 
@@ -60,49 +48,42 @@ const CARDS: CardDef[] = [
   {
     key: "instagram",
     name: "Instagram",
-    icon: Instagram,
     envKeys: ["META_APP_ID", "META_APP_SECRET"],
     action: "sync",
   },
   {
     key: "threads",
     name: "Threads",
-    icon: MessageCircle,
     envKeys: ["THREADS_APP_ID", "THREADS_APP_SECRET"],
     action: "sync",
   },
   {
     key: "googlePhotos",
     name: "Google Photos",
-    icon: Images,
     envKeys: ["GOOGLE_PHOTOS_ACCESS_TOKEN"],
     action: "connect",
   },
   {
     key: "googleDrive",
     name: "Google Drive",
-    icon: HardDrive,
     envKeys: ["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"],
     action: "connect",
   },
   {
     key: "anthropic",
     name: "Anthropic",
-    icon: Brain,
     envKeys: ["ANTHROPIC_API_KEY"],
     action: "none",
   },
   {
     key: "openai",
     name: "OpenAI",
-    icon: Sparkles,
     envKeys: ["OPENAI_API_KEY"],
     action: "none",
   },
   {
     key: "voyage",
     name: "Voyage",
-    icon: Sparkles,
     envKeys: ["VOYAGE_API_KEY"],
     action: "none",
   },
@@ -212,81 +193,94 @@ export function IntegrationsView() {
         meta={status ? fmt(c.meta, { configured: configuredCount, total: CARDS.length }) : c.checking}
       />
 
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {CARDS.map((card) => {
           const configured = status?.[card.key] ?? false;
-          const Icon = card.icon;
+          const meta = card.key === "instagram" || card.key === "threads";
+          const conn = meta ? connectionOf(card.key) : null;
+          const state: TokenStatus = conn?.state ?? "disconnected";
+          const linked = state === "active" || state === "expiring" || state === "expired";
+          const working = busy === card.key;
           return (
-            <Card key={card.key} className="border-border/60 bg-card">
-              <CardHeader className="gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="flex size-9 items-center justify-center rounded-md bg-brand/10 text-brand">
-                    <Icon className="size-4" />
-                  </span>
-                  <Badge variant={configured ? "default" : "outline"}>
-                    {configured ? c.configured : c.notConnected}
+            <section
+              key={card.key}
+              aria-labelledby={`integration-${card.key}`}
+              className="flex h-full flex-col gap-4 rounded-lg border border-border bg-card p-5"
+            >
+              <header className="flex items-start gap-3">
+                <ServiceMarkTile mark={SERVICE_MARKS[card.key]} />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h2 id={`integration-${card.key}`} className="text-base font-semibold leading-tight">
+                    {card.name}
+                  </h2>
+                  <Badge
+                    variant="outline"
+                    className={configured ? TONES.success.badge : TONES.neutral.badge}
+                  >
+                    {configured ? c.configured : c.notConfigured}
                   </Badge>
                 </div>
-                <CardTitle className="text-base">{card.name}</CardTitle>
-                <CardDescription className="text-xs">
-                  {c.descriptions[card.key]}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex flex-wrap gap-1">
+              </header>
+
+              <p className="text-sm text-muted-foreground">{c.descriptions[card.key]}</p>
+
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-muted-foreground">{c.keys}</p>
+                <ul className="flex flex-col items-start gap-1">
                   {card.envKeys.map((k) => (
-                    <code
-                      key={k}
-                      className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
-                    >
-                      {k}
-                    </code>
+                    <li key={k}>
+                      <code className="rounded-sm bg-muted px-1.5 py-0.5 text-xs break-all">{k}</code>
+                    </li>
                   ))}
-                </div>
-                {(card.key === "instagram" || card.key === "threads") && (() => {
-                  const conn = connectionOf(card.key);
-                  const state: TokenStatus = conn?.state ?? "disconnected";
-                  return (
-                    <div className="space-y-2">
-                      <p className="text-xs text-muted-foreground">
-                        {c.tokenStates[STATE_KEY[state]]}
-                        {conn?.account.tokenExpiresAt && (state === "active" || state === "expiring")
-                          ? fmt(c.validUntil, { date: f.date(conn.account.tokenExpiresAt) })
-                          : ""}
-                      </p>
+                </ul>
+                {card.fallbackKey && (
+                  <p className="text-xs text-muted-foreground">
+                    {rich(c.fallback, {
+                      key: <code className="rounded-sm bg-muted px-1 py-0.5 text-xs break-all">{card.fallbackKey}</code>,
+                    })}
+                  </p>
+                )}
+              </div>
+
+              {meta && (
+                <p className="text-xs text-muted-foreground">
+                  {c.tokenStates[STATE_KEY[state]]}
+                  {conn?.account.tokenExpiresAt && (state === "active" || state === "expiring")
+                    ? fmt(c.validUntil, { date: f.date(conn.account.tokenExpiresAt) })
+                    : ""}
+                </p>
+              )}
+
+              {card.action !== "none" && (
+                <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-4">
+                  {meta ? (
+                    <>
                       <Button
-                        size="sm"
                         variant={state === "active" ? "outline" : "default"}
-                        className={state === "active" ? "gap-1.5" : "gap-1.5 bg-brand text-brand-foreground"}
-                        disabled={busy === card.key || !configured}
+                        disabled={working || !configured}
                         onClick={() => connect(card)}
                       >
-                        <Cable className="size-3.5" />
-                        {state === "active" || state === "expiring" || state === "expired" ? c.reconnect : c.connect}
+                        <Plug className="size-3.5" aria-hidden />
+                        {linked ? c.reconnect : c.connect}
                       </Button>
-                    </div>
-                  );
-                })()}
-                {card.action !== "none" && (
-                  <Button
-                    size="sm"
-                    variant={configured ? "default" : "outline"}
-                    className={
-                      configured ? "gap-1.5 bg-brand text-brand-foreground" : "gap-1.5"
-                    }
-                    disabled={busy === card.key}
-                    onClick={() => handle(card)}
-                  >
-                    {busy === card.key ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Cable className="size-3.5" />
-                    )}
-                    {card.action === "sync" ? c.sync : c.connect}
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
+                      <Button variant="outline" disabled={working} onClick={() => handle(card)}>
+                        <RefreshCw className={cn("size-3.5", working && "animate-spin")} aria-hidden />
+                        {c.sync}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button variant="outline" disabled={working} onClick={() => handle(card)}>
+                      {working ? (
+                        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                      ) : (
+                        <ListChecks className="size-3.5" aria-hidden />
+                      )}
+                      {c.checkSetup}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </section>
           );
         })}
       </div>
