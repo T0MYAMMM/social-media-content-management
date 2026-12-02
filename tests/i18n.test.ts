@@ -133,6 +133,13 @@ describe("server messages", async () => {
     );
   });
 
+  it("fills the count in the webhook auto-pause reason", async () => {
+    const { AUTO_PAUSE_REASON, AUTO_PAUSE_AFTER } = await import("../convex/lib/webhooks");
+    expect(translateServerMessage(AUTO_PAUSE_REASON, id)).toBe(
+      `Dimatikan setelah ${AUTO_PAUSE_AFTER} percobaan gagal berturut-turut.`,
+    );
+  });
+
   it("passes unknown text through unchanged", () => {
     expect(translateServerMessage("(#100) Invalid parameter", id)).toBe("(#100) Invalid parameter");
   });

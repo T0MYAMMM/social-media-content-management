@@ -25,9 +25,8 @@ const RULES: Rule[] = [
   { key: "alreadyLive", exact: "This post is already live on the platform. Duplicate it to post again." },
   { key: "autoStatus", exact: "That status is set automatically while publishing." },
   { key: "pickTimeFirst", exact: "Pick a publish time first (Studio → Schedule)." },
-  { key: "pickTimeToSchedule", exact: "Pick a publish time to schedule an item." },
   { key: "pickFutureTime", exact: "Pick a time in the future." },
-  { key: "newItemStage", exact: "New items cannot start as publishing or failed." },
+  { key: "newItemStage", exact: "New items start as drafts. Schedule or publish them from Studio." },
   { key: "onlyUnschedule", exact: "Only scheduled or failed items can be unscheduled." },
   { key: "nothingToPublish", exact: "Nothing to publish: the item is not due or is already being published." },
   { key: "ambiguousConfirm", exact: "This post may already be live. Check the account on the platform, then confirm to publish it again." },
@@ -60,6 +59,7 @@ const RULES: Rule[] = [
   { key: "inviteEmailMismatch", exact: "This invite is for a different email address." },
   { key: "invalidEmail", exact: "Enter a valid email address." },
   { key: "alreadyMember", exact: "That email already belongs to a member." },
+  { key: "inviteReplaceForbidden", exact: "This email already has a pending invite you can't revoke. Ask an owner to revoke it first." },
   { key: "passwordWrong", exact: "Current password is incorrect." },
   { key: "passwordLength", exact: "Use a new password of 8 to 128 characters." },
   { key: "passwordSame", exact: "Choose a password different from the current one." },
@@ -93,6 +93,7 @@ const RULES: Rule[] = [
   { key: "webhookUrlHttps", exact: "Webhook URLs must start with https://." },
   { key: "webhookUrlCredentials", exact: "Remove the user name and password from the webhook URL." },
   { key: "webhookUrlPrivate", exact: "Webhook URLs can't point to a private or local address." },
+  { key: "webhookUrlPort", exact: "Webhook URLs must use the standard HTTPS port (443)." },
   { key: "webhookEventsRequired", exact: "Pick at least one event." },
   { key: "webhookDescriptionLong", exact: "Keep the description under 200 characters." },
   { key: "webhookLimit", exact: "You can add up to 20 webhooks." },
@@ -105,21 +106,30 @@ const RULES: Rule[] = [
   { key: "webhookSecretUnreadable", exact: "The signing secret can't be read. Rotate it." },
   { key: "webhookTimeout", pattern: /^No response within (?<seconds>\d+) seconds\.$/ },
   { key: "webhookRedirect", pattern: /^Redirect \(HTTP (?<status>\d{3})\) not followed\.$/ },
+  { key: "webhookRedirected", exact: "The reply came through a redirect, which is not followed." },
+  { key: "webhookRequestFailed", exact: "Request failed." },
+  { key: "webhookAutoPaused", pattern: /^Turned off after (?<count>\d+) failed attempts in a row\.$/ },
 ];
+
+/** The dictionary key and placeholder values for a known server message, or null. */
+export function matchServerMessage(message: string): { key: ServerKey; values: Record<string, string> } | null {
+  const text = message.trim();
+  for (const rule of RULES) {
+    if ("exact" in rule) {
+      if (rule.exact === text) return { key: rule.key, values: {} };
+      continue;
+    }
+    const match = rule.pattern.exec(text);
+    if (match) return { key: rule.key, values: match.groups ?? {} };
+  }
+  return null;
+}
 
 /**
  * The message in the active language when it is a known server message;
  * otherwise the original text (for example a raw error from Meta's API).
  */
 export function translateServerMessage(message: string, t: Dictionary): string {
-  const text = message.trim();
-  for (const rule of RULES) {
-    if ("exact" in rule) {
-      if (rule.exact === text) return t.server[rule.key];
-      continue;
-    }
-    const match = rule.pattern.exec(text);
-    if (match) return fmt(t.server[rule.key], match.groups ?? {});
-  }
-  return message;
+  const hit = matchServerMessage(message);
+  return hit ? fmt(t.server[hit.key], hit.values) : message;
 }
