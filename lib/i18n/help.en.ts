@@ -47,6 +47,11 @@ export const helpEn = {
       accounts: { title: "Social accounts", body: "Connect Instagram and Threads, check tokens and sync stats." },
     },
   },
+  notFound: {
+    title: "This help page doesn't exist",
+    body: "The link may be old or mistyped. Everything in Help is listed on the Help page.",
+    back: "Back to Help",
+  },
   articleList: {
     title: "How-to articles",
     intro: "Short guides to how Cadence works, from first setup to reading your numbers.",

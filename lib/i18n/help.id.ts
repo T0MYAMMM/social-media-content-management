@@ -46,6 +46,11 @@ export const helpId: typeof helpEn = {
       accounts: { title: "Akun sosial", body: "Hubungkan Instagram dan Threads, cek token, dan sinkronkan statistik." },
     },
   },
+  notFound: {
+    title: "Halaman bantuan ini tidak ada",
+    body: "Tautannya mungkin lama atau salah ketik. Semua isi Bantuan ada di halaman Bantuan.",
+    back: "Kembali ke Bantuan",
+  },
   articleList: {
     title: "Artikel panduan",
     intro: "Panduan singkat cara kerja Cadence, dari setup pertama sampai membaca angka-angkamu.",
