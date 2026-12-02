@@ -8,7 +8,6 @@ import type { ContentItem, Stage } from "@/components/templates/personal-brand/s
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/shared/page-title";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Sheet,
   SheetContent,
@@ -304,14 +303,16 @@ export function CalendarView() {
       )}
 
       <Sheet open={selectedKey !== null} onOpenChange={(open) => !open && setSelectedKey(null)}>
-        <SheetContent className="w-full sm:max-w-md">
-          <SheetHeader>
+        {/* A flex column: the header stays put and only the list scrolls (min-h-0),
+            padded so the first and last cards are never cut off. */}
+        <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+          <SheetHeader className="shrink-0 border-b border-border/60 pr-12">
             <SheetTitle>{selected.length > 0 ? fmtDayLong(selected[0].ts) : c.day}</SheetTitle>
             <SheetDescription>
               {f.plural(selected.length, c.itemsOnDay)}
             </SheetDescription>
           </SheetHeader>
-          <ScrollArea className="h-full px-4 pb-6">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
             <div className="space-y-3">
               {selected.map(({ it, ts }) => (
                 <div key={it.id} className="rounded-lg border border-border/60 bg-card p-3">
@@ -354,7 +355,7 @@ export function CalendarView() {
                 </div>
               ))}
             </div>
-          </ScrollArea>
+          </div>
         </SheetContent>
       </Sheet>
     </div>
