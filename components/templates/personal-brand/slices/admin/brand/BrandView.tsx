@@ -15,6 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { PillarLabel } from "@/components/shared/pillar-label";
 import { cn } from "@/lib/utils";
+import { fmt } from "@/lib/i18n/format";
+import { useT } from "@/lib/i18n/provider";
 
 type Form = {
   brandName: string;
@@ -66,6 +68,7 @@ function ChipEditor({
   placeholder: string;
 }) {
   const [draft, setDraft] = React.useState("");
+  const t = useT();
   const add = () => {
     const v = draft.trim();
     if (!v || values.includes(v)) {
@@ -86,7 +89,7 @@ function ChipEditor({
                   type="button"
                   onClick={() => onChange(values.filter((x) => x !== v))}
                   className="-ml-1 grid size-8 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground touch:size-11"
-                  aria-label={`Remove ${v}`}
+                  aria-label={fmt(t.brand.removeItem, { item: v })}
                 >
                   <X className="size-3.5" />
                 </button>
@@ -106,8 +109,9 @@ function ChipEditor({
             }
           }}
           placeholder={placeholder}
+          aria-label={placeholder}
         />
-        <Button type="button" variant="outline" size="icon" onClick={add} aria-label="Add">
+        <Button type="button" variant="outline" size="icon" onClick={add} aria-label={t.common.add}>
           <Plus className="size-4" />
         </Button>
       </div>
@@ -127,6 +131,7 @@ function ListEditor({
   tone: "do" | "dont";
 }) {
   const [draft, setDraft] = React.useState("");
+  const t = useT();
   const Icon = tone === "do" ? ThumbsUp : ThumbsDown;
   const accent = tone === "do" ? "text-success-mark" : "text-danger-text";
   const add = () => {
@@ -150,7 +155,7 @@ function ListEditor({
                 type="button"
                 onClick={() => onChange(values.filter((_, idx) => idx !== i))}
                 className="-my-1 -mr-1 grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-danger-text touch:size-11"
-                aria-label={`Remove ${v}`}
+                aria-label={fmt(t.brand.removeItem, { item: v })}
               >
                 <X className="size-3.5" />
               </button>
@@ -169,8 +174,9 @@ function ListEditor({
             }
           }}
           placeholder={placeholder}
+          aria-label={placeholder}
         />
-        <Button type="button" variant="outline" size="icon" onClick={add} aria-label="Add">
+        <Button type="button" variant="outline" size="icon" onClick={add} aria-label={t.common.add}>
           <Plus className="size-4" />
         </Button>
       </div>
@@ -186,6 +192,8 @@ export function BrandView() {
   const brand = useBrand();
   const { dispatch } = useStore();
   const [form, setForm] = React.useState<Form>(() => fromProfile(brand));
+  const t = useT();
+  const b = t.brand;
 
   // Re-initialize local state when the profile loads / changes identity.
   const [prevBrand, setPrevBrand] = React.useState(brand);
@@ -225,27 +233,22 @@ export function BrandView() {
         ...(brand?.onboardedAt ? {} : { markOnboarded: true }),
       },
     }).then((ok) => {
-      if (ok) toast.success("Brand profile saved");
+      if (ok) toast.success(b.saved);
     });
   };
 
   return (
     <div className="reveal space-y-6 pb-24">
       <div className="space-y-1">
-        <PageTitle>Brand Profile</PageTitle>
-        <p className="text-sm text-muted-foreground">
-          Your voice, pillars, audience, and goals: the spine of the AI copilot.
-        </p>
+        <PageTitle>{b.title}</PageTitle>
+        <p className="text-sm text-muted-foreground">{b.intro}</p>
       </div>
 
       <Card className="border-border/60 bg-accent/30">
         <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <Sparkles className="mt-0.5 size-5 shrink-0 text-brand" />
-            <p className="text-xs text-muted-foreground">
-              Cadence&apos;s copilot uses this profile to understand your voice and generate on-brand ideas &amp;
-              captions.
-            </p>
+            <p className="text-xs text-muted-foreground">{b.explainer}</p>
           </div>
           <div className="flex items-center gap-3">
             <div className="h-1.5 w-28 overflow-hidden rounded-full bg-border">
@@ -255,7 +258,7 @@ export function BrandView() {
               />
             </div>
             <span className="whitespace-nowrap text-xs font-medium text-muted-foreground">
-              {completeness}% complete
+              {fmt(b.complete, { percent: completeness })}
             </span>
           </div>
         </CardContent>
@@ -264,35 +267,35 @@ export function BrandView() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Identity &amp; voice</CardTitle>
-            <CardDescription>How your brand introduces and sounds like itself.</CardDescription>
+            <CardTitle className="text-base">{b.identityTitle}</CardTitle>
+            <CardDescription>{b.identityDescription}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="brandName">Brand name</Label>
+              <Label htmlFor="brandName">{b.brandName}</Label>
               <Input
                 id="brandName"
                 value={form.brandName}
                 onChange={(e) => set("brandName", e.target.value)}
-                placeholder="e.g. Atelier Nord"
+                placeholder={b.brandNamePlaceholder}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="tone">Tone</Label>
+              <Label htmlFor="tone">{b.tone}</Label>
               <Input
                 id="tone"
                 value={form.tone}
                 onChange={(e) => set("tone", e.target.value)}
-                placeholder="e.g. Warm, considered, a little playful"
+                placeholder={b.tonePlaceholder}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="voice">Voice</Label>
+              <Label htmlFor="voice">{b.voice}</Label>
               <Textarea
                 id="voice"
                 value={form.voice}
                 onChange={(e) => set("voice", e.target.value)}
-                placeholder="How we sound: sentence rhythm, vocabulary, attitude…"
+                placeholder={b.voicePlaceholder}
                 rows={4}
               />
             </div>
@@ -301,27 +304,27 @@ export function BrandView() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Audience &amp; goals</CardTitle>
-            <CardDescription>Who you talk to and what you&apos;re working toward.</CardDescription>
+            <CardTitle className="text-base">{b.audienceTitle}</CardTitle>
+            <CardDescription>{b.audienceDescription}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="audience">Audience</Label>
+              <Label htmlFor="audience">{b.audience}</Label>
               <Textarea
                 id="audience"
                 value={form.audience}
                 onChange={(e) => set("audience", e.target.value)}
-                placeholder="Who we talk to: their context, what they care about…"
+                placeholder={b.audiencePlaceholder}
                 rows={4}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="goals">Goals</Label>
+              <Label htmlFor="goals">{b.goals}</Label>
               <Textarea
                 id="goals"
                 value={form.goals}
                 onChange={(e) => set("goals", e.target.value)}
-                placeholder="What success looks like: growth, depth, conversions…"
+                placeholder={b.goalsPlaceholder}
                 rows={4}
               />
             </div>
@@ -330,40 +333,40 @@ export function BrandView() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Content pillars</CardTitle>
-            <CardDescription>The recurring themes you return to.</CardDescription>
+            <CardTitle className="text-base">{b.pillarsTitle}</CardTitle>
+            <CardDescription>{b.pillarsDescription}</CardDescription>
           </CardHeader>
           <CardContent>
             <ChipEditor
               values={form.pillars}
               onChange={(v) => set("pillars", v)}
-              placeholder="Add a pillar and press Enter"
+              placeholder={b.pillarPlaceholder}
             />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Do&apos;s &amp; don&apos;ts</CardTitle>
-            <CardDescription>Guardrails that keep every draft on-brand.</CardDescription>
+            <CardTitle className="text-base">{b.dosTitle}</CardTitle>
+            <CardDescription>{b.dosDescription}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Do</Label>
+              <Label className="text-xs text-muted-foreground">{b.do}</Label>
               <ListEditor
                 values={form.dos}
                 onChange={(v) => set("dos", v)}
-                placeholder="Add a do…"
+                placeholder={b.doPlaceholder}
                 tone="do"
               />
             </div>
             <Separator />
             <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Don&apos;t</Label>
+              <Label className="text-xs text-muted-foreground">{b.dont}</Label>
               <ListEditor
                 values={form.donts}
                 onChange={(v) => set("donts", v)}
-                placeholder="Add a don't…"
+                placeholder={b.dontPlaceholder}
                 tone="dont"
               />
             </div>
@@ -374,11 +377,11 @@ export function BrandView() {
       {/* Sticky save bar */}
       <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/95 px-4 py-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/80">
         <span className="text-xs text-muted-foreground">
-          {filledCount} of {fields.length} fields complete
+          {fmt(b.fieldsComplete, { filled: filledCount, total: fields.length })}
         </span>
         <Button className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90" onClick={save}>
           <Check className="size-4" />
-          Save profile
+          {b.saveProfile}
         </Button>
       </div>
     </div>

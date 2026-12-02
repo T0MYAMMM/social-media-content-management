@@ -28,6 +28,9 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageTitle } from "@/components/shared/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fmt } from "@/lib/i18n/format";
+import type { Formatter } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ALL = "all";
 
@@ -39,13 +42,9 @@ function ymdToDate(ymd: number): Date {
   return new Date(y, m, d);
 }
 
-/** YYYYMMDD → short label like "Jun 3". */
-function ymdToLabel(ymd: number): string {
-  return ymdToDate(ymd).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-const nf = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-const fmt = (n: number) => nf.format(n);
+/** YYYYMMDD → short label like "Jun 3" / "3 Jun" in the active locale. */
+const ymdToLabel = (ymd: number, f: Formatter): string =>
+  f.date(ymdToDate(ymd), { month: "short", day: "numeric" });
 
 type Row = {
   label: string;
@@ -58,7 +57,7 @@ type Row = {
 };
 
 /** Aggregate snapshots across accounts by date (sum followers/reach/impr/views, avg engagement). */
-function aggregateByDate(snaps: AnalyticsSnapshot[]): Row[] {
+function aggregateByDate(snaps: AnalyticsSnapshot[], f: Formatter): Row[] {
   const byDate = new Map<number, { rows: AnalyticsSnapshot[] }>();
   for (const s of snaps) {
     const bucket = byDate.get(s.date) ?? { rows: [] };
@@ -68,7 +67,7 @@ function aggregateByDate(snaps: AnalyticsSnapshot[]): Row[] {
   return [...byDate.entries()]
     .map(([date, { rows }]) => ({
       date,
-      label: ymdToLabel(date),
+      label: ymdToLabel(date, f),
       followers: rows.reduce((a, r) => a + r.followers, 0),
       reach: rows.reduce((a, r) => a + r.reach, 0),
       impressions: rows.reduce((a, r) => a + r.impressions, 0),
@@ -78,11 +77,11 @@ function aggregateByDate(snaps: AnalyticsSnapshot[]): Row[] {
     .sort((a, b) => a.date - b.date);
 }
 
-function toRows(snaps: AnalyticsSnapshot[]): Row[] {
+function toRows(snaps: AnalyticsSnapshot[], f: Formatter): Row[] {
   return snaps
     .map((s) => ({
       date: s.date,
-      label: ymdToLabel(s.date),
+      label: ymdToLabel(s.date, f),
       followers: s.followers,
       reach: s.reach,
       impressions: s.impressions,
@@ -110,11 +109,14 @@ export function AnalyticsView() {
   const metrics = useMetrics();
 
   const [account, setAccount] = React.useState<string>(ALL);
+  const { t, f } = useI18n();
+  const a = t.analytics;
+  const fmt = f.compact;
 
   const rows = React.useMemo(() => {
     const scoped = account === ALL ? snapshots : snapshots.filter((s) => s.accountId === account);
-    return account === ALL ? aggregateByDate(scoped) : toRows(scoped);
-  }, [snapshots, account]);
+    return account === ALL ? aggregateByDate(scoped, f) : toRows(scoped, f);
+  }, [snapshots, account, f]);
 
   const latest = rows.length ? rows[rows.length - 1] : null;
 
@@ -135,14 +137,12 @@ export function AnalyticsView() {
     <div className="reveal space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <PageTitle>Analytics</PageTitle>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Growth, reach, and engagement across your accounts.
-          </p>
+          <PageTitle>{a.title}</PageTitle>
+          <p className="mt-1 text-sm text-muted-foreground">{a.intro}</p>
         </div>
         <Tabs value={account} onValueChange={setAccount}>
-          <TabsList>
-            <TabsTrigger value={ALL}>All</TabsTrigger>
+          <TabsList aria-label={a.accountsLabel}>
+            <TabsTrigger value={ALL}>{a.all}</TabsTrigger>
             {accounts.map((a) => (
               <TabsTrigger key={a.id} value={a.id}>
                 @{a.handle}
@@ -156,36 +156,36 @@ export function AnalyticsView() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <DeltaStat
           icon={Users}
-          label="Followers"
-          value={latest ? fmt(latest.followers) : "No data"}
+          label={a.followers}
+          value={latest ? fmt(latest.followers) : a.noData}
           delta={delta(rows, "followers")}
         />
         <DeltaStat
           icon={BarChart3}
-          label="Reach"
-          value={latest ? fmt(latest.reach) : "No data"}
+          label={a.reach}
+          value={latest ? fmt(latest.reach) : a.noData}
           delta={delta(rows, "reach")}
         />
         <DeltaStat
           icon={Heart}
-          label="Engagement rate"
-          value={latest ? `${latest.engagement.toFixed(1)}%` : "No data"}
+          label={a.engagementRate}
+          value={latest ? f.percent(latest.engagement / 100) : a.noData}
           delta={delta(rows, "engagement")}
         />
         <DeltaStat
           icon={Eye}
-          label="Profile views"
-          value={latest ? fmt(latest.profileViews) : "No data"}
+          label={a.profileViews}
+          value={latest ? fmt(latest.profileViews) : a.noData}
           delta={delta(rows, "profileViews")}
         />
       </div>
 
       {/* Charts */}
       {rows.length === 0 ? (
-        <EmptyCard message="No analytics snapshots for this account yet." />
+        <EmptyCard message={a.noSnapshots} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          <ChartCard title="Followers growth" className="lg:col-span-2">
+          <ChartCard title={a.followersGrowth} className="lg:col-span-2">
             <ResponsiveContainer width="100%" height={240}>
               <AreaChart data={rows} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                 <defs>
@@ -200,7 +200,7 @@ export function AnalyticsView() {
                 <Area
                   type="monotone"
                   dataKey="followers"
-                  name="Followers"
+                  name={a.followers}
                   stroke="var(--brand)"
                   strokeWidth={2}
                   fill="url(#fillFollowers)"
@@ -209,7 +209,7 @@ export function AnalyticsView() {
             </ResponsiveContainer>
           </ChartCard>
 
-          <ChartCard title="Reach & impressions">
+          <ChartCard title={a.reachImpressions}>
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={rows} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                 <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -218,7 +218,7 @@ export function AnalyticsView() {
                 <Line
                   type="monotone"
                   dataKey="reach"
-                  name="Reach"
+                  name={a.reach}
                   stroke="var(--brand)"
                   strokeWidth={2}
                   dot={false}
@@ -226,7 +226,7 @@ export function AnalyticsView() {
                 <Line
                   type="monotone"
                   dataKey="impressions"
-                  name="Impressions"
+                  name={a.impressions}
                   stroke="var(--muted-foreground)"
                   strokeWidth={1.5}
                   strokeDasharray="4 3"
@@ -236,13 +236,13 @@ export function AnalyticsView() {
             </ResponsiveContainer>
           </ChartCard>
 
-          <ChartCard title="Engagement rate">
+          <ChartCard title={a.engagementRate}>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={rows} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                 <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                 <ChartAxes />
                 <Tooltip content={<ChartTooltip suffix="%" />} cursor={{ fill: "var(--accent)" }} />
-                <Bar dataKey="engagement" name="Engagement" fill="var(--brand)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="engagement" name={a.engagement} fill="var(--brand)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -251,9 +251,9 @@ export function AnalyticsView() {
 
       {/* Top content */}
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">Top content</h2>
+        <h2 className="text-lg font-semibold tracking-tight">{a.topContent}</h2>
         {topContent.length === 0 ? (
-          <EmptyCard message="No post metrics yet." />
+          <EmptyCard message={a.noMetrics} />
         ) : (
           <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
             {topContent.map((m, i) => (
@@ -270,20 +270,20 @@ export function AnalyticsView() {
                   loading="lazy"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{m.caption || "Untitled post"}</p>
-                  <Badge variant="outline" className="mt-1 text-xs capitalize">
-                    {m.platform}
+                  <p className="truncate text-sm font-medium">{m.caption || a.untitledPost}</p>
+                  <Badge variant="outline" className="mt-1 text-xs">
+                    {m.platform === "instagram" ? "Instagram" : "Threads"}
                   </Badge>
                 </div>
                 <div className="hidden gap-4 text-xs text-muted-foreground sm:flex">
-                  <Metric label="Likes" value={m.likes} />
-                  <Metric label="Comments" value={m.comments} />
-                  <Metric label="Shares" value={m.shares} />
-                  <Metric label="Saves" value={m.saves} />
+                  <Metric label={a.likes} value={m.likes} />
+                  <Metric label={a.comments} value={m.comments} />
+                  <Metric label={a.shares} value={m.shares} />
+                  <Metric label={a.saves} value={m.saves} />
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-semibold text-brand">{fmt(engScore(m))}</p>
-                  <p className="text-xs text-muted-foreground">engagement</p>
+                  <p className="text-xs text-muted-foreground">{a.engagementLower}</p>
                 </div>
               </div>
             ))}
@@ -295,6 +295,7 @@ export function AnalyticsView() {
 }
 
 function ChartAxes() {
+  const fmt = useI18n().f.compact;
   return (
     <>
       <XAxis
@@ -326,6 +327,7 @@ function ChartTooltip({
   label?: string;
   suffix?: string;
 }) {
+  const { f } = useI18n();
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-md border border-border/60 bg-popover px-3 py-2 text-xs shadow-md">
@@ -335,7 +337,7 @@ function ChartTooltip({
           <span className="size-2 rounded-full" style={{ background: p.color }} />
           {p.name}:{" "}
           <span className="font-medium text-popover-foreground">
-            {suffix === "%" ? `${(p.value ?? 0).toFixed(1)}${suffix}` : `${fmt(p.value ?? 0)}${suffix}`}
+            {suffix === "%" ? f.percent((p.value ?? 0) / 100) : `${f.compact(p.value ?? 0)}${suffix}`}
           </span>
         </p>
       ))}
@@ -371,14 +373,18 @@ function DeltaStat({
   value: string;
   delta: number | null;
 }) {
+  const { t, f } = useI18n();
   const hint =
     delta === null
       ? undefined
-      : `${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta).toFixed(1)}% vs 30 days ago`;
+      : fmt(delta >= 0 ? t.analytics.deltaUp : t.analytics.deltaDown, {
+          value: f.number(Math.abs(delta), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+        });
   return <StatCard icon={icon} label={label} value={value} hint={hint} />;
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
+  const fmt = useI18n().f.compact;
   return (
     <div className="text-center">
       <p className="font-medium text-foreground">{fmt(value)}</p>
