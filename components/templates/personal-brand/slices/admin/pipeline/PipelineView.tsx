@@ -90,14 +90,14 @@ function Thumb({ item }: { item: ContentItem }) {
       <img
         src={asset.thumbUrl || asset.url}
         alt={asset.alt || item.title}
-        className="size-11 shrink-0 rounded-sm border border-border object-cover"
+        className="size-10 shrink-0 rounded-sm border border-border object-cover"
       />
     );
   }
   return (
     <div
       className={cn(
-        "grid size-11 shrink-0 place-items-center rounded-sm text-xs font-semibold uppercase",
+        "grid size-10 shrink-0 place-items-center rounded-sm text-xs font-semibold uppercase",
         formatThumb,
       )}
     >
@@ -146,16 +146,33 @@ function CardInner({
         dragging && "border-muted-foreground shadow-drag",
       )}
     >
+      {/* Title row: the title gets every pixel beside the thumb and wraps to two lines. */}
       <div className="flex items-start gap-3">
         <Thumb item={item} />
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm font-semibold leading-snug" title={item.title}>
+          <p className="line-clamp-2 text-sm font-semibold leading-snug wrap-break-word" title={item.title}>
             {item.title}
           </p>
           <p className={cn("mt-1 flex items-center gap-1 text-xs", subtle)}>
-            <PlatformIcon className="size-3.5" aria-hidden />
+            <PlatformIcon className="size-3.5 shrink-0" aria-hidden />
             {platformLabel}, <span>{t.formats[item.format]}</span>
           </p>
+        </div>
+      </div>
+
+      {/* Stage row: stage and date on the left (the date wraps under the stage when the
+          column is narrow, it is never cut), then the card menu and the drag handle. */}
+      <div className="mt-2.5 flex items-start gap-1">
+        <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          {filled ? (
+            <StatusChip stage={item.stage} onFill />
+          ) : (
+            <span className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground">
+              <StageGlyph stage={item.stage} className={stageMark[item.stage]} />
+              {t.stages[item.stage]}
+            </span>
+          )}
+          {when && <span className={cn("font-medium whitespace-nowrap", subtle)}>{when}</span>}
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -163,7 +180,7 @@ function CardInner({
               variant="ghost"
               size="icon-sm"
               className={cn(
-                "-mt-1 -mr-1",
+                "shrink-0",
                 filled ? cn("hover:bg-transparent hover:ring-1 hover:ring-current", focusOnFill) : subtle,
               )}
             >
@@ -199,19 +216,6 @@ function CardInner({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
-
-      {/* Stage row: glyph and word, then the date, then the drag handle. */}
-      <div className="mt-2.5 flex min-h-8 items-center gap-2 text-xs">
-        {filled ? (
-          <StatusChip stage={item.stage} onFill />
-        ) : (
-          <span className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground">
-            <StageGlyph stage={item.stage} className={stageMark[item.stage]} />
-            {t.stages[item.stage]}
-          </span>
-        )}
-        <span className={cn("ml-auto min-w-0 truncate font-medium", subtle)}>{when}</span>
         {item.stage !== "publishing" && (
           <button
             type="button"
@@ -234,7 +238,7 @@ function CardInner({
         </p>
       )}
       {item.stage === "failed" && item.lastError && (
-        <p className="mt-2 line-clamp-2 text-xs" title={translateServerMessage(item.lastError, t)}>
+        <p className="mt-2 text-xs wrap-break-word">
           {translateServerMessage(item.lastError, t)}
         </p>
       )}
@@ -253,7 +257,7 @@ function CardInner({
         </a>
       )}
       {item.stage === "scheduled" && item.lastError && (
-        <p className="mt-2 line-clamp-2 text-xs text-muted-foreground" title={translateServerMessage(item.lastError, t)}>
+        <p className="mt-2 text-xs text-muted-foreground wrap-break-word">
           {fmt(t.pipeline.retrying, { error: translateServerMessage(item.lastError, t) })}
         </p>
       )}
@@ -313,11 +317,11 @@ function Column({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-col rounded-xl bg-muted p-3 ring-inset transition-shadow",
+        "flex min-w-0 flex-col rounded-xl bg-muted p-2 ring-inset transition-shadow",
         isOver && "ring-2 ring-ring",
       )}
     >
-      <div className="mb-3 flex items-center justify-between px-1">
+      <div className="mb-2 flex items-center justify-between px-2 pt-1">
         <div className="flex items-center gap-2">
           <StageGlyph stage={stage} size={18} className={stageMark[stage]} />
           <h2 className="text-base font-semibold">{t.stages[stage]}</h2>
@@ -327,7 +331,7 @@ function Column({
           <span aria-hidden>{items.length}</span>
         </span>
       </div>
-      <div ref={setNodeRef} className="flex min-h-40 flex-1 flex-col gap-2.5">
+      <div ref={setNodeRef} className="flex min-h-40 flex-1 flex-col gap-2">
         {items.length === 0 ? (
           <p className="grid flex-1 place-items-center rounded-lg border border-dashed border-line-strong px-2 py-6 text-center text-sm text-muted-foreground">
             {t.pipeline.dropHere}
@@ -351,7 +355,7 @@ const isColumn = (id: unknown): id is Stage => STAGE_KEYS.includes(id as Stage);
 
 /**
  * Arrow keys move a lifted card one whole column: Right or Down to the next stage,
- * Left or Up to the previous one (the columns stack below `lg`). The card's corner is
+ * Left or Up to the previous one (the columns stack below `md`). The card's corner is
  * placed just inside the target column's drop area, so `closestCorners` picks it.
  */
 const columnKeyboardCoordinates: KeyboardCoordinateGetter = (event, { context }) => {
@@ -378,6 +382,14 @@ const columnKeyboardCoordinates: KeyboardCoordinateGetter = (event, { context })
 /* -------------------------------------------------------------------------- */
 /* View                                                                       */
 /* -------------------------------------------------------------------------- */
+
+/**
+ * Board layout: columns stack on phones; from `md` they sit side by side, share the
+ * width equally and never shrink below 14.5rem. When four columns do not fit, the
+ * board scrolls sideways instead of squeezing the cards (titles and dates stay whole).
+ */
+const BOARD =
+  "grid gap-3 md:auto-cols-[minmax(14.5rem,1fr)] md:grid-flow-col md:overflow-x-auto md:pb-2";
 
 export function PipelineView() {
   const items = useItems();
@@ -531,7 +543,7 @@ export function PipelineView() {
       </section>
 
       {!ready ? (
-        <div className="grid gap-4 lg:grid-cols-4">
+        <div className={BOARD}>
           {STAGES.map((s) => (
             <div key={s.key} className="h-64 animate-pulse rounded-xl bg-muted" />
           ))}
@@ -545,7 +557,7 @@ export function PipelineView() {
           onDragEnd={onDragEnd}
           onDragCancel={() => setActiveId(null)}
         >
-          <div className="grid gap-4 lg:grid-cols-4">
+          <div className={BOARD}>
             {STAGES.map((s) => (
               <Column
                 key={s.key}
