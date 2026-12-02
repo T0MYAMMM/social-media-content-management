@@ -39,7 +39,7 @@ export const upsert = mutation({
     const existing = await ctx.db.query("brandProfile").first();
     const changes = summarizeChanges(existing, patch);
     if (changes.length > 0) {
-      await writeAudit(ctx, me, { action: "brand.update", targetType: "brand", targetLabel: "Brand profile", changes });
+      await writeAudit(ctx, me, { action: "brand.update", targetType: "brand", changes });
     }
     if (existing) {
       await ctx.db.patch(existing._id, patch);

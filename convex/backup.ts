@@ -72,8 +72,7 @@ export const importAll = mutation({
     await writeAudit(ctx, me, {
       action: "backup.restore",
       targetType: "backup",
-      targetLabel: "Content backup",
-      summary: `Replaced content with a snapshot (${inserted} rows)`,
+      summary: { key: "restored", params: { count: inserted } },
     });
     return { ok: true as const, inserted };
   },

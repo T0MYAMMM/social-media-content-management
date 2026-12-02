@@ -68,7 +68,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         targetType: "user",
         targetId: userId,
         targetLabel: name,
-        summary: firstUser ? "Joined with the signup key" : "Claimed ownership",
+        summary: { key: firstUser ? "joinedWithKey" : "claimedOwnership", params: {} },
       });
       return userId;
     },

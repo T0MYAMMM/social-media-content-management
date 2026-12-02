@@ -121,7 +121,7 @@ export const remove = mutation({
         targetType: "content",
         targetId: id,
         targetLabel: item.title,
-        summary: `${item.platform} ${item.format}, was ${item.stage}`,
+        summary: { key: "deletedItem", params: { platform: item.platform, format: item.format, stage: item.stage } },
       });
     }
   },
@@ -465,7 +465,8 @@ export const publishNow = action({
         action: result.ok ? "content.publish" : "content.publishFailed",
         targetType: "content",
         targetId: id,
-        summary: result.ok ? undefined : result.notice,
+        summaryKey: result.ok ? undefined : "serverMessage",
+        summaryParams: result.ok ? undefined : { message: result.notice },
       });
     }
     return result;

@@ -282,7 +282,10 @@ export default defineSchema({
     targetType: v.string(), // content | socialAccount | settings | brand | aiConfig | backup | user | invite | session
     targetId: v.optional(v.string()),
     targetLabel: v.optional(v.string()),
-    summary: v.optional(v.string()),
+    summary: v.optional(v.string()), // English text (older readers); see summaryKey
+    // Structured summary for the UI (lib/auditSummary.ts). Absent on older entries.
+    summaryKey: v.optional(v.string()),
+    summaryParams: v.optional(v.record(v.string(), v.union(v.string(), v.number()))),
     changes: v.optional(
       v.array(v.object({ field: v.string(), before: v.optional(v.string()), after: v.optional(v.string()) })),
     ),

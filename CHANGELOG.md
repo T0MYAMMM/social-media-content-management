@@ -6,6 +6,16 @@ All notable changes to Cadence. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Audit entries carry a summary key.** New entries store `summaryKey` and
+  `summaryParams` next to the English summary, and `audit:list` returns them
+  for every entry (older entries are mapped from their English text), so the
+  log renders in the reader's language without matching text. Change field
+  names are always keys (`previousOwnerRole`, not "previous owner role"), and
+  singleton targets (settings, brand, AI config, backup) no longer store an
+  English label.
+
 ### Fixed
 
 - **Google Drive status.** Admin -> Integrations listed

@@ -132,7 +132,7 @@ export const insert = internalMutation({
       targetType: "invite",
       targetId: inviteId,
       targetLabel: email,
-      summary: `Invited as ${role}`,
+      summary: { key: "invitedAs", params: { role } },
     });
     return { inviteId, email, expiresAt };
   },
@@ -164,7 +164,7 @@ export const revoke = mutation({
       targetType: "invite",
       targetId: inviteId,
       targetLabel: invite.email,
-      summary: `Revoked ${invite.role} invite`,
+      summary: { key: "revokedInvite", params: { role: invite.role } },
     });
   },
 });
@@ -215,7 +215,7 @@ export async function acceptInviteOnSignup(
     targetType: "invite",
     targetId: invite._id,
     targetLabel: invite.email,
-    summary: `Joined as ${invite.role}`,
+    summary: { key: "joinedAs", params: { role: invite.role } },
   });
   return userId;
 }

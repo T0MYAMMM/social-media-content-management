@@ -55,7 +55,7 @@ export const upsert = mutation({
     const existing = await ctx.db.query("siteSettings").first();
     const changes = summarizeChanges(existing, patch);
     if (changes.length > 0) {
-      await writeAudit(ctx, me, { action: "settings.update", targetType: "settings", targetLabel: "Workspace settings", changes });
+      await writeAudit(ctx, me, { action: "settings.update", targetType: "settings", changes });
     }
     if (existing) {
       await ctx.db.patch(existing._id, patch);

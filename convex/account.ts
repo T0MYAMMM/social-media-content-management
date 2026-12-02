@@ -78,7 +78,7 @@ export const changePassword = action({
       action: "auth.passwordChange",
       targetType: "user",
       targetId: me.userId,
-      summary: me.sessionId ? "Password changed; other sessions signed out" : "Password changed",
+      summaryKey: me.sessionId ? "passwordOthers" : "password",
     });
     return { ok: true, signedOutOthers: !!me.sessionId };
   },
@@ -128,7 +128,7 @@ export const revokeSession = mutation({
       action: "auth.sessionRevoke",
       targetType: "session",
       targetId: sessionId,
-      summary: "Signed out one session",
+      summary: { key: "signedOutOne", params: {} },
     });
   },
 });
@@ -149,7 +149,7 @@ export const revokeOtherSessions = mutation({
       await writeAudit(ctx, me, {
         action: "auth.sessionRevoke",
         targetType: "session",
-        summary: `Signed out ${others.length} other session${others.length === 1 ? "" : "s"}`,
+        summary: { key: "signedOutOthers", params: { count: others.length } },
       });
     }
     return { revoked: others.length };

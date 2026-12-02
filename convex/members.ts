@@ -139,7 +139,7 @@ export const remove = mutation({
       targetType: "user",
       targetId: userId,
       targetLabel: userLabel(target.user),
-      summary: `Removed ${target.role}`,
+      summary: { key: "removedRole", params: { role: target.role } },
     });
   },
 });
@@ -160,10 +160,10 @@ export const transferOwnership = mutation({
       targetType: "user",
       targetId: userId,
       targetLabel: userLabel(target.user),
-      summary: `${userLabel(me.user)} is now an admin`,
+      summary: { key: "nowAdmin", params: { name: userLabel(me.user) } },
       changes: [
-        { field: "previous owner role", before: "owner", after: "admin" },
-        { field: "new owner role", before: target.role, after: "owner" },
+        { field: "previousOwnerRole", before: "owner", after: "admin" },
+        { field: "newOwnerRole", before: target.role, after: "owner" },
       ],
     });
   },

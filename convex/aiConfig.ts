@@ -32,7 +32,7 @@ export const upsert = mutation({
     const existing = await ctx.db.query("aiConfig").first();
     const changes = summarizeChanges(existing, patch);
     if (changes.length > 0) {
-      await writeAudit(ctx, me, { action: "aiConfig.update", targetType: "aiConfig", targetLabel: "AI configuration", changes });
+      await writeAudit(ctx, me, { action: "aiConfig.update", targetType: "aiConfig", changes });
     }
     if (existing) {
       await ctx.db.patch(existing._id, patch);

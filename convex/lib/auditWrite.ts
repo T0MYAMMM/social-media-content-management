@@ -1,6 +1,7 @@
 import type { MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { AUDIT_ACTIONS, MAX_CHANGES, cleanText, type AuditAction, type AuditChange, type AuditSeverity } from "./audit";
+import { englishSummary, type AuditSummary } from "./auditSummary";
 import type { Role } from "./roles";
 
 /** Who did it: a member (from requireRole) or null for system / CLI actions. */
@@ -11,7 +12,8 @@ export type AuditEntry = {
   targetType: string;
   targetId?: string;
   targetLabel?: string;
-  summary?: string;
+  /** Structured summary: stored as key + params, plus English text for older readers. */
+  summary?: AuditSummary;
   changes?: AuditChange[];
   /** Overrides the action's default severity. */
   severity?: AuditSeverity;
@@ -35,7 +37,21 @@ export async function writeAudit(ctx: MutationCtx, actor: AuditActor, entry: Aud
     targetType: entry.targetType,
     targetId: entry.targetId,
     targetLabel: cleanText(entry.targetLabel),
-    summary: cleanText(entry.summary),
+    summary: entry.summary ? cleanText(englishSummary(entry.summary)) : undefined,
+    summaryKey: entry.summary?.key,
+    summaryParams: entry.summary ? cleanParams(entry.summary.params) : undefined,
     changes: changes && changes.length > 0 ? changes : undefined,
   });
+}
+
+/** Longest param value kept: long enough for any server message to stay translatable. */
+const MAX_PARAM_LENGTH = 300;
+
+/** Params as single-line values, capped. */
+function cleanParams(params: AuditSummary["params"]): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(params)) {
+    out[k] = typeof v === "number" ? v : v.replace(/\s+/g, " ").trim().slice(0, MAX_PARAM_LENGTH);
+  }
+  return out;
 }

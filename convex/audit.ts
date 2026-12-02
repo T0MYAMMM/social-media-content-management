@@ -4,6 +4,7 @@ import type { Doc } from "./_generated/dataModel";
 import { requireRole } from "./lib/auth";
 import { writeAudit } from "./lib/auditWrite";
 import { AUDIT_ACTION_NAMES, AUDIT_SCAN_CAP, pageTotals, pageWindow, type AuditAction } from "./lib/audit";
+import { fieldKey, isAuditSummaryKey, legacySummary, type AuditSummary } from "./lib/auditSummary";
 import { ROLE } from "./schema";
 
 // Audit log. Entries are written by the mutations that make the change
@@ -72,7 +73,17 @@ export const actions = query({
   },
 });
 
+/**
+ * The entry's summary as key + params for the dictionary. Older entries only
+ * stored English text; it is mapped back to a key here.
+ */
+function structuredSummary(e: Doc<"auditLog">): AuditSummary | null {
+  if (isAuditSummaryKey(e.summaryKey)) return { key: e.summaryKey, params: e.summaryParams ?? {} };
+  return legacySummary(e.summary);
+}
+
 function toRow(e: Doc<"auditLog">) {
+  const summary = structuredSummary(e);
   return {
     _id: e._id,
     ts: e.ts,
@@ -80,8 +91,10 @@ function toRow(e: Doc<"auditLog">) {
     action: e.action,
     severity: e.severity,
     target: { type: e.targetType, id: e.targetId ?? null, label: e.targetLabel ?? null },
-    summary: e.summary ?? null,
-    changes: e.changes ?? [],
+    summary: e.summary ?? null, // English text, kept for older UIs
+    summaryKey: summary?.key ?? null,
+    summaryParams: summary?.params ?? null,
+    changes: (e.changes ?? []).map((c) => ({ ...c, field: fieldKey(c.field) })),
   };
 }
 
@@ -98,16 +111,19 @@ export const record = internalMutation({
     targetType: v.string(),
     targetId: v.optional(v.string()),
     targetLabel: v.optional(v.string()),
-    summary: v.optional(v.string()),
+    summaryKey: v.optional(v.string()),
+    summaryParams: v.optional(v.record(v.string(), v.union(v.string(), v.number()))),
   },
-  handler: async (ctx, { actorId, actorRole, action, ...entry }) => {
+  handler: async (ctx, { actorId, actorRole, action, summaryKey, summaryParams, ...entry }) => {
     if (!AUDIT_ACTION_NAMES.includes(action as AuditAction)) throw new Error(`Unknown audit action: ${action}`);
+    if (summaryKey !== undefined && !isAuditSummaryKey(summaryKey)) throw new Error(`Unknown audit summary: ${summaryKey}`);
+    const summary = summaryKey ? { key: summaryKey, params: summaryParams ?? {} } : undefined;
     const actor = actorId && actorRole ? { userId: actorId, role: actorRole } : null;
     let { targetLabel } = entry;
     if (!targetLabel && entry.targetType === "content" && entry.targetId) {
       const itemId = ctx.db.normalizeId("contentItems", entry.targetId);
       targetLabel = itemId ? (await ctx.db.get(itemId))?.title : undefined;
     }
-    await writeAudit(ctx, actor, { action: action as AuditAction, ...entry, targetLabel });
+    await writeAudit(ctx, actor, { action: action as AuditAction, ...entry, targetLabel, summary });
   },
 });
