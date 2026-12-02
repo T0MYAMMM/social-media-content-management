@@ -72,7 +72,7 @@ export const exchangeCode = action({
     redirectUri: v.string(),
   },
   handler: async (ctx, { platform, accountId, code, redirectUri }): Promise<ExchangeResult> => {
-    await requireRoleInAction(ctx, "admin");
+    const me = await requireRoleInAction(ctx, "admin");
     const app = appCredentials(platform);
     if (!app) return { ok: false, notice: notConfigured(platform) };
     if (!isAllowedRedirect(redirectUri)) {
@@ -104,6 +104,14 @@ export const exchangeCode = action({
       tokenExpiresAt: result.expiresAt,
       platformUserId: result.platformUserId,
       handle: result.username,
+    });
+    await ctx.runMutation(internal.audit.record, {
+      actorId: me.userId,
+      actorRole: me.role,
+      action: "social.connect",
+      targetType: "socialAccount",
+      targetId: accountId,
+      targetLabel: `${platform} @${result.username ?? account.handle}`,
     });
     return { ok: true, platform, handle: result.username, expiresAt: result.expiresAt };
   },

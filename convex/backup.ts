@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireRole } from "./lib/auth";
+import { writeAudit } from "./lib/auditWrite";
 import { stripSecrets } from "./lib/accountTokens";
 
 // One-click backup / restore for the owner. Exports a structured JSON snapshot
@@ -47,7 +48,7 @@ function clean<T extends Record<string, unknown>>(doc: T): Omit<T, "_id" | "_cre
 export const importAll = mutation({
   args: { snapshot: v.any() },
   handler: async (ctx, { snapshot }) => {
-    await requireRole(ctx, "owner");
+    const me = await requireRole(ctx, "owner");
     const tables = (snapshot?.tables ?? {}) as Record<string, Array<Record<string, unknown>>>;
 
     // 1. Wipe existing content (replace semantics — the owner is restoring).
@@ -68,6 +69,12 @@ export const importAll = mutation({
       }
     }
 
+    await writeAudit(ctx, me, {
+      action: "backup.restore",
+      targetType: "backup",
+      targetLabel: "Content backup",
+      summary: `Replaced content with a snapshot (${inserted} rows)`,
+    });
     return { ok: true as const, inserted };
   },
 });

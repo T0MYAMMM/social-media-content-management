@@ -1,6 +1,8 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireRole } from "./lib/auth";
+import { writeAudit } from "./lib/auditWrite";
+import { summarizeChanges } from "./lib/audit";
 
 export const get = query({
   args: {},
@@ -25,7 +27,7 @@ const FIELDS = {
 export const upsert = mutation({
   args: FIELDS,
   handler: async (ctx, args) => {
-    await requireRole(ctx, "editor");
+    const me = await requireRole(ctx, "editor");
 
     const { markOnboarded, ...fields } = args;
     const patch: Record<string, unknown> = {};
@@ -35,6 +37,10 @@ export const upsert = mutation({
     if (markOnboarded) patch.onboardedAt = Date.now();
 
     const existing = await ctx.db.query("brandProfile").first();
+    const changes = summarizeChanges(existing, patch);
+    if (changes.length > 0) {
+      await writeAudit(ctx, me, { action: "brand.update", targetType: "brand", targetLabel: "Brand profile", changes });
+    }
     if (existing) {
       await ctx.db.patch(existing._id, patch);
       return existing._id;

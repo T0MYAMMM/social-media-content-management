@@ -14,6 +14,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { PLATFORM, FORMAT, STAGE } from "./schema";
 import { requireRole, requireRoleInAction } from "./lib/auth";
+import { writeAudit } from "./lib/auditWrite";
 import {
   AMBIGUOUS_CONFIRM_NOTICE,
   canSetStageManually,
@@ -48,6 +49,8 @@ const userError = (e: unknown): unknown => (e instanceof Error ? new ConvexError
 
 /** Convex rejects `undefined` in patch values only as "unset"; this keeps that explicit. */
 const toPatch = (p: PublishPatch) => p as Partial<Doc<"contentItems">>;
+
+const isoOrUndefined = (ms: number | undefined) => (ms === undefined ? undefined : new Date(ms).toISOString());
 
 export const list = query({
   args: {},
@@ -108,17 +111,26 @@ export const upsert = mutation({
 export const remove = mutation({
   args: { id: v.id("contentItems") },
   handler: async (ctx, { id }) => {
-    await requireRole(ctx, "editor");
+    const me = await requireRole(ctx, "editor");
     const item = await ctx.db.get(id);
     if (item?.stage === "publishing") throw new ConvexError("This item is publishing right now.");
     await ctx.db.delete(id);
+    if (item) {
+      await writeAudit(ctx, me, {
+        action: "content.delete",
+        targetType: "content",
+        targetId: id,
+        targetLabel: item.title,
+        summary: `${item.platform} ${item.format}, was ${item.stage}`,
+      });
+    }
   },
 });
 
 export const setStage = mutation({
   args: { id: v.id("contentItems"), stage: STAGE },
   handler: async (ctx, { id, stage }) => {
-    await requireRole(ctx, "editor");
+    const me = await requireRole(ctx, "editor");
     const item = await ctx.db.get(id);
     if (!item) throw new ConvexError("Item not found.");
     const allowed = canSetStageManually(item, stage);
@@ -135,6 +147,15 @@ export const setStage = mutation({
     if (stage === "scheduled") patch.attempts = 0;
     if (stage === "published" && !item.publishedAt) patch.publishedAt = Date.now();
     await ctx.db.patch(id, patch);
+    if (stage === "published") {
+      await writeAudit(ctx, me, {
+        action: "content.markPublished",
+        targetType: "content",
+        targetId: id,
+        targetLabel: item.title,
+        changes: [{ field: "stage", before: item.stage, after: "published" }],
+      });
+    }
   },
 });
 
@@ -173,7 +194,7 @@ async function preflight(ctx: QueryCtx | MutationCtx, item: Doc<"contentItems">)
 export const schedule = mutation({
   args: { id: v.id("contentItems"), scheduledAt: v.number(), confirmAmbiguous: v.optional(v.boolean()) },
   handler: async (ctx, { id, scheduledAt, confirmAmbiguous }) => {
-    await requireRole(ctx, "editor");
+    const me = await requireRole(ctx, "editor");
     const item = await ctx.db.get(id);
     if (!item) throw new ConvexError("Item not found.");
     if (scheduledAt < Date.now() - 60_000) throw new ConvexError("Pick a time in the future.");
@@ -184,13 +205,23 @@ export const schedule = mutation({
     } catch (e) {
       throw userError(e);
     }
+    await writeAudit(ctx, me, {
+      action: "content.schedule",
+      targetType: "content",
+      targetId: id,
+      targetLabel: item.title,
+      changes: [
+        { field: "stage", before: item.stage, after: "scheduled" },
+        { field: "scheduledAt", before: isoOrUndefined(item.scheduledAt), after: new Date(scheduledAt).toISOString() },
+      ],
+    });
   },
 });
 
 export const unschedule = mutation({
   args: { id: v.id("contentItems") },
   handler: async (ctx, { id }) => {
-    await requireRole(ctx, "editor");
+    const me = await requireRole(ctx, "editor");
     const item = await ctx.db.get(id);
     if (!item) throw new ConvexError("Item not found.");
     try {
@@ -198,6 +229,13 @@ export const unschedule = mutation({
     } catch (e) {
       throw userError(e);
     }
+    await writeAudit(ctx, me, {
+      action: "content.unschedule",
+      targetType: "content",
+      targetId: id,
+      targetLabel: item.title,
+      changes: [{ field: "stage", before: item.stage, after: "production" }],
+    });
   },
 });
 
@@ -418,8 +456,19 @@ async function runPublish(
 export const publishNow = action({
   args: { id: v.id("contentItems"), confirmAmbiguous: v.optional(v.boolean()) },
   handler: async (ctx, { id, confirmAmbiguous }): Promise<RunResult> => {
-    await requireRoleInAction(ctx, "editor");
-    return await runPublish(ctx, id, true, confirmAmbiguous ?? false);
+    const me = await requireRoleInAction(ctx, "editor");
+    const result = await runPublish(ctx, id, true, confirmAmbiguous ?? false);
+    if (result.ok || !result.skipped) {
+      await ctx.runMutation(internal.audit.record, {
+        actorId: me.userId,
+        actorRole: me.role,
+        action: result.ok ? "content.publish" : "content.publishFailed",
+        targetType: "content",
+        targetId: id,
+        summary: result.ok ? undefined : result.notice,
+      });
+    }
+    return result;
   },
 });
 

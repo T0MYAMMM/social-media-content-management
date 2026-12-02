@@ -1,6 +1,8 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getMember, requireRole } from "./lib/auth";
+import { writeAudit } from "./lib/auditWrite";
+import { summarizeChanges } from "./lib/audit";
 
 // Read of site config. Public callers (title/favicon/brand on the marketing
 // site) only get the branding fields; signed-in members get the full row
@@ -40,7 +42,7 @@ const FIELDS = {
 export const upsert = mutation({
   args: FIELDS,
   handler: async (ctx, args) => {
-    await requireRole(ctx, "admin");
+    const me = await requireRole(ctx, "admin");
 
     const { markOnboarded, ...fields } = args;
     // strip undefined so we only patch provided fields
@@ -51,6 +53,10 @@ export const upsert = mutation({
     if (markOnboarded) patch.onboardedAt = Date.now();
 
     const existing = await ctx.db.query("siteSettings").first();
+    const changes = summarizeChanges(existing, patch);
+    if (changes.length > 0) {
+      await writeAudit(ctx, me, { action: "settings.update", targetType: "settings", targetLabel: "Workspace settings", changes });
+    }
     if (existing) {
       await ctx.db.patch(existing._id, patch);
       return existing._id;

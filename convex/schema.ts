@@ -244,6 +244,27 @@ export default defineSchema({
       filterFields: ["sourceType"],
     }),
 
+  // --- Audit log: who did what (lib/audit.ts). Never holds secrets or tokens. ---
+  auditLog: defineTable({
+    ts: v.number(),
+    actorId: v.optional(v.id("users")), // absent for system / CLI actions
+    actorLabel: v.string(), // name or email at the time (the user may be removed later)
+    actorRole: v.optional(ROLE),
+    action: v.string(), // see AUDIT_ACTIONS
+    severity: v.union(v.literal("info"), v.literal("warn"), v.literal("alert")),
+    targetType: v.string(), // content | socialAccount | settings | brand | aiConfig | backup | user | invite | session
+    targetId: v.optional(v.string()),
+    targetLabel: v.optional(v.string()),
+    summary: v.optional(v.string()),
+    changes: v.optional(
+      v.array(v.object({ field: v.string(), before: v.optional(v.string()), after: v.optional(v.string()) })),
+    ),
+  })
+    .index("by_ts", ["ts"])
+    .index("by_actor_ts", ["actorId", "ts"])
+    .index("by_action_ts", ["action", "ts"])
+    .index("by_severity_ts", ["severity", "ts"]),
+
   // --- Per-user AI rate limiting: one row per accepted request (see lib/rateLimit.ts) ---
   rateLimits: defineTable({
     userId: v.id("users"),

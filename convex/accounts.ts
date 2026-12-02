@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { PLATFORM } from "./schema";
 import { requireRole } from "./lib/auth";
+import { writeAudit } from "./lib/auditWrite";
 import { redactAccount, type AccountRow } from "./lib/accountTokens";
 
 // Public shape is REDACTED: the access token never leaves the backend. Clients
@@ -104,27 +105,43 @@ export const upsert = mutation({
     lastSyncedAt: v.optional(v.number()),
   },
   handler: async (ctx, { id, ...data }) => {
-    await requireRole(ctx, "admin");
+    const me = await requireRole(ctx, "admin");
     if (id) {
       await ctx.db.patch(id, data);
       return id;
     }
-    return await ctx.db.insert("socialAccounts", data);
+    const newId = await ctx.db.insert("socialAccounts", data);
+    await writeAudit(ctx, me, {
+      action: "social.add",
+      targetType: "socialAccount",
+      targetId: newId,
+      targetLabel: `${data.platform} @${data.handle}`,
+    });
+    return newId;
   },
 });
 
 export const remove = mutation({
   args: { id: v.id("socialAccounts") },
   handler: async (ctx, { id }) => {
-    await requireRole(ctx, "admin");
+    const me = await requireRole(ctx, "admin");
+    const row = await ctx.db.get(id);
     await ctx.db.delete(id);
+    if (row) {
+      await writeAudit(ctx, me, {
+        action: "social.remove",
+        targetType: "socialAccount",
+        targetId: id,
+        targetLabel: `${row.platform} @${row.handle}`,
+      });
+    }
   },
 });
 
 export const setConnected = mutation({
   args: { id: v.id("socialAccounts"), connected: v.boolean() },
   handler: async (ctx, { id, connected }) => {
-    await requireRole(ctx, "admin");
+    const me = await requireRole(ctx, "admin");
     // Disconnecting forgets the credentials. Connecting is only possible via
     // the OAuth flow (which stores the token), never by flipping the flag.
     if (connected) throw new ConvexError("Use Connect to link an account via OAuth.");
@@ -133,6 +150,13 @@ export const setConnected = mutation({
       accessToken: undefined,
       tokenExpiresAt: undefined,
       platformUserId: undefined,
+    });
+    const row = await ctx.db.get(id);
+    await writeAudit(ctx, me, {
+      action: "social.disconnect",
+      targetType: "socialAccount",
+      targetId: id,
+      targetLabel: row ? `${row.platform} @${row.handle}` : undefined,
     });
   },
 });
