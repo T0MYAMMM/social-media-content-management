@@ -18,6 +18,7 @@ export function SiteShell({
   navItems,
   cta,
   navExtras,
+  navMenuExtras,
   footerColumns,
   copyrightHolder,
   footerTagline,
@@ -29,6 +30,8 @@ export function SiteShell({
   navItems: NavItem[];
   cta?: Cta;
   navExtras?: ReactNode;
+  /** Controls shown inside the mobile menu (below md). */
+  navMenuExtras?: ReactNode;
   footerColumns: FooterColumn[];
   copyrightHolder?: string;
   footerTagline?: string;
@@ -37,7 +40,7 @@ export function SiteShell({
 }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <SiteNav brand={brand} homeHref={homeHref} items={navItems} cta={cta} extras={navExtras} />
+      <SiteNav brand={brand} homeHref={homeHref} items={navItems} cta={cta} extras={navExtras} menuExtras={navMenuExtras} />
       <main>{children}</main>
       <SiteFooter
         brand={brand}

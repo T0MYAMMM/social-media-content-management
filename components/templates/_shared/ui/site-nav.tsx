@@ -16,6 +16,7 @@ import { useT } from "@/lib/i18n/provider";
  * - `items`   : nav items
  * - `cta`     : optional CTA button on the right
  * - `extras`  : optional extra buttons rendered before CTA (e.g. ID/EN toggle)
+ * - `menuExtras`: optional controls shown at the bottom of the mobile menu
  */
 export function SiteNav({
   brand,
@@ -23,12 +24,14 @@ export function SiteNav({
   items,
   cta,
   extras,
+  menuExtras,
 }: {
   brand: Pick<Brand, "brandLetter" | "brandName">;
   homeHref: string;
   items: NavItem[];
   cta?: Cta;
   extras?: React.ReactNode;
+  menuExtras?: React.ReactNode;
 }) {
   const pathname = usePathname() ?? "";
   const t = useT();
@@ -102,6 +105,7 @@ export function SiteNav({
                 </Link>
               );
             })}
+            {menuExtras && <div className="mt-1 border-t border-border/60 px-1 pt-2">{menuExtras}</div>}
           </nav>
         </div>
       )}

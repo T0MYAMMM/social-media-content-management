@@ -27,7 +27,7 @@ export function Analytics() {
 
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
         {/* growth card */}
-        <Card className="gap-0 border-border/60 p-6 shadow-[var(--shadow-soft)]">
+        <Card className="min-w-0 gap-0 border-border/60 p-6 shadow-[var(--shadow-soft)]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-medium">
               <LineChart className="size-4 text-brand" />
@@ -72,7 +72,7 @@ export function Analytics() {
         </Card>
 
         {/* inbox card */}
-        <Card className="gap-0 border-border/60 p-6 shadow-[var(--shadow-soft)]">
+        <Card className="min-w-0 gap-0 border-border/60 p-6 shadow-[var(--shadow-soft)]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Inbox className="size-4 text-brand" />

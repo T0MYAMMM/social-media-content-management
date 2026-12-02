@@ -55,10 +55,11 @@ export function PublicChrome({ children }: { children: ReactNode }) {
       cta={{ label: l.cta, href: `${PUBLIC_BASE}/dashboard` }}
       navExtras={
         <>
-          <LanguageToggle />
+          <LanguageToggle className="hidden md:inline-flex" />
           <ThemeToggle />
         </>
       }
+      navMenuExtras={<LanguageToggle showName />}
       footerColumns={footerColumns}
       footerTagline={tagline}
       copyrightHolder={brand.brandName}
