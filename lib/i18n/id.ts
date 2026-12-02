@@ -264,6 +264,8 @@ export const id: Dictionary = {
     webhookRedirect: "Pengalihan (HTTP {status}) tidak diikuti.",
     webhookRedirected: "Balasan datang lewat pengalihan, yang tidak diikuti.",
     webhookRequestFailed: "Permintaan gagal.",
+    unknownTour: "Tur itu tidak ada.",
+    unknownArticle: "Artikel bantuan itu tidak ada.",
     webhookAutoPaused: "Dimatikan setelah {count} percobaan gagal berturut-turut.",
   },
   storeErrors: {

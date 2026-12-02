@@ -263,6 +263,8 @@ export const en = {
     webhookRedirect: "Redirect (HTTP {status}) not followed.",
     webhookRedirected: "The reply came through a redirect, which is not followed.",
     webhookRequestFailed: "Request failed.",
+    unknownTour: "That tour does not exist.",
+    unknownArticle: "That help article does not exist.",
     webhookAutoPaused: "Turned off after {count} failed attempts in a row.",
   },
   storeErrors: {

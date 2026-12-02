@@ -40,6 +40,7 @@ import type * as invites from "../invites.js";
 import type * as media from "../media.js";
 import type * as members from "../members.js";
 import type * as notificationPrefs from "../notificationPrefs.js";
+import type * as onboarding from "../onboarding.js";
 import type * as ragChunks from "../ragChunks.js";
 import type * as seed from "../seed.js";
 import type * as settings from "../settings.js";
@@ -88,6 +89,7 @@ declare const fullApi: ApiFromModules<{
   media: typeof media;
   members: typeof members;
   notificationPrefs: typeof notificationPrefs;
+  onboarding: typeof onboarding;
   ragChunks: typeof ragChunks;
   seed: typeof seed;
   settings: typeof settings;

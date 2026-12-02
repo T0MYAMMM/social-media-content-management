@@ -109,6 +109,8 @@ const RULES: Rule[] = [
   { key: "webhookRedirect", pattern: /^Redirect \(HTTP (?<status>\d{3})\) not followed\.$/ },
   { key: "webhookRedirected", exact: "The reply came through a redirect, which is not followed." },
   { key: "webhookRequestFailed", exact: "Request failed." },
+  { key: "unknownTour", exact: "That tour does not exist." },
+  { key: "unknownArticle", exact: "That help article does not exist." },
   { key: "webhookAutoPaused", pattern: /^Turned off after (?<count>\d+) failed attempts in a row\.$/ },
 ];
 

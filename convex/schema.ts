@@ -273,6 +273,19 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_user", ["userId"]),
 
+  // --- Per-user onboarding progress (lib/onboarding.ts): welcome dialog,
+  // checklist dismissal, tours finished or skipped, help articles read. Id
+  // arrays hold allow-listed ids only (deduped, capped at the list size). ---
+  onboardingProgress: defineTable({
+    userId: v.id("users"),
+    welcomeSeenAt: v.optional(v.number()),
+    checklistDismissedAt: v.optional(v.number()),
+    toursDone: v.array(v.string()),
+    toursSkipped: v.array(v.string()),
+    articlesRead: v.array(v.string()),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+
   // --- Member invites (lib/invites.ts). Only the SHA-256 of the code is stored. ---
   invites: defineTable({
     email: v.string(), // normalised (trimmed, lower-case)
