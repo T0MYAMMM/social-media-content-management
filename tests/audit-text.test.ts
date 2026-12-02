@@ -120,6 +120,11 @@ describe("labels", () => {
     expect(valueText("role", "viewer", id, fId)).toBe("Pelihat");
     expect(valueText("stage", "published", en, fEn)).toBe("Published");
     expect(valueText("retrievalEnabled", "false", en, fEn)).toBe("Off");
+    expect(valueText("active", "false", id, fId)).toBe("Nonaktif");
+    expect(fieldLabel("pausedReason", en)).toBe("Pause reason");
+    expect(valueText("pausedReason", "Turned off after 20 failed attempts in a row.", id, fId)).toBe(
+      "Dimatikan setelah 20 percobaan gagal berturut-turut.",
+    );
     expect(valueText("themeDefault", "dark", id, fId)).toBe(id.theme.dark);
     expect(valueText("pillars", '["Craft","Process"]', en, fEn)).toBe("Craft, Process");
     expect(valueText("apiKey", "[redacted]", en, fEn)).toBe("Hidden");

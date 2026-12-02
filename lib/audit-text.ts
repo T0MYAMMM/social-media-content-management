@@ -189,7 +189,7 @@ const FIELD_KEYS: Record<keyof A["fields"], true> = {
   themeDefault: true, logoUrl: true, faviconUrl: true, brandName: true, voice: true,
   pillars: true, audience: true, goals: true, dos: true, donts: true, tone: true,
   model: true, systemOverlay: true, temperature: true, retrievalEnabled: true, onboardedAt: true,
-  url: true, description: true, events: true, active: true,
+  url: true, description: true, events: true, active: true, pausedReason: true,
 };
 
 function fieldKey(field: string): keyof A["fields"] | null {
@@ -214,7 +214,8 @@ export function valueText(field: string, value: string | undefined, t: Dictionar
   if (key === "role" || key === "previousOwnerRole" || key === "newOwnerRole") return roleName(value, t);
   if (key === "stage") return isKey(t.stages, value) ? t.stages[value as Stage] : value;
   if (key === "themeDefault" && (value === "light" || value === "dark" || value === "system")) return t.theme[value];
-  if (key === "retrievalEnabled") return value === "true" ? t.audit.on : value === "false" ? t.audit.off : value;
+  if (key === "retrievalEnabled" || key === "active") return value === "true" ? t.audit.on : value === "false" ? t.audit.off : value;
+  if (key === "pausedReason") return translateServerMessage(value, t);
   if (key === "scheduledAt" || key === "onboardedAt") {
     const ts = /^\d+$/.test(value) ? Number(value) : Date.parse(value);
     if (Number.isFinite(ts)) return f.dateTime(ts, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });

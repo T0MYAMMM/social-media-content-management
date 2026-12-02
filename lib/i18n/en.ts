@@ -1460,6 +1460,7 @@ export const en = {
       description: "Description",
       events: "Events",
       active: "Active",
+      pausedReason: "Pause reason",
     },
   },
   landing: {

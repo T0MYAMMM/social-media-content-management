@@ -1461,6 +1461,7 @@ export const id: Dictionary = {
       description: "Deskripsi",
       events: "Event",
       active: "Aktif",
+      pausedReason: "Alasan jeda",
     },
   },
   landing: {
