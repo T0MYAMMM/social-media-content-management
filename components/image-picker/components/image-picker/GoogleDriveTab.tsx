@@ -5,6 +5,8 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { GoogleImage, GoogleSearchFn, ImageValue } from "../../types";
+import { useT } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 /** Google Drive source tab. Mirrors UnsplashTab: search box + results grid →
  *  onSelect(ImageValue) with type "gdrive". The searcher is INJECTED; when
@@ -20,6 +22,7 @@ export function GoogleDriveTab({
   const [photos, setPhotos] = React.useState<GoogleImage[]>([]);
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const t = useT();
 
   const run = async () => {
     if (!searchGoogleDrive) return;
@@ -28,7 +31,7 @@ export function GoogleDriveTab({
     const res = await searchGoogleDrive(q.trim());
     setBusy(false);
     setPhotos(res.photos);
-    if (res.notice) setNotice(res.notice);
+    if (res.notice) setNotice(translateServerMessage(res.notice, t));
   };
 
   const pick = (p: GoogleImage) =>
@@ -42,9 +45,9 @@ export function GoogleDriveTab({
   if (!searchGoogleDrive) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 p-8 text-center">
-        <p className="text-sm font-medium text-foreground">Google Drive not connected</p>
+        <p className="text-sm font-medium text-foreground">{t.imagePicker.driveNotConnected}</p>
         <p className="text-xs text-muted-foreground">
-          Connect Google Drive in Integrations to browse here.
+          {t.imagePicker.driveConnectHint}
         </p>
       </div>
     );
@@ -54,19 +57,19 @@ export function GoogleDriveTab({
     <div className="space-y-3 p-4">
       <div className="flex gap-2">
         <Input
-          placeholder="Search Drive images by name…"
+          placeholder={t.imagePicker.driveSearch}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && run()}
         />
-        <Button onClick={run} disabled={busy} size="icon" aria-label="Search">
+        <Button onClick={run} disabled={busy} size="icon" aria-label={t.imagePicker.search}>
           <Search className="h-4 w-4" />
         </Button>
       </div>
       {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
       {!notice && photos.length === 0 && !busy && (
         <p className="text-[11px] text-muted-foreground">
-          Search image files in your Drive by name.
+          {t.imagePicker.driveHint}
         </p>
       )}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

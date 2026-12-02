@@ -1,7 +1,8 @@
 import type { Stage } from "@/components/templates/personal-brand/shared/types";
 import { StageGlyph } from "@/components/shared/stage-glyph";
 import { cn } from "@/lib/utils";
-import { stageFill, stageLabel } from "./shared";
+import { stageFill } from "./shared";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Stage chip: glyph plus stage word on the stage pastel. A label, not a control.
@@ -19,6 +20,7 @@ export function StatusChip({
   size?: "sm" | "md";
   className?: string;
 }) {
+  const t = useT();
   return (
     <span
       className={cn(
@@ -29,7 +31,7 @@ export function StatusChip({
       )}
     >
       <StageGlyph stage={stage} size={size === "md" ? 16 : 14} />
-      {stageLabel(stage)}
+      {t.stages[stage]}
     </span>
   );
 }

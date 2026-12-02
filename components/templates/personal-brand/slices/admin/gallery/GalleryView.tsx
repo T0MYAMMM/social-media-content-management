@@ -8,8 +8,6 @@ import {
   useMedia,
   useStore,
   nid,
-  fmtDate,
-  rel,
 } from "@/components/templates/personal-brand/shared/store";
 import type { MediaAsset, MediaSource } from "@/components/templates/personal-brand/shared/types";
 import { ImageField } from "@/components/image-field";
@@ -36,13 +34,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n, useT } from "@/lib/i18n/provider";
 
-const SOURCE_LABELS: Record<MediaSource, string> = {
-  upload: "Upload",
-  "google-photos": "Google Photos",
-  gdrive: "Drive",
-  url: "URL",
-  unsplash: "Unsplash",
+/** Dictionary key (gallery.sources) for each media source. */
+const SOURCE_KEYS: Record<MediaSource, keyof Dictionary["gallery"]["sources"]> = {
+  upload: "upload",
+  "google-photos": "googlePhotos",
+  gdrive: "gdrive",
+  url: "url",
+  unsplash: "unsplash",
 };
 
 const SOURCES: MediaSource[] = ["upload", "google-photos", "gdrive", "url", "unsplash"];
@@ -50,6 +52,9 @@ const SOURCES: MediaSource[] = ["upload", "google-photos", "gdrive", "url", "uns
 export function GalleryView() {
   const { ready, dispatch } = useStore();
   const media = useMedia();
+  const { t, f } = useI18n();
+  const g = t.gallery;
+  const sourceLabel = (s: MediaSource) => g.sources[SOURCE_KEYS[s]];
 
   const [query, setQuery] = React.useState("");
   const [source, setSource] = React.useState<"all" | MediaSource>("all");
@@ -82,20 +87,20 @@ export function GalleryView() {
         createdAt: Date.now(),
       };
       void dispatch({ type: "media.create", asset }).then((ok) => {
-        if (ok) toast.success("Media added to gallery");
+        if (ok) toast.success(g.added);
       });
     },
-    [dispatch],
+    [dispatch, g],
   );
 
   const confirmDelete = React.useCallback(() => {
     if (!pendingDelete) return;
     void dispatch({ type: "media.delete", id: pendingDelete.id }).then((ok) => {
-      if (ok) toast.success("Media deleted");
+      if (ok) toast.success(g.deleted);
     });
     if (active?.id === pendingDelete.id) setActive(null);
     setPendingDelete(null);
-  }, [pendingDelete, dispatch, active]);
+  }, [pendingDelete, dispatch, active, g]);
 
   return (
     <div className="reveal space-y-6">
@@ -103,13 +108,13 @@ export function GalleryView() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <PageTitle>Gallery</PageTitle>
+            <PageTitle>{g.title}</PageTitle>
             <p className="mt-1 text-sm text-muted-foreground">
-              {ready ? `${media.length} asset${media.length === 1 ? "" : "s"}` : "Loading media…"}
+              {ready ? f.plural(media.length, g.assetCount) : g.loading}
             </p>
           </div>
           <div className="w-full max-w-[180px] sm:w-auto">
-            <ImageField label="Add media" size="default" onUploaded={handleAdd} />
+            <ImageField label={g.addMedia} size="default" onUploaded={handleAdd} />
           </div>
         </div>
 
@@ -119,26 +124,27 @@ export function GalleryView() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by alt text or tag…"
+              placeholder={g.searchPlaceholder}
+              aria-label={g.searchPlaceholder}
               className="pl-9"
             />
           </div>
           <Select value={source} onValueChange={(v) => setSource(v as typeof source)}>
-            <SelectTrigger className="w-[170px]">
-              <SelectValue placeholder="All sources" />
+            <SelectTrigger className="w-[170px]" aria-label={g.allSources}>
+              <SelectValue placeholder={g.allSources} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All sources</SelectItem>
+              <SelectItem value="all">{g.allSources}</SelectItem>
               {SOURCES.map((s) => (
                 <SelectItem key={s} value={s}>
-                  {SOURCE_LABELS[s]}
+                  {sourceLabel(s)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <p className="text-xs text-muted-foreground">
-          Google Photos &amp; Drive sources connect in Integrations.
+          {g.sourcesHint}
         </p>
       </div>
 
@@ -160,7 +166,7 @@ export function GalleryView() {
               <button
                 type="button"
                 onClick={() => setActive(m)}
-                aria-label={`Open ${m.alt || "media asset"}`}
+                aria-label={fmt(g.open, { name: m.alt || g.mediaAsset })}
                 className="absolute inset-0 rounded-lg focus-visible:outline-offset-[-4px]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -174,12 +180,12 @@ export function GalleryView() {
               <div className="pointer-events-none absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-black/70 via-black/10 to-transparent p-2 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100 touch:opacity-100">
                 <div className="flex items-start justify-between gap-1">
                   <Badge variant="secondary" className="text-xs">
-                    {SOURCE_LABELS[m.source]}
+                    {sourceLabel(m.source)}
                   </Badge>
                   <button
                     type="button"
                     onClick={() => setPendingDelete(m)}
-                    aria-label={`Delete ${m.alt || "media asset"}`}
+                    aria-label={fmt(g.deleteNamed, { name: m.alt || g.mediaAsset })}
                     className="pointer-events-auto inline-flex size-7 items-center justify-center rounded-md bg-background text-danger-text transition hover:bg-muted touch:size-11"
                   >
                     <Trash2 className="size-3.5" aria-hidden />
@@ -187,12 +193,12 @@ export function GalleryView() {
                 </div>
                 {m.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1">
-                    {m.tags.slice(0, 3).map((t) => (
+                    {m.tags.slice(0, 3).map((tag) => (
                       <span
-                        key={t}
+                        key={tag}
                         className="rounded bg-background px-1.5 py-0.5 text-xs text-foreground"
                       >
-                        #{t}
+                        #{tag}
                       </span>
                     ))}
                   </div>
@@ -212,37 +218,37 @@ export function GalleryView() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={active.url}
-                  alt={active.alt || "Media asset"}
+                  alt={active.alt || g.mediaAssetAlt}
                   className="max-h-[70vh] w-full object-contain"
                 />
               </div>
               <div className="space-y-4 p-5">
                 <div className="flex items-center justify-between">
-                  <Badge variant="secondary">{SOURCE_LABELS[active.source]}</Badge>
+                  <Badge variant="secondary">{sourceLabel(active.source)}</Badge>
                   <button
                     type="button"
                     onClick={() => setActive(null)}
-                    aria-label="Close"
+                    aria-label={t.common.close}
                     className="grid size-9 place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground touch:size-11"
                   >
                     <X className="size-4" aria-hidden />
                   </button>
                 </div>
-                <Meta label="Alt text" value={active.alt || "No alt text"} />
-                <Meta label="Dimensions" value={`${active.width} × ${active.height}`} />
-                <Meta label="Added" value={`${rel(active.createdAt)} · ${fmtDate(active.createdAt)}`} />
+                <Meta label={g.altText} value={active.alt || g.noAlt} />
+                <Meta label={g.dimensions} value={`${active.width} × ${active.height}`} />
+                <Meta label={g.addedLabel} value={`${f.relative(active.createdAt)} · ${f.date(active.createdAt)}`} />
                 <div className="space-y-1.5">
-                  <p className="text-xs text-muted-foreground">Tags</p>
+                  <p className="text-xs text-muted-foreground">{g.tags}</p>
                   {active.tags.length > 0 ? (
                     <div className="flex flex-wrap gap-1">
-                      {active.tags.map((t) => (
-                        <Badge key={t} variant="outline" className="text-xs">
-                          #{t}
+                      {active.tags.map((tag) => (
+                        <Badge key={tag} variant="outline" className="text-xs">
+                          #{tag}
                         </Badge>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground">No tags</p>
+                    <p className="text-sm text-muted-foreground">{g.noTags}</p>
                   )}
                 </div>
                 <Button
@@ -251,7 +257,7 @@ export function GalleryView() {
                   className="w-full gap-1.5 text-danger-text hover:text-danger-text"
                   onClick={() => setPendingDelete(active)}
                 >
-                  <Trash2 className="size-3.5" /> Delete
+                  <Trash2 className="size-3.5" /> {t.common.delete}
                 </Button>
               </div>
             </div>
@@ -263,18 +269,16 @@ export function GalleryView() {
       <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this media?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes the asset from your gallery. This action cannot be undone.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{g.deleteTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{g.deleteBody}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
               className="bg-destructive text-white hover:bg-destructive/90"
             >
-              Delete
+              {t.common.delete}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -299,22 +303,19 @@ function EmptyState({
   hasMedia: boolean;
   onAdd: (url: string) => void;
 }) {
+  const g = useT().gallery;
   return (
     <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-border/60 bg-card/50 py-16 text-center">
       <div className="flex size-12 items-center justify-center rounded-full bg-brand/10 text-brand">
         <ImageIcon className="size-6" />
       </div>
       <div className="space-y-1">
-        <p className="font-medium">{hasMedia ? "No matching media" : "Your gallery is empty"}</p>
-        <p className="text-sm text-muted-foreground">
-          {hasMedia
-            ? "Try a different search or source filter."
-            : "Add your first image to get started."}
-        </p>
+        <p className="font-medium">{hasMedia ? g.noMatch : g.empty}</p>
+        <p className="text-sm text-muted-foreground">{hasMedia ? g.noMatchHint : g.emptyHint}</p>
       </div>
       {!hasMedia && (
         <div className="w-[180px]">
-          <ImageField label="Add media" onUploaded={onAdd} />
+          <ImageField label={g.addMedia} onUploaded={onAdd} />
         </div>
       )}
     </div>

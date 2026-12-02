@@ -20,6 +20,8 @@ import type {
   State,
 } from "./types";
 import { errorMessage } from "./errors";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { useT } from "@/lib/i18n/provider";
 
 // Convex-backed store. `state` is assembled from live Convex queries; `dispatch`
 // routes each action to the matching Convex mutation. id mapping: frontend keys
@@ -71,28 +73,29 @@ const ITEM_READ_ONLY = [
   "failureAmbiguous",
 ] as const;
 
-/** Toast title when a dispatched action fails; the server's reason goes in the description. */
-const FAILURE_TITLE: Record<Action["type"], string> = {
-  "account.upsert": "Could not save the account",
-  "account.delete": "Could not remove the account",
-  "account.setConnected": "Could not update the account",
-  "idea.upsert": "Could not save the idea",
-  "idea.delete": "Could not delete the idea",
-  "idea.setStatus": "Could not update the idea",
-  "item.upsert": "Could not save your changes",
-  "item.delete": "Could not delete the item",
-  "item.setStage": "Could not move the item",
-  "media.create": "Could not add the media",
-  "media.upsert": "Could not save the media",
-  "media.delete": "Could not delete the media",
-  "interaction.upsert": "Could not save the message",
-  "interaction.setStatus": "Could not update the message",
-  "interaction.delete": "Could not delete the message",
-  "brand.upsert": "Could not save the brand profile",
-  "ai.upsert": "Could not save the AI settings",
+/** Toast title key when a dispatched action fails; the server's reason goes in the description. */
+const FAILURE_TITLE: Record<Action["type"], keyof Dictionary["storeErrors"]> = {
+  "account.upsert": "accountUpsert",
+  "account.delete": "accountDelete",
+  "account.setConnected": "accountSetConnected",
+  "idea.upsert": "ideaUpsert",
+  "idea.delete": "ideaDelete",
+  "idea.setStatus": "ideaSetStatus",
+  "item.upsert": "itemUpsert",
+  "item.delete": "itemDelete",
+  "item.setStage": "itemSetStage",
+  "media.create": "mediaCreate",
+  "media.upsert": "mediaUpsert",
+  "media.delete": "mediaDelete",
+  "interaction.upsert": "interactionUpsert",
+  "interaction.setStatus": "interactionSetStatus",
+  "interaction.delete": "interactionDelete",
+  "brand.upsert": "brandUpsert",
+  "ai.upsert": "aiUpsert",
 };
 
 function Provider({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const accounts = useQuery(api.accounts.list, {});
   const ideas = useQuery(api.ideas.list, {});
   const items = useQuery(api.content.list, {});
@@ -237,11 +240,11 @@ function Provider({ children }: { children: React.ReactNode }) {
         return true;
       } catch (e) {
         logError("store", e, { action: action.type });
-        toast.error(FAILURE_TITLE[action.type], { description: errorMessage(e) });
+        toast.error(t.storeErrors[FAILURE_TITLE[action.type]], { description: errorMessage(e, t) });
         return false;
       }
     },
-    [perform],
+    [perform, t],
   );
 
   const value = React.useMemo<Ctx>(
@@ -284,4 +287,4 @@ export function useAccount(id: string | undefined) {
 }
 
 // Re-export shared utils so existing imports keep working.
-export { nid, slugify, fmtDate, rel } from "@/components/templates/_shared/utils";
+export { nid, slugify } from "@/components/templates/_shared/utils";

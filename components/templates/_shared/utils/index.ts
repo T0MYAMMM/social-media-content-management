@@ -15,24 +15,5 @@ export function slugify(s: string) {
     .slice(0, 64);
 }
 
-export function fmtDate(ts: number, locale: string = "id-ID"): string {
-  if (!ts) return "No date";
-  return new Date(ts).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
-}
-
-export function rel(ts: number, locale: string = "id-ID"): string {
-  if (!ts) return "No date";
-  const diff = Date.now() - ts;
-  if (diff < 0) {
-    const future = Math.abs(diff);
-    if (future < 60_000) return "in a few seconds";
-    if (future < 60 * 60_000) return `in ${Math.round(future / 60_000)} min`;
-    if (future < 24 * 60 * 60_000) return `in ${Math.round(future / (60 * 60_000))} h`;
-    return new Date(ts).toLocaleDateString(locale, { day: "numeric", month: "short" });
-  }
-  if (diff < 60_000) return "just now";
-  if (diff < 60 * 60_000) return `${Math.round(diff / 60_000)} min ago`;
-  if (diff < 24 * 60 * 60_000) return `${Math.round(diff / (60 * 60_000))} h ago`;
-  if (diff < 7 * 24 * 60 * 60_000) return `${Math.round(diff / (24 * 60 * 60_000))}d ago`;
-  return fmtDate(ts, locale);
-}
+// Dates and relative times live in lib/i18n/format.ts (createFormatter), bound
+// to the active locale through useI18n().f.

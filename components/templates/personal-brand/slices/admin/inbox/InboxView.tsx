@@ -17,8 +17,6 @@ import {
 import {
   useInteractions,
   useStore,
-  rel,
-  fmtDate,
 } from "@/components/templates/personal-brand/shared/store";
 import type {
   Interaction,
@@ -51,6 +49,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
 
 /* -------------------------------------------------------------------------- */
 /* Meta                                                                       */
@@ -59,31 +59,26 @@ import { cn } from "@/lib/utils";
 type Segment = "all" | "unread" | InteractionType;
 type PlatformFilter = "all" | Platform;
 
-const SEGMENTS: { key: Segment; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { key: "all", label: "All", icon: Inbox },
-  { key: "unread", label: "Unread", icon: Mail },
-  { key: "comment", label: "Comments", icon: MessageCircle },
-  { key: "mention", label: "Mentions", icon: AtSign },
-  { key: "reply", label: "Replies", icon: CornerUpLeft },
-  { key: "dm", label: "DMs", icon: Mail },
+const SEGMENTS: { key: Segment; icon: React.ComponentType<{ className?: string }> }[] = [
+  { key: "all", icon: Inbox },
+  { key: "unread", icon: Mail },
+  { key: "comment", icon: MessageCircle },
+  { key: "mention", icon: AtSign },
+  { key: "reply", icon: CornerUpLeft },
+  { key: "dm", icon: Mail },
 ];
 
-const typeLabel: Record<InteractionType, string> = {
-  comment: "Comment",
-  mention: "Mention",
-  reply: "Reply",
-  dm: "DM",
-};
+const QUICK_REPLIES = ["thanks", "appreciate", "dmSent", "onIt"] as const;
 
 const platformMeta: Record<Platform, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
   instagram: { label: "Instagram", icon: Instagram },
   threads: { label: "Threads", icon: AtSign },
 };
 
-const sentimentMeta: Record<Sentiment, { label: string; dot: string; text: string }> = {
-  pos: { label: "Positive", dot: "bg-success-mark", text: "text-success-text" },
-  neu: { label: "Neutral", dot: "bg-warning-mark", text: "text-warning-text" },
-  neg: { label: "Negative", dot: "bg-stage-failed-mark", text: "text-danger-text" },
+const sentimentMeta: Record<Sentiment, { dot: string; text: string }> = {
+  pos: { dot: "bg-success-mark", text: "text-success-text" },
+  neu: { dot: "bg-warning-mark", text: "text-warning-text" },
+  neg: { dot: "bg-stage-failed-mark", text: "text-danger-text" },
 };
 
 function initials(name: string): string {
@@ -123,6 +118,8 @@ function Row({
   const [draft, setDraft] = React.useState("");
   const unread = it.status === "unread";
   const sentiment = it.sentiment ? sentimentMeta[it.sentiment] : null;
+  const { t, f } = useI18n();
+  const ib = t.inbox;
 
   return (
     <div
@@ -142,21 +139,22 @@ function Row({
             <span className={cn("truncate text-sm", unread ? "font-semibold" : "font-medium")}>
               {it.author}
             </span>
-            {sentiment ? (
-              <span className="flex items-center" title={sentiment.label}>
+            {sentiment && it.sentiment ? (
+              <span className="flex items-center" title={ib.sentiment[it.sentiment]}>
                 <span className={cn("size-1.5 rounded-full", sentiment.dot)} />
+                <span className="sr-only">{ib.sentiment[it.sentiment]}</span>
               </span>
             ) : null}
             <PlatformBadge platform={it.platform} />
             <Badge variant="secondary" className="font-normal">
-              {typeLabel[it.type]}
+              {ib.types[it.type]}
             </Badge>
             {it.status === "replied" ? (
               <Badge variant="outline" className="font-normal text-brand">
-                Replied
+                {ib.replied}
               </Badge>
             ) : null}
-            <span className="ml-auto text-xs text-muted-foreground">{rel(it.ts)}</span>
+            <span className="ml-auto text-xs text-muted-foreground">{f.relative(it.ts)}</span>
           </div>
           <p className={cn("mt-1 line-clamp-2 text-sm text-muted-foreground", unread && "text-foreground")}>
             {it.text}
@@ -168,13 +166,13 @@ function Row({
         {!replying ? (
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => setReplying(true)}>
             <CornerUpLeft className="size-3.5" />
-            Reply
+            {ib.reply}
           </Button>
         ) : null}
         {it.status !== "archived" ? (
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={onArchive}>
             <Archive className="size-3.5" />
-            Archive
+            {ib.archive}
           </Button>
         ) : null}
         <Button
@@ -184,7 +182,7 @@ function Row({
           onClick={onDelete}
         >
           <Trash2 className="size-3.5" />
-          Delete
+          {t.common.delete}
         </Button>
       </div>
 
@@ -193,7 +191,8 @@ function Row({
           <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder={`Reply to ${it.author}…`}
+            placeholder={fmt(ib.replyTo, { name: it.author })}
+            aria-label={fmt(ib.replyTo, { name: it.author })}
             rows={2}
             className="resize-none text-sm"
           />
@@ -209,7 +208,7 @@ function Row({
               }}
             >
               <Send className="size-3.5" />
-              Send
+              {ib.send}
             </Button>
             <Button
               variant="ghost"
@@ -220,7 +219,7 @@ function Row({
                 setDraft("");
               }}
             >
-              Cancel
+              {t.common.cancel}
             </Button>
           </div>
         </div>
@@ -240,6 +239,8 @@ export function InboxView() {
   const [platform, setPlatform] = React.useState<PlatformFilter>("all");
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<string | null>(null);
+  const { t, f } = useI18n();
+  const ib = t.inbox;
 
   const byPlatform = React.useMemo(
     () => (platform === "all" ? interactions : interactions.filter((i) => i.platform === platform)),
@@ -272,12 +273,12 @@ export function InboxView() {
 
   const markReplied = (it: Interaction) => {
     void dispatch({ type: "interaction.setStatus", id: it.id, status: "replied" }).then((ok) => {
-      if (ok) toast.success(`Replied to ${it.author}`);
+      if (ok) toast.success(fmt(ib.repliedTo, { name: it.author }));
     });
   };
   const archive = (it: Interaction) => {
     void dispatch({ type: "interaction.setStatus", id: it.id, status: "archived" }).then((ok) => {
-      if (ok) toast("Archived");
+      if (ok) toast(ib.archived);
     });
     if (openId === it.id) setOpenId(null);
   };
@@ -285,22 +286,20 @@ export function InboxView() {
     setPendingDelete(null);
     if (openId === id) setOpenId(null);
     void dispatch({ type: "interaction.delete", id }).then((ok) => {
-      if (ok) toast("Deleted");
+      if (ok) toast(ib.deleted);
     });
   };
 
   return (
     <div className="reveal space-y-6">
       <div className="space-y-1">
-        <PageTitle>Inbox</PageTitle>
-        <p className="text-sm text-muted-foreground">
-          Comments, mentions, replies, and DMs across your accounts, unified in one stream.
-        </p>
+        <PageTitle>{ib.title}</PageTitle>
+        <p className="text-sm text-muted-foreground">{ib.intro}</p>
       </div>
 
       {/* Toolbar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div role="group" aria-label={ib.segmentsLabel} className="flex flex-wrap items-center gap-1.5">
           {SEGMENTS.map((s) => {
             const active = segment === s.key;
             const Icon = s.icon;
@@ -318,7 +317,7 @@ export function InboxView() {
                 )}
               >
                 <Icon className="size-3.5" />
-                {s.label}
+                {ib.segments[s.key]}
                 <span className={cn("text-xs tabular-nums", active ? "text-brand-foreground" : "text-muted-foreground")}>
                   {counts[s.key]}
                 </span>
@@ -327,7 +326,7 @@ export function InboxView() {
           })}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div role="group" aria-label={ib.platformsLabel} className="flex items-center gap-1.5">
           {(["all", "instagram", "threads"] as PlatformFilter[]).map((p) => {
             const active = platform === p;
             return (
@@ -343,7 +342,7 @@ export function InboxView() {
                     : "bg-card text-muted-foreground hover:bg-accent/50 hover:text-foreground",
                 )}
               >
-                {p === "all" ? "All platforms" : platformMeta[p as Platform].label}
+                {p === "all" ? ib.allPlatforms : platformMeta[p as Platform].label}
               </button>
             );
           })}
@@ -355,12 +354,8 @@ export function InboxView() {
         <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 bg-card/50 py-12 text-center">
           <Inbox className="size-8 text-muted-foreground/60" />
           <div className="space-y-1">
-            <p className="text-sm font-medium">Nothing here</p>
-            <p className="text-xs text-muted-foreground">
-              {segment === "unread"
-                ? "You're all caught up. No unread interactions."
-                : "No interactions match this filter yet."}
-            </p>
+            <p className="text-sm font-medium">{ib.emptyTitle}</p>
+            <p className="text-xs text-muted-foreground">{segment === "unread" ? ib.caughtUp : ib.noMatch}</p>
           </div>
         </div>
       ) : (
@@ -397,7 +392,7 @@ export function InboxView() {
                   {open.author}
                 </SheetTitle>
                 <SheetDescription>
-                  {typeLabel[open.type]} · {platformMeta[open.platform].label} · {fmtDate(open.ts)}
+                  {ib.types[open.type]} · {platformMeta[open.platform].label} · {f.date(open.ts)}
                 </SheetDescription>
               </SheetHeader>
 
@@ -405,15 +400,15 @@ export function InboxView() {
                 {open.sentiment ? (
                   <Badge variant="outline" className={cn("gap-1.5", sentimentMeta[open.sentiment].text)}>
                     <span className={cn("size-1.5 rounded-full", sentimentMeta[open.sentiment].dot)} />
-                    {sentimentMeta[open.sentiment].label}
+                    {ib.sentiment[open.sentiment]}
                   </Badge>
                 ) : null}
                 <p className="text-sm leading-relaxed">{open.text}</p>
                 <Separator />
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground">Quick replies</p>
+                  <p className="text-xs font-medium text-muted-foreground">{ib.quickReplies}</p>
                   <div className="flex flex-wrap gap-2">
-                    {["Thank you! 🙏", "Appreciate it!", "Great question, DM sent.", "On it! ✨"].map((q) => (
+                    {QUICK_REPLIES.map((q) => (
                       <Button
                         key={q}
                         variant="outline"
@@ -421,7 +416,7 @@ export function InboxView() {
                         className="h-7 text-xs"
                         onClick={() => markReplied(open)}
                       >
-                        {q}
+                        {ib.quick[q]}
                       </Button>
                     ))}
                   </div>
@@ -434,11 +429,11 @@ export function InboxView() {
                   onClick={() => markReplied(open)}
                 >
                   <Send className="size-4" />
-                  Mark replied
+                  {ib.markReplied}
                 </Button>
                 <Button variant="outline" className="gap-1.5" onClick={() => archive(open)}>
                   <Archive className="size-4" />
-                  Archive
+                  {ib.archive}
                 </Button>
               </SheetFooter>
             </>
@@ -450,18 +445,16 @@ export function InboxView() {
       <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this interaction?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes it from your inbox permanently. This can&apos;t be undone.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{ib.deleteTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{ib.deleteBody}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-white hover:bg-destructive/90"
               onClick={() => pendingDelete && remove(pendingDelete)}
             >
-              Delete
+              {t.common.delete}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -5,6 +5,9 @@ import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, RotateCcw } from "l
 import type { ContentItem } from "@/components/templates/personal-brand/shared/types";
 import { Button } from "@/components/ui/button";
 import { platformMeta } from "../pipeline/shared";
+import { fmt } from "@/lib/i18n/format";
+import { useT } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 /**
  * Shown instead of a plain "Retry" when a publish failed in a way that may
@@ -24,19 +27,20 @@ export function AmbiguousFailureNotice({
   onPublishAgain: () => void;
 }) {
   const platform = platformMeta(item.platform).label;
+  const t = useT();
+  const p = t.publish;
   return (
     <div className="space-y-2 rounded-md bg-warning-tint px-3 py-2 text-warning-ink">
       <p className="flex items-center gap-1.5 text-xs font-semibold">
         <AlertTriangle className="size-3.5" aria-hidden />
-        This post may already be live
+        {p.mayBeLive}
       </p>
       <p className="text-xs">
-        {item.lastError ?? "Cadence could not confirm whether this was posted."}
+        {item.lastError ? translateServerMessage(item.lastError, t) : p.couldNotConfirm}
       </p>
       <p className="text-xs">
-        Check {platform} first. If the post is there, mark it published. If it is not, publish it again or
-        pick a new time below.
-        {item.externalId && !item.permalink ? ` Post id on ${platform}: ${item.externalId}.` : ""}
+        {fmt(p.checkFirst, { platform })}
+        {item.externalId && !item.permalink ? fmt(p.postIdOn, { platform, id: item.externalId }) : ""}
       </p>
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {item.permalink && (
@@ -45,19 +49,19 @@ export function AmbiguousFailureNotice({
               href={item.permalink}
               target="_blank"
               rel="noreferrer"
-              aria-label={`View post on ${platform} (opens in a new tab)`}
+              aria-label={fmt(p.viewPostOn, { platform })}
             >
-              View post <ExternalLink />
+              {p.viewPost} <ExternalLink />
             </a>
           </Button>
         )}
         <Button size="sm" variant="outline" disabled={busy !== null} onClick={onMarkPublished}>
           {busy === "markPublished" ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
-          Mark published
+          {p.markConfirm}
         </Button>
         <Button size="sm" variant="ghost" disabled={busy !== null} onClick={onPublishAgain}>
           {busy === "publish" ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-          Publish again
+          {p.againConfirm}
         </Button>
       </div>
     </div>

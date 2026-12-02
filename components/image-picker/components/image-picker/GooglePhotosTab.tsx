@@ -5,6 +5,8 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { GoogleImage, GoogleSearchFn, ImageValue } from "../../types";
+import { useT } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 /** Google Photos source tab. Mirrors UnsplashTab: search box + results grid →
  *  onSelect(ImageValue) with type "google-photos". The searcher is INJECTED;
@@ -20,6 +22,7 @@ export function GooglePhotosTab({
   const [photos, setPhotos] = React.useState<GoogleImage[]>([]);
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const t = useT();
 
   const run = async () => {
     if (!searchGooglePhotos) return;
@@ -28,7 +31,7 @@ export function GooglePhotosTab({
     const res = await searchGooglePhotos(q.trim());
     setBusy(false);
     setPhotos(res.photos);
-    if (res.notice) setNotice(res.notice);
+    if (res.notice) setNotice(translateServerMessage(res.notice, t));
   };
 
   const pick = (p: GoogleImage) =>
@@ -42,9 +45,9 @@ export function GooglePhotosTab({
   if (!searchGooglePhotos) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 p-8 text-center">
-        <p className="text-sm font-medium text-foreground">Google Photos not connected</p>
+        <p className="text-sm font-medium text-foreground">{t.imagePicker.photosNotConnected}</p>
         <p className="text-xs text-muted-foreground">
-          Connect Google Photos in Integrations to browse here.
+          {t.imagePicker.photosConnectHint}
         </p>
       </div>
     );
@@ -54,12 +57,12 @@ export function GooglePhotosTab({
     <div className="space-y-3 p-4">
       <div className="flex gap-2">
         <Input
-          placeholder="Search Google Photos…"
+          placeholder={t.imagePicker.photosSearch}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && run()}
         />
-        <Button onClick={run} disabled={busy} size="icon" aria-label="Search">
+        <Button onClick={run} disabled={busy} size="icon" aria-label={t.imagePicker.search}>
           <Search className="h-4 w-4" />
         </Button>
       </div>

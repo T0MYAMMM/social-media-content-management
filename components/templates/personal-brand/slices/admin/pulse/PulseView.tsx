@@ -22,8 +22,6 @@ import {
   useMetrics,
   useStore,
   useBrand,
-  fmtDate,
-  rel,
 } from "@/components/templates/personal-brand/shared/store";
 import type { PostMetric } from "@/components/templates/personal-brand/shared/types";
 import { StatCard } from "@/components/templates/_shared/ui/stat-card";
@@ -33,9 +31,9 @@ import { platformMeta, stageFill } from "../pipeline/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/hooks/use-now";
 import { PageTitle } from "@/components/shared/page-title";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
 
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-const fmt = (n: number) => compact.format(n);
 const engScore = (m: PostMetric) => m.likes + m.comments + m.shares + m.saves;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -49,15 +47,12 @@ export function PulseView() {
   const metrics = useMetrics();
   const brand = useBrand();
 
+  const { t, f } = useI18n();
+  const p = t.pulse;
   const brandName = usableBrandName(brand?.brandName);
   const today = React.useMemo(
-    () =>
-      new Date().toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-      }),
-    [],
+    () => f.date(new Date(), { weekday: "long", month: "long", day: "numeric" }),
+    [f],
   );
 
   const drafts = items.filter((i) => i.stage === "ideation" || i.stage === "production").length;
@@ -95,7 +90,7 @@ export function PulseView() {
       {/* Greeting */}
       <div>
         <PageTitle>
-          Good to see you
+          {p.greeting}
           {brandName && (
             <>
               {" · "}
@@ -108,23 +103,23 @@ export function PulseView() {
 
       {/* Stat row */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={PenLine} label="Drafts" value={drafts} href="/dashboard/admin/pipeline" />
+        <StatCard icon={PenLine} label={p.drafts} value={drafts} href="/dashboard/admin/pipeline" />
         <StatCard
           icon={CalendarClock}
-          label="Scheduled this week"
+          label={p.scheduledWeek}
           value={scheduledThisWeek}
           href="/dashboard/admin/calendar"
         />
         <StatCard
           icon={Inbox}
-          label="Unread interactions"
+          label={p.unread}
           value={unread.length}
           href="/dashboard/admin/inbox"
         />
         <StatCard
           icon={Users}
-          label="Total followers"
-          value={fmt(totalFollowers)}
+          label={p.followers}
+          value={f.compact(totalFollowers)}
           href="/dashboard/admin/analytics"
         />
       </div>
@@ -132,13 +127,13 @@ export function PulseView() {
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Up next */}
         <Panel
-          title="Up next"
+          title={p.upNext}
           icon={CalendarClock}
           href="/dashboard/admin/calendar"
-          action="Calendar"
+          action={p.calendar}
         >
           {upNext.length === 0 ? (
-            <Empty>Nothing scheduled. Plan your next post.</Empty>
+            <Empty>{p.nothingScheduled}</Empty>
           ) : (
             // A small set keeps stage-filled cards (DESIGN.md); text uses the stage ink only.
             <ul className="space-y-2">
@@ -147,12 +142,12 @@ export function PulseView() {
                   <div className="flex items-center justify-between gap-2">
                     <StatusChip stage={i.stage} onFill />
                     <span className="truncate text-xs font-semibold">
-                      {i.scheduledAt ? fmtDate(i.scheduledAt) : "Unscheduled"}
+                      {i.scheduledAt ? f.date(i.scheduledAt) : t.common.unscheduled}
                     </span>
                   </div>
-                  <p className="mt-1.5 truncate text-sm font-semibold">{i.title || "Untitled"}</p>
+                  <p className="mt-1.5 truncate text-sm font-semibold">{i.title || p.untitled}</p>
                   <p className="text-xs font-medium">
-                    {platformMeta(i.platform).label}, <span className="capitalize">{i.format}</span>
+                    {platformMeta(i.platform).label}, <span>{t.formats[i.format]}</span>
                   </p>
                 </li>
               ))}
@@ -162,10 +157,10 @@ export function PulseView() {
 
         {/* Needs attention */}
         <Panel
-          title="Needs attention"
+          title={p.needsAttention}
           icon={Lightbulb}
           href="/dashboard/admin/ideas"
-          action="Ideas"
+          action={p.ideas}
         >
           <div className="space-y-3">
             <Link
@@ -174,12 +169,12 @@ export function PulseView() {
             >
               <span className="flex items-center gap-2 text-sm">
                 <Lightbulb className="size-4 text-muted-foreground" />
-                Ideas to develop
+                {p.ideasToDevelop}
               </span>
               <span className="text-sm font-semibold">{needsIdeas}</span>
             </Link>
             {recentUnread.length === 0 ? (
-              <Empty>Inbox is clear.</Empty>
+              <Empty>{p.inboxClear}</Empty>
             ) : (
               <ul className="space-y-2">
                 {recentUnread.map((it) => (
@@ -189,7 +184,7 @@ export function PulseView() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium">{it.author}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground">{rel(it.ts)}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{f.relative(it.ts)}</span>
                     </div>
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">{it.text}</p>
                   </li>
@@ -201,13 +196,13 @@ export function PulseView() {
 
         {/* Top movers */}
         <Panel
-          title="Top movers"
+          title={p.topMovers}
           icon={TrendingUp}
           href="/dashboard/admin/analytics"
-          action="Analytics"
+          action={p.analytics}
         >
           {topMovers.length === 0 ? (
-            <Empty>No post metrics yet.</Empty>
+            <Empty>{p.noMetrics}</Empty>
           ) : (
             <ul className="space-y-2">
               {topMovers.map((m) => (
@@ -220,14 +215,14 @@ export function PulseView() {
                     loading="lazy"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{m.caption || "Untitled post"}</p>
+                    <p className="truncate text-sm font-medium">{m.caption || p.untitledPost}</p>
                     <Badge variant="outline" className="mt-0.5 text-xs capitalize">
-                      {m.platform}
+                      {platformMeta(m.platform).label}
                     </Badge>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-semibold">{fmt(engScore(m))}</p>
-                    <p className="text-xs text-muted-foreground">engagement</p>
+                    <p className="text-sm font-semibold">{f.compact(engScore(m))}</p>
+                    <p className="text-xs text-muted-foreground">{p.engagement}</p>
                   </div>
                 </li>
               ))}
@@ -236,9 +231,9 @@ export function PulseView() {
         </Panel>
 
         {/* Accounts */}
-        <Panel title="Accounts" icon={Users} href="/dashboard/admin/accounts" action="Manage">
+        <Panel title={p.accounts} icon={Users} href="/dashboard/admin/accounts" action={p.manage}>
           {accounts.length === 0 ? (
-            <Empty>No accounts connected yet.</Empty>
+            <Empty>{p.noAccounts}</Empty>
           ) : (
             <ul className="space-y-2">
               {accounts.map((a) => (
@@ -252,16 +247,16 @@ export function PulseView() {
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">@{a.handle}</p>
-                    <p className="text-xs capitalize text-muted-foreground">{a.platform}</p>
+                    <p className="text-xs text-muted-foreground">{platformMeta(a.platform).label}</p>
                   </div>
                   {a.connected ? (
-                    <span className="text-xs text-muted-foreground">{fmt(a.followers)} followers</span>
+                    <span className="text-xs text-muted-foreground">{fmt(p.followerCount, { count: f.compact(a.followers) })}</span>
                   ) : (
                     <Link
                       href="/dashboard/admin/accounts"
                       className="inline-flex items-center text-xs font-medium text-brand hover:underline touch:min-h-11 touch:px-1"
                     >
-                      Connect
+                      {p.connect}
                     </Link>
                   )}
                 </li>
@@ -280,10 +275,8 @@ export function PulseView() {
           <Sparkles className="size-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-medium">Ask Copilot</p>
-          <p className="text-sm text-muted-foreground">
-            Draft captions, brainstorm hooks, and plan your week in your brand voice.
-          </p>
+          <p className="font-medium">{p.askCopilot}</p>
+          <p className="text-sm text-muted-foreground">{p.askCopilotBody}</p>
         </div>
         <ArrowRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-brand" />
       </Link>

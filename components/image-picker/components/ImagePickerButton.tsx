@@ -13,6 +13,7 @@ import { ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ImageValue, ImageSourceProps } from "../types";
 import { ImagePickerDialog } from "./ImagePickerDialog";
+import { useT } from "@/lib/i18n/provider";
 
 interface Props extends ImageSourceProps {
   onChange: (img: ImageValue) => void;
@@ -28,18 +29,19 @@ interface Props extends ImageSourceProps {
 }
 
 export function ImagePickerButton({
-  onChange, label = "Choose image", title, trigger, className,
+  onChange, label, title, trigger, className,
   variant = "outline", size = "sm", onUpload, searchUnsplash,
   searchGooglePhotos, searchGoogleDrive,
 }: Props) {
   const [open, setOpen] = React.useState(false);
+  const t = useT();
   return (
     <>
       {trigger ? (
         <span className="contents" onClick={() => setOpen(true)}>{trigger}</span>
       ) : (
         <Button type="button" variant={variant} size={size} className={className} onClick={() => setOpen(true)}>
-          <ImageIcon className="mr-1.5 h-4 w-4" /> {label}
+          <ImageIcon className="mr-1.5 h-4 w-4" /> {label ?? t.imagePicker.chooseImage}
         </Button>
       )}
       <ImagePickerDialog

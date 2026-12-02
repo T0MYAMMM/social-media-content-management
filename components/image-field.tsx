@@ -11,7 +11,7 @@ import { ImagePickerButton, type ImageValue } from "@/components/image-picker";
 // ConvexImageUpload — same `onUploaded(url)` callback (stores a plain URL).
 
 export function ImageField({
-  label = "Pilih gambar",
+  label,
   size = "sm",
   onUploaded,
 }: {

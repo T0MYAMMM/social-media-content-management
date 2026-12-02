@@ -4,6 +4,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ImageValue } from "../../types";
+import { useT } from "@/lib/i18n/provider";
 
 const URL_RX = /^https?:\/\/[^\s]+/i;
 
@@ -11,10 +12,11 @@ export function LinkTab({ onSelect }: { onSelect: (c: ImageValue) => void }) {
   const [url, setUrl] = React.useState("");
   const [verifying, setVerifying] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
+  const t = useT();
 
   const submit = async () => {
     const v = url.trim();
-    if (!URL_RX.test(v)) { setErr("Paste a full https:// image URL"); return; }
+    if (!URL_RX.test(v)) { setErr(t.imagePicker.linkInvalid); return; }
     setErr(null);
     setVerifying(true);
     await new Promise<void>((resolve) => {
@@ -31,15 +33,16 @@ export function LinkTab({ onSelect }: { onSelect: (c: ImageValue) => void }) {
     <div className="space-y-3 p-4">
       <Input
         placeholder="https://images.example.com/photo.jpg"
+        aria-label={t.imagePicker.tabs.link}
         value={url}
         onChange={(e) => setUrl(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && submit()}
       />
       {err && <p className="text-xs text-destructive">{err}</p>}
       <Button onClick={submit} disabled={verifying} className="w-full">
-        {verifying ? "Checking…" : "Add image"}
+        {verifying ? t.imagePicker.linkChecking : t.imagePicker.linkAdd}
       </Button>
-      <p className="text-[11px] text-muted-foreground">Works with any public image URL.</p>
+      <p className="text-xs text-muted-foreground">{t.imagePicker.linkHint}</p>
     </div>
   );
 }

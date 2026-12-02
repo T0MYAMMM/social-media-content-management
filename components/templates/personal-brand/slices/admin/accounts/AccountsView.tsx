@@ -27,7 +27,6 @@ import { useMetaConnect } from "@/components/templates/_shared/hooks/use-meta-co
 import {
   useAccounts,
   useStore,
-  rel,
   nid,
 } from "@/components/templates/personal-brand/shared/store";
 import type { SocialAccount, Platform } from "@/components/templates/personal-brand/shared/types";
@@ -65,6 +64,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n, useT } from "@/lib/i18n/provider";
+import { rich } from "@/lib/i18n/rich";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 const platformMeta: Record<Platform, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
   instagram: { label: "Instagram", icon: Instagram },
@@ -77,23 +80,20 @@ function initials(name: string): string {
   return (parts[0]?.[0] ?? "?").concat(parts[1]?.[0] ?? "").toUpperCase();
 }
 
-const fmtCount = (n: number) =>
-  n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `${n}`;
 
 /* -------------------------------------------------------------------------- */
 /* Account card                                                               */
 /* -------------------------------------------------------------------------- */
 
-const fmtExpiry = (ts: number) =>
-  new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-
 function ConnectionBadge({ status, expiresAt, now }: { status: TokenStatus; expiresAt?: number; now: number }) {
+  const { t, f } = useI18n();
+  const a = t.accounts;
   switch (status) {
     case "active":
       return (
         <Badge variant="outline" className="gap-1 border-transparent bg-success-tint font-normal text-success-ink">
           <CheckCircle2 className="size-3" />
-          Connected
+          {a.connected}
         </Badge>
       );
     case "expiring": {
@@ -101,7 +101,7 @@ function ConnectionBadge({ status, expiresAt, now }: { status: TokenStatus; expi
       return (
         <Badge variant="outline" className="gap-1 border-transparent bg-warning-tint font-normal text-warning-ink">
           <AlertTriangle className="size-3" />
-          Expires in {days} {days === 1 ? "day" : "days"}
+          {f.plural(days, a.expiresIn)}
         </Badge>
       );
     }
@@ -109,19 +109,19 @@ function ConnectionBadge({ status, expiresAt, now }: { status: TokenStatus; expi
       return (
         <Badge variant="outline" className="gap-1 border-transparent bg-danger-tint font-normal text-danger-ink">
           <AlertTriangle className="size-3" />
-          Token expired
+          {a.tokenExpired}
         </Badge>
       );
     case "no_token":
       return (
         <Badge variant="secondary" className="font-normal">
-          Not authorised
+          {a.notAuthorised}
         </Badge>
       );
     default:
       return (
         <Badge variant="secondary" className="font-normal">
-          Disconnected
+          {a.disconnected}
         </Badge>
       );
   }
@@ -149,6 +149,10 @@ function AccountCard({
     now,
   );
   const live = status === "active" || status === "expiring";
+  const { t, f } = useI18n();
+  const a = t.accounts;
+  const followers = f.compact(account.followers);
+  const following = f.compact(account.following);
   return (
     <div className="rounded-lg border border-border/60 bg-card p-4 transition hover:border-border">
       <div className="flex items-start gap-3">
@@ -171,23 +175,23 @@ function AccountCard({
           <div className="mt-3 flex items-center gap-4 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <Users className="size-3.5" />
-              <span className="font-medium text-foreground">{fmtCount(account.followers)}</span> followers
+              {rich(a.followers, { count: <span className="font-medium text-foreground">{followers}</span> })}
             </span>
             <span>
-              <span className="font-medium text-foreground">{fmtCount(account.following)}</span> following
+              {rich(a.following, { count: <span className="font-medium text-foreground">{following}</span> })}
             </span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            {account.lastSyncedAt ? `Synced ${rel(account.lastSyncedAt)}` : "Never synced"}
-            {account.tokenExpiresAt && live ? ` · Access valid until ${fmtExpiry(account.tokenExpiresAt)}` : ""}
+            {account.lastSyncedAt ? fmt(a.syncedAgo, { when: f.relative(account.lastSyncedAt) }) : a.neverSynced}
+            {account.tokenExpiresAt && live ? fmt(a.validUntil, { date: f.date(account.tokenExpiresAt) }) : ""}
           </p>
           {status === "no_token" && (
             <p className="mt-1 text-xs text-muted-foreground">
-              Connect with {account.platform === "instagram" ? "Meta" : "Threads"} to enable syncing and publishing.
+              {fmt(a.connectWith, { provider: account.platform === "instagram" ? "Meta" : "Threads" })}
             </p>
           )}
           {status === "expired" && (
-            <p className="mt-1 text-xs text-destructive">Scheduled posts will fail until you reconnect.</p>
+            <p className="mt-1 text-xs text-destructive">{a.expiredWarning}</p>
           )}
         </div>
       </div>
@@ -202,12 +206,12 @@ function AccountCard({
             onClick={onConnect}
           >
             {busy === "connect" ? <Loader2 className="size-3.5 animate-spin" /> : <Link2 className="size-3.5" />}
-            {live ? "Reconnect" : status === "disconnected" ? "Connect" : "Authorise"}
+            {live ? a.reconnect : status === "disconnected" ? a.connect : a.authorise}
           </Button>
           {account.connected && (
             <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={onDisconnect}>
               <Unlink className="size-3.5" />
-              Disconnect
+              {a.disconnect}
             </Button>
           )}
         </div>
@@ -220,14 +224,14 @@ function AccountCard({
             onClick={onSync}
           >
             <RefreshCw className={cn("size-3.5", busy === "sync" && "animate-spin")} />
-            Sync now
+            {a.syncNow}
           </Button>
           <Button
             variant="ghost"
             size="icon-sm"
             className="text-muted-foreground hover:text-danger-text"
             onClick={onDelete}
-            aria-label={`Remove @${account.handle.replace(/^@/, "")}`}
+            aria-label={fmt(a.removeHandle, { handle: account.handle.replace(/^@/, "") })}
           >
             <Trash2 className="size-3.5" />
           </Button>
@@ -247,6 +251,8 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
   const [displayName, setDisplayName] = React.useState("");
   const [platform, setPlatform] = React.useState<Platform>("instagram");
   const [handleError, setHandleError] = React.useState<string | null>(null);
+  const t = useT();
+  const a = t.accounts;
 
   const reset = () => {
     setHandleError(null);
@@ -258,7 +264,7 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
   const submit = () => {
     const h = handle.trim().replace(/^@/, "");
     if (!h) {
-      setHandleError("Enter a handle, for example yourhandle.");
+      setHandleError(a.handleRequired);
       document.getElementById("add-handle")?.focus();
       return;
     }
@@ -272,7 +278,7 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
       following: 0,
       connected: false,
     });
-    toast.success(`Added @${h}`);
+    toast.success(fmt(a.added, { handle: h }));
     reset();
     setOpenDlg(false);
   };
@@ -288,19 +294,17 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
       <DialogTrigger asChild>
         <Button className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90">
           <Plus className="size-4" />
-          Add account
+          {a.addAccount}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add an account</DialogTitle>
-          <DialogDescription>
-            Add a profile to track. Connect it live later via Meta OAuth in Integrations.
-          </DialogDescription>
+          <DialogTitle>{a.addTitle}</DialogTitle>
+          <DialogDescription>{a.addDescription}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="add-platform">Platform</Label>
+            <Label htmlFor="add-platform">{a.platform}</Label>
             <Select value={platform} onValueChange={(v) => setPlatform(v as Platform)}>
               <SelectTrigger id="add-platform">
                 <SelectValue />
@@ -312,7 +316,7 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="add-handle">Handle</Label>
+            <Label htmlFor="add-handle">{a.handle}</Label>
             <Input
               id="add-handle"
               value={handle}
@@ -320,7 +324,7 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
                 setHandle(e.target.value);
                 if (handleError) setHandleError(null);
               }}
-              placeholder="yourhandle"
+              placeholder={a.handlePlaceholder}
               aria-invalid={handleError ? true : undefined}
               aria-describedby={handleError ? "add-handle-error" : undefined}
             />
@@ -331,21 +335,21 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
             )}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="add-name">Display name</Label>
+            <Label htmlFor="add-name">{a.displayName}</Label>
             <Input
               id="add-name"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Your Name"
+              placeholder={a.displayNamePlaceholder}
             />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpenDlg(false)}>
-            Cancel
+            {t.common.cancel}
           </Button>
           <Button className="bg-brand text-brand-foreground hover:bg-brand/90" onClick={submit}>
-            Add account
+            {a.addAccount}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -360,6 +364,8 @@ function AddAccountDialog({ onAdd }: { onAdd: (a: SocialAccount) => void }) {
 export function AccountsView() {
   const accounts = useAccounts();
   const { dispatch } = useStore();
+  const { t, f } = useI18n();
+  const a = t.accounts;
   const [pendingDelete, setPendingDelete] = React.useState<SocialAccount | null>(null);
   const [pendingDisconnect, setPendingDisconnect] = React.useState<SocialAccount | null>(null);
   const scheduled = useQuery(
@@ -377,32 +383,32 @@ export function AccountsView() {
   const syncThreads = useAction(api.features.integrations.threads.syncThreads);
   const [busy, setBusy] = React.useState<{ id: string; kind: "connect" | "sync" } | null>(null);
 
-  const disconnect = (a: SocialAccount) => {
-    void dispatch({ type: "account.setConnected", id: a.id, connected: false }).then((ok) => {
-      if (ok) toast(`Disconnected @${a.handle.replace(/^@/, "")}`);
+  const disconnect = (acct: SocialAccount) => {
+    void dispatch({ type: "account.setConnected", id: acct.id, connected: false }).then((ok) => {
+      if (ok) toast(fmt(a.disconnectedToast, { handle: acct.handle.replace(/^@/, "") }));
     });
   };
 
   // Start OAuth: the callback route (app/dashboard/admin/oauth/callback) finishes it.
-  const connect = async (a: SocialAccount) => {
-    setBusy({ id: a.id, kind: "connect" });
+  const connect = async (acct: SocialAccount) => {
+    setBusy({ id: acct.id, kind: "connect" });
     try {
-      await startConnect(a.platform, a.id);
+      await startConnect(acct.platform, acct.id);
     } finally {
       setBusy(null);
     }
   };
 
-  const sync = async (a: SocialAccount) => {
-    setBusy({ id: a.id, kind: "sync" });
+  const sync = async (acct: SocialAccount) => {
+    setBusy({ id: acct.id, kind: "sync" });
     try {
-      const accountId = a.id as Id<"socialAccounts">;
+      const accountId = acct.id as Id<"socialAccounts">;
       const res =
-        a.platform === "instagram" ? await syncInstagram({ accountId }) : await syncThreads({ accountId });
-      if (res.ok) toast.success(`Synced @${a.handle.replace(/^@/, "")}. Analytics updated.`);
-      else toast.error(res.notice);
+        acct.platform === "instagram" ? await syncInstagram({ accountId }) : await syncThreads({ accountId });
+      if (res.ok) toast.success(fmt(a.syncedToast, { handle: acct.handle.replace(/^@/, "") }));
+      else toast.error(translateServerMessage(res.notice, t));
     } catch {
-      toast.error("Sync failed. Please try again.");
+      toast.error(a.syncFailed);
     } finally {
       setBusy(null);
     }
@@ -412,12 +418,10 @@ export function AccountsView() {
     <div className="reveal space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <PageTitle>Accounts</PageTitle>
-          <p className="text-sm text-muted-foreground">
-            Connect and manage your Instagram and Threads profiles.
-          </p>
+          <PageTitle>{a.title}</PageTitle>
+          <p className="text-sm text-muted-foreground">{a.intro}</p>
         </div>
-        <AddAccountDialog onAdd={(a) => dispatch({ type: "account.upsert", account: a })} />
+        <AddAccountDialog onAdd={(acct) => dispatch({ type: "account.upsert", account: acct })} />
       </div>
 
       {/* Explainer */}
@@ -425,13 +429,13 @@ export function AccountsView() {
         <CardContent className="flex items-start gap-3 py-4">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand" />
           <div className="space-y-1">
-            <p className="text-sm font-medium">Connect an account to publish and sync</p>
+            <p className="text-sm font-medium">{a.explainerTitle}</p>
             <p className="text-xs text-muted-foreground">
-              Add the profile, then press <span className="font-medium text-foreground">Connect</span> to authorise
-              Cadence through Meta (Instagram) or Threads. Once connected, scheduled content is published
-              automatically and <span className="font-medium text-foreground">Sync now</span> pulls analytics. The app
-              keys are set on the Convex deployment (see{" "}
-              <span className="font-medium text-foreground">Admin Panel → Integrations</span>).
+              {rich(a.explainerBody, {
+                connect: <span className="font-medium text-foreground">{a.connect}</span>,
+                sync: <span className="font-medium text-foreground">{a.syncNow}</span>,
+                path: <span className="font-medium text-foreground">{a.explainerPath}</span>,
+              })}
             </p>
           </div>
         </CardContent>
@@ -441,8 +445,8 @@ export function AccountsView() {
         <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 bg-card/50 py-12 text-center">
           <Plug className="size-8 text-muted-foreground/60" />
           <div className="space-y-1">
-            <p className="text-sm font-medium">No accounts yet</p>
-            <p className="text-xs text-muted-foreground">Add your first Instagram or Threads profile to get started.</p>
+            <p className="text-sm font-medium">{a.emptyTitle}</p>
+            <p className="text-xs text-muted-foreground">{a.emptyBody}</p>
           </div>
         </div>
       ) : (
@@ -460,19 +464,19 @@ export function AccountsView() {
                 </div>
                 {rows.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
-                    No {label} accounts yet.
+                    {fmt(a.noPlatformAccounts, { platform: label })}
                   </p>
                 ) : (
                   <div className={cn("grid gap-3", "sm:grid-cols-2")}>
-                    {rows.map((a) => (
+                    {rows.map((acct) => (
                       <AccountCard
-                        key={a.id}
-                        account={a}
-                        busy={busy?.id === a.id ? busy.kind : null}
-                        onConnect={() => void connect(a)}
-                        onDisconnect={() => setPendingDisconnect(a)}
-                        onSync={() => void sync(a)}
-                        onDelete={() => setPendingDelete(a)}
+                        key={acct.id}
+                        account={acct}
+                        busy={busy?.id === acct.id ? busy.kind : null}
+                        onConnect={() => void connect(acct)}
+                        onDisconnect={() => setPendingDisconnect(acct)}
+                        onSync={() => void sync(acct)}
+                        onDelete={() => setPendingDelete(acct)}
                       />
                     ))}
                   </div>
@@ -486,21 +490,21 @@ export function AccountsView() {
       <AlertDialog open={!!pendingDisconnect} onOpenChange={(o) => !o && setPendingDisconnect(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Disconnect this account?</AlertDialogTitle>
+            <AlertDialogTitle>{a.disconnectTitle}</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingDisconnect ? (
                 <>
-                  This removes the stored access token for{" "}
-                  <span className="font-medium">@{pendingDisconnect.handle.replace(/^@/, "")}</span> (
-                  {platformMeta[pendingDisconnect.platform].label}). Scheduled posts for{" "}
-                  {platformMeta[pendingDisconnect.platform].label} will fail until you reconnect.
+                  {rich(a.disconnectBody, {
+                    handle: <span className="font-medium">@{pendingDisconnect.handle.replace(/^@/, "")}</span>,
+                    platform: platformMeta[pendingDisconnect.platform].label,
+                  })}
                   {scheduled && scheduled.count > 0 ? (
                     <>
                       {" "}
                       <span className="font-medium text-foreground">
-                        {scheduled.count}
-                        {scheduled.capped ? "+" : ""} scheduled{" "}
-                        {scheduled.count === 1 && !scheduled.capped ? "post is" : "posts are"} affected.
+                        {scheduled.capped
+                          ? fmt(a.scheduledAffectedCapped, { count: scheduled.count })
+                          : f.plural(scheduled.count, a.scheduledAffected)}
                       </span>
                     </>
                   ) : null}
@@ -509,7 +513,7 @@ export function AccountsView() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-white hover:bg-destructive/90"
               onClick={() => {
@@ -517,7 +521,7 @@ export function AccountsView() {
                 setPendingDisconnect(null);
               }}
             >
-              Disconnect
+              {a.disconnect}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -526,30 +530,31 @@ export function AccountsView() {
       <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove this account?</AlertDialogTitle>
+            <AlertDialogTitle>{a.removeTitle}</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingDelete ? (
                 <>
-                  This removes <span className="font-medium">@{pendingDelete.handle.replace(/^@/, "")}</span> from your
-                  workspace. This can&apos;t be undone.
+                  {rich(a.removeBody, {
+                    handle: <span className="font-medium">@{pendingDelete.handle.replace(/^@/, "")}</span>,
+                  })}
                 </>
               ) : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-white hover:bg-destructive/90"
               onClick={() => {
                 if (pendingDelete) {
                   void dispatch({ type: "account.delete", id: pendingDelete.id }).then((ok) => {
-                    if (ok) toast("Account removed");
+                    if (ok) toast(a.removed);
                   });
                 }
                 setPendingDelete(null);
               }}
             >
-              Remove
+              {t.common.remove}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

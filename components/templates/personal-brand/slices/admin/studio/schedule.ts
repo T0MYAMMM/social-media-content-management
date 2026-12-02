@@ -18,17 +18,17 @@ export function parseLocalInput(value: string): number | null {
 }
 
 /** e.g. "Asia/Jakarta (UTC+07:00)" for the given instant. */
-export function timezoneLabel(at: Date = new Date()): string {
-  const name = Intl.DateTimeFormat().resolvedOptions().timeZone || "local time";
+export function timezoneLabel(at: Date = new Date(), fallbackName = "local time"): string {
+  const name = Intl.DateTimeFormat().resolvedOptions().timeZone || fallbackName;
   const offsetMin = -at.getTimezoneOffset();
   const sign = offsetMin >= 0 ? "+" : "-";
   const abs = Math.abs(offsetMin);
   return `${name} (UTC${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)})`;
 }
 
-/** e.g. "Wed, 28 Oct 2026, 14:30 GMT+7". */
-export function formatWhen(ts: number): string {
-  return new Date(ts).toLocaleString(undefined, {
+/** e.g. "Wed, 28 Oct 2026, 14:30 GMT+7" for `locale` (a BCP 47 tag such as "id-ID"). */
+export function formatWhen(ts: number, locale?: string): string {
+  return new Date(ts).toLocaleString(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",

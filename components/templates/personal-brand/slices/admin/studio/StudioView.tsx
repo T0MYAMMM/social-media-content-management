@@ -46,6 +46,9 @@ import { MediaPickerDialog } from "./MediaPickerDialog";
 import { PublishPanel } from "./PublishPanel";
 import { SlidesEditor } from "./SlidesEditor";
 import { StatusChip } from "../pipeline/StatusChip";
+import { fmt } from "@/lib/i18n/format";
+import { useT } from "@/lib/i18n/provider";
+import { platformMeta } from "../pipeline/shared";
 
 const FORMATS: Format[] = ["post", "reel", "carousel", "story", "thread"];
 const STORY_FORMATS = new Set<Format>(["carousel", "story", "thread"]);
@@ -81,6 +84,8 @@ function draftFromItem(item: ContentItem): Draft {
 /** Studio — a two-pane composer for turning drafts into platform-ready content. */
 export function StudioView() {
   const { dispatch, perform } = useStore();
+  const t = useT();
+  const s = t.studio;
   const items = useItems();
   const media = useMedia();
 
@@ -114,10 +119,8 @@ export function StudioView() {
     <div className="reveal space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <PageTitle>Studio</PageTitle>
-          <p className="text-sm text-muted-foreground">
-            Turn an idea into a sketch or a full story: caption, media, platform, format.
-          </p>
+          <PageTitle>{s.title}</PageTitle>
+          <p className="text-sm text-muted-foreground">{s.intro}</p>
         </div>
       </div>
 
@@ -132,7 +135,7 @@ export function StudioView() {
               type: "item.upsert",
               item: {
                 id,
-                title: "Untitled draft",
+                title: s.untitledDraft,
                 platform: "instagram",
                 format: "post",
                 caption: "",
@@ -142,7 +145,7 @@ export function StudioView() {
                 createdAt: Date.now(),
               },
             }).then((ok) => {
-              if (ok) toast.success("Draft created");
+              if (ok) toast.success(s.draftCreated);
             });
             setSelectedId(id);
           }}
@@ -164,10 +167,8 @@ export function StudioView() {
           <div className="flex min-h-[24rem] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 bg-card/40 text-center">
             <PenLine className="size-7 text-muted-foreground/40" />
             <div className="space-y-1">
-              <p className="text-sm font-medium">Nothing selected</p>
-              <p className="text-xs text-muted-foreground">
-                Pick a draft on the left, or create a new one to start composing.
-              </p>
+              <p className="text-sm font-medium">{s.nothingSelected}</p>
+              <p className="text-xs text-muted-foreground">{s.nothingSelectedBody}</p>
             </div>
           </div>
         )}
@@ -187,20 +188,21 @@ function DraftRail({
   onSelect: (id: string) => void;
   onNew: () => void;
 }) {
+  const t = useT();
   return (
     <aside className="flex flex-col rounded-lg border border-border/60 bg-card">
       <div className="flex items-center justify-between gap-2 border-b border-border/60 p-3">
-        <h2 className="text-sm font-semibold tracking-tight">Drafts</h2>
+        <h2 className="text-sm font-semibold tracking-tight">{t.studio.drafts}</h2>
         <Button onClick={onNew}>
           <Plus />
-          New
+          {t.studio.new}
         </Button>
       </div>
       <ScrollArea className="max-h-[28rem]">
         <div className="space-y-1.5 p-2">
           {drafts.length === 0 ? (
             <p className="px-2 py-8 text-center text-xs text-muted-foreground">
-              No drafts yet. Create one or send an idea from Ideation.
+              {t.studio.noDrafts}
             </p>
           ) : (
             drafts.map((d) => {
@@ -216,10 +218,10 @@ function DraftRail({
                       : "border-transparent hover:border-border/60 hover:bg-accent/40"
                   }`}
                 >
-                  <p className="truncate text-sm font-medium">{d.title || "Untitled draft"}</p>
+                  <p className="truncate text-sm font-medium">{d.title || t.studio.untitledDraft}</p>
                   <div className="mt-1 flex items-center gap-1.5">
                     <span className="truncate text-xs text-muted-foreground">
-                      <span className="capitalize">{d.platform}</span>, {d.format}
+                      {platformMeta(d.platform).label}, {t.formats[d.format]}
                     </span>
                     <StatusChip stage={d.stage} size="sm" className="ml-auto" />
                   </div>
@@ -247,6 +249,8 @@ function Editor({
 }) {
   const [draft, setDraft] = React.useState<Draft>(() => draftFromItem(item));
   const [pickerOpen, setPickerOpen] = React.useState(false);
+  const t = useT();
+  const s = t.studio;
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -285,12 +289,12 @@ function Editor({
       <div className="space-y-5 p-4 sm:p-5">
         {/* Title */}
         <div className="space-y-1.5">
-          <Label htmlFor="studio-title">Title</Label>
+          <Label htmlFor="studio-title">{s.titleLabel}</Label>
           <Input
             id="studio-title"
             value={draft.title}
             onChange={(e) => set("title", e.target.value)}
-            placeholder="Give this content a working title"
+            placeholder={s.titlePlaceholder}
             className="text-base font-medium"
           />
         </div>
@@ -298,7 +302,7 @@ function Editor({
         {/* Platform + Format */}
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <Label htmlFor="studio-platform">Platform</Label>
+            <Label htmlFor="studio-platform">{s.platform}</Label>
             <Select value={draft.platform} onValueChange={(v) => set("platform", v as Platform)}>
               <SelectTrigger id="studio-platform" className="w-full">
                 <SelectValue />
@@ -310,15 +314,15 @@ function Editor({
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="studio-format">Format</Label>
+            <Label htmlFor="studio-format">{s.format}</Label>
             <Select value={draft.format} onValueChange={(v) => onFormatChange(v as Format)}>
               <SelectTrigger id="studio-format" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {FORMATS.map((f) => (
-                  <SelectItem key={f} value={f} className="capitalize">
-                    {f}
+                  <SelectItem key={f} value={f}>
+                    {t.formats[f]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -328,7 +332,7 @@ function Editor({
 
         {/* Mode segmented control */}
         <div className="space-y-2">
-          <Label id="studio-mode-label">Mode</Label>
+          <Label id="studio-mode-label">{s.mode}</Label>
           <div role="group" aria-labelledby="studio-mode-label" className="inline-flex gap-0.5 rounded-md border border-border/60 bg-muted p-0.5">
             {(["sketch", "story"] as const).map((m) => {
               const active = (draft.mode === m && !storyLocked) || (storyLocked && m === "story");
@@ -341,7 +345,7 @@ function Editor({
                   onClick={() => set("mode", m)}
                   // Disabled uses the disabled tokens (6.25:1 or more), never opacity.
                   className={cn(
-                    "inline-flex min-h-9 items-center gap-1.5 rounded-sm px-3 text-xs font-semibold capitalize transition touch:min-h-11",
+                    "inline-flex min-h-9 items-center gap-1.5 rounded-sm px-3 text-xs font-semibold transition touch:min-h-11",
                     active
                       ? "bg-brand text-brand-foreground"
                       : "text-muted-foreground hover:bg-card hover:text-foreground",
@@ -349,14 +353,14 @@ function Editor({
                   )}
                 >
                   {m === "sketch" ? <PenLine className="size-3" /> : <FileText className="size-3" />}
-                  {m}
+                  {s.modes[m]}
                 </button>
               );
             })}
           </div>
           {storyLocked && (
             <p className="text-xs text-muted-foreground">
-              {draft.format} content uses multi-slide Story mode.
+              {fmt(s.storyLocked, { format: t.formats[draft.format] })}
             </p>
           )}
         </div>
@@ -364,17 +368,17 @@ function Editor({
         {/* Mode body */}
         {showSlides ? (
           <div className="space-y-2">
-            <Label>Slides</Label>
+            <Label>{s.slides}</Label>
             <SlidesEditor slides={draft.slides} onChange={(s) => set("slides", s)} />
           </div>
         ) : (
           <div className="space-y-1.5">
-            <Label htmlFor="studio-outline">Outline</Label>
+            <Label htmlFor="studio-outline">{s.outline}</Label>
             <Textarea
               id="studio-outline"
               value={draft.outline}
               onChange={(e) => set("outline", e.target.value)}
-              placeholder="A short outline of the beats for this piece…"
+              placeholder={s.outlinePlaceholder}
               rows={3}
             />
           </div>
@@ -383,7 +387,7 @@ function Editor({
         {/* Caption */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <Label htmlFor="studio-caption">Caption</Label>
+            <Label htmlFor="studio-caption">{s.caption}</Label>
             <span
               className={`text-xs tabular-nums ${
                 overLimit ? "text-destructive" : "text-muted-foreground"
@@ -396,7 +400,7 @@ function Editor({
             id="studio-caption"
             value={draft.caption}
             onChange={(e) => set("caption", e.target.value)}
-            placeholder="Write the caption your audience will read…"
+            placeholder={s.captionPlaceholder}
             rows={5}
           />
         </div>
@@ -404,15 +408,15 @@ function Editor({
         {/* Media */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label>Media</Label>
+            <Label>{s.media}</Label>
             <Button variant="outline" onClick={() => setPickerOpen(true)}>
               <ImagePlus />
-              Attach media
+              {s.attachMedia}
             </Button>
           </div>
           {draft.mediaAssetIds.length === 0 ? (
             <p className="rounded-md border border-dashed border-border/60 px-3 py-4 text-center text-xs text-muted-foreground">
-              No media attached.
+              {s.noMedia}
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -432,7 +436,7 @@ function Editor({
                       />
                     ) : (
                       <div className="grid h-full w-full place-items-center bg-muted text-xs text-muted-foreground">
-                        missing
+                        {s.missing}
                       </div>
                     )}
                     <button
@@ -444,7 +448,7 @@ function Editor({
                         )
                       }
                       className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-background/80 text-muted-foreground opacity-0 transition hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100"
-                      aria-label="Remove media"
+                      aria-label={s.removeMedia}
                     >
                       <X className="size-3" />
                     </button>
@@ -465,21 +469,21 @@ function Editor({
 
       {/* Footer actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="text-xs capitalize text-muted-foreground">Stage: {item.stage}</p>
+        <p className="text-xs text-muted-foreground">{fmt(s.stage, { stage: t.stages[item.stage] })}</p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" disabled={locked} onClick={() => onSave(buildItem(), "Draft saved")}>
+          <Button variant="outline" disabled={locked} onClick={() => onSave(buildItem(), s.draftSaved)}>
             <Save />
-            Save draft
+            {s.saveDraft}
           </Button>
           {(item.stage === "ideation" || item.stage === "production") && (
             <Button
               variant="secondary"
               onClick={() => {
-                onSave(buildItem({ stage: "production" }), "Moved to Production");
+                onSave(buildItem({ stage: "production" }), s.movedToProduction);
               }}
             >
               <Send />
-              Move to Production
+              {s.moveToProduction}
             </Button>
           )}
         </div>

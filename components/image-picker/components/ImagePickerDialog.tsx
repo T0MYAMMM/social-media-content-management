@@ -17,6 +17,7 @@ import { LinkTab } from "./image-picker/LinkTab";
 import { UnsplashTab } from "./image-picker/UnsplashTab";
 import { GooglePhotosTab } from "./image-picker/GooglePhotosTab";
 import { GoogleDriveTab } from "./image-picker/GoogleDriveTab";
+import { useT } from "@/lib/i18n/provider";
 
 type Tab = "gallery" | "upload" | "link" | "unsplash" | "google-photos" | "gdrive";
 
@@ -29,18 +30,19 @@ interface Props extends ImageSourceProps {
 
 export function ImagePickerDialog({
   open, onOpenChange, onSelect, onUpload, searchUnsplash,
-  searchGooglePhotos, searchGoogleDrive, title = "Choose image",
+  searchGooglePhotos, searchGoogleDrive, title,
 }: Props) {
   const [tab, setTab] = React.useState<Tab>("gallery");
+  const i18n = useT().imagePicker;
   const tabs: { id: Tab; label: string }[] = [
-    { id: "gallery", label: "Gallery" },
-    ...(onUpload ? [{ id: "upload" as const, label: "Upload" }] : []),
-    { id: "link", label: "Link" },
-    { id: "unsplash", label: "Unsplash" },
+    { id: "gallery", label: i18n.tabs.gallery },
+    ...(onUpload ? [{ id: "upload" as const, label: i18n.tabs.upload }] : []),
+    { id: "link", label: i18n.tabs.link },
+    { id: "unsplash", label: i18n.tabs.unsplash },
     // Google tabs always show; each renders a connect empty-state when its
     // searcher isn't injected (keeps callers fully backward compatible).
-    { id: "google-photos", label: "Google Photos" },
-    { id: "gdrive", label: "Drive" },
+    { id: "google-photos", label: i18n.tabs.googlePhotos },
+    { id: "gdrive", label: i18n.tabs.gdrive },
   ];
   const handle = (c: ImageValue) => { onSelect(c); onOpenChange(false); };
 
@@ -48,7 +50,7 @@ export function ImagePickerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl gap-0 p-0">
         <DialogHeader className="border-b border-border px-4 py-3">
-          <DialogTitle className="text-sm">{title}</DialogTitle>
+          <DialogTitle className="text-sm">{title ?? i18n.chooseImage}</DialogTitle>
         </DialogHeader>
         <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
           {tabs.map((t) => (

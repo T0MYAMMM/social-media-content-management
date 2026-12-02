@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Slide } from "./bodyBlocks";
+import { fmt } from "@/lib/i18n/format";
+import { useT } from "@/lib/i18n/provider";
 
 /** Ordered editor for Story slides — add, remove, reorder, and edit each slide. */
 export function SlidesEditor({
@@ -18,6 +20,7 @@ export function SlidesEditor({
   const update = (i: number, patch: Partial<Slide>) => {
     onChange(slides.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
   };
+  const t = useT();
   const add = () => onChange([...slides, { heading: "", body: "" }]);
   const remove = (i: number) => onChange(slides.filter((_, idx) => idx !== i));
   const move = (i: number, dir: -1 | 1) => {
@@ -32,7 +35,7 @@ export function SlidesEditor({
     <div className="space-y-3">
       {slides.length === 0 && (
         <div className="rounded-md border border-dashed border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
-          No slides yet. Add your first slide to build the story.
+          {t.studio.noSlides}
         </div>
       )}
 
@@ -40,7 +43,7 @@ export function SlidesEditor({
         <div key={i} className="rounded-lg border border-border/60 bg-card p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-brand">
-              Slide {i + 1}
+              {fmt(t.studio.slideN, { n: i + 1 })}
             </span>
             <div className="flex items-center gap-1">
               <Button
@@ -48,7 +51,7 @@ export function SlidesEditor({
                 variant="ghost"
                 disabled={i === 0}
                 onClick={() => move(i, -1)}
-                aria-label="Move slide up"
+                aria-label={t.studio.moveSlideUp}
               >
                 <ChevronUp />
               </Button>
@@ -57,7 +60,7 @@ export function SlidesEditor({
                 variant="ghost"
                 disabled={i === slides.length - 1}
                 onClick={() => move(i, 1)}
-                aria-label="Move slide down"
+                aria-label={t.studio.moveSlideDown}
               >
                 <ChevronDown />
               </Button>
@@ -66,7 +69,7 @@ export function SlidesEditor({
                 variant="ghost"
                 className="text-muted-foreground hover:text-destructive"
                 onClick={() => remove(i)}
-                aria-label="Remove slide"
+                aria-label={t.studio.removeSlide}
               >
                 <Trash2 />
               </Button>
@@ -75,13 +78,13 @@ export function SlidesEditor({
           <Input
             value={slide.heading}
             onChange={(e) => update(i, { heading: e.target.value })}
-            placeholder="Slide heading"
+            placeholder={t.studio.slideHeading}
             className="mb-2"
           />
           <Textarea
             value={slide.body}
             onChange={(e) => update(i, { body: e.target.value })}
-            placeholder="Slide body…"
+            placeholder={t.studio.slideBody}
             rows={2}
           />
         </div>
@@ -89,7 +92,7 @@ export function SlidesEditor({
 
       <Button variant="outline" onClick={add} className="w-full">
         <Plus />
-        Add slide
+        {t.studio.addSlide}
       </Button>
     </div>
   );

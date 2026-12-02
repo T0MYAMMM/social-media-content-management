@@ -18,6 +18,11 @@ import { platformMeta } from "../pipeline/shared";
 import { StatusChip } from "../pipeline/StatusChip";
 import { AmbiguousFailureNotice } from "./AmbiguousFailureNotice";
 import { formatWhen, parseLocalInput, timezoneLabel, toLocalInputValue } from "./schedule";
+import { ConvexError } from "convex/values";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 const MAX_ATTEMPTS = 3;
 
@@ -42,6 +47,9 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
   const setStage = useMutation(api.content.setStage);
   const publishNow = useAction(api.content.publishNow);
 
+  const { t, f } = useI18n();
+  const p = t.publish;
+  const when$ = (ts: number) => formatWhen(ts, f.tag);
   const id = item.id as Id<"contentItems">;
   const [when, setWhen] = React.useState(() => (item.scheduledAt ? toLocalInputValue(item.scheduledAt) : ""));
   const [busy, setBusy] = React.useState<Busy | null>(null);
@@ -54,7 +62,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
   };
   // Browser-only values; this panel only renders client-side (behind the admin gate).
   const [minValue] = React.useState(() => toLocalInputValue(Date.now()));
-  const [tz] = React.useState(() => timezoneLabel());
+  const [tz] = React.useState(() => timezoneLabel(new Date(), p.localTime));
 
   // Follow server-side changes to the schedule (e.g. publish-now moved it).
   const [seenScheduledAt, setSeenScheduledAt] = React.useState(item.scheduledAt);
@@ -74,7 +82,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
     try {
       await fn();
     } catch (e) {
-      toast.error(errorMessage(e));
+      toast.error(errorMessage(e, t));
     } finally {
       setBusy(null);
     }
@@ -86,7 +94,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
       await saveFirst();
       return true;
     } catch (e) {
-      toast.error(`Not ${verb}: your changes could not be saved`, { description: errorMessage(e) });
+      toast.error(verb === "published" ? p.notPublished : p.notScheduled, { description: errorMessage(e, t) });
       return false;
     }
   };
@@ -98,20 +106,20 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
         await scheduleItem({ id, scheduledAt, confirmAmbiguous });
       } catch (e) {
         // The server refuses an ambiguous item until the user confirms.
-        const notice = errorMessage(e);
-        if (!confirmAmbiguous && notice === AMBIGUOUS_CONFIRM_NOTICE) {
-          ask({ kind: "schedule", notice, scheduledAt });
+        const raw = e instanceof ConvexError && typeof e.data === "string" ? e.data : "";
+        if (!confirmAmbiguous && raw === AMBIGUOUS_CONFIRM_NOTICE) {
+          ask({ kind: "schedule", notice: errorMessage(e, t), scheduledAt });
           return;
         }
         throw e;
       }
-      toast.success(`Scheduled for ${formatWhen(scheduledAt)}`);
+      toast.success(fmt(p.scheduledFor, { when: when$(scheduledAt) }));
     });
 
   const onSchedule = () => {
     const ts = parseLocalInput(when);
     if (ts === null) {
-      toast.error("Pick a valid date and time.");
+      toast.error(p.invalidWhen);
       return;
     }
     void doSchedule(ts, false);
@@ -120,22 +128,22 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
   const onUnschedule = () =>
     run("unschedule", async () => {
       await unscheduleItem({ id });
-      toast.success("Removed from the schedule");
+      toast.success(p.unscheduled);
     });
 
   const doPublishNow = (confirmAmbiguous: boolean) =>
     run("publish", async () => {
       if (!(await saveOrStop("published"))) return;
       const res = await publishNow({ id, confirmAmbiguous });
-      if (res.ok) toast.success("Published");
-      else if (res.needsConfirm) ask({ kind: "publish", notice: res.notice });
-      else toast.error(res.notice);
+      if (res.ok) toast.success(p.published);
+      else if (res.needsConfirm) ask({ kind: "publish", notice: translateServerMessage(res.notice, t) });
+      else toast.error(translateServerMessage(res.notice, t));
     });
 
   const markPublished = () =>
     run("markPublished", async () => {
       await setStage({ id, stage: "published" });
-      toast.success("Marked as published");
+      toast.success(p.markedPublished);
     });
 
   const onConfirm = () => {
@@ -147,15 +155,15 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
   };
 
   return (
-    <div className="space-y-4 p-4 sm:p-5" aria-label="Release">
+    <div className="space-y-4 p-4 sm:p-5" aria-label={p.release}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold tracking-tight">Release</h3>
+        <h3 className="text-sm font-semibold tracking-tight">{p.release}</h3>
         <StatusChip stage={item.stage} />
         {item.stage === "scheduled" && item.scheduledAt && (
-          <span className="text-xs text-muted-foreground">for {formatWhen(item.scheduledAt)}</span>
+          <span className="text-xs text-muted-foreground">{fmt(p.forWhen, { when: when$(item.scheduledAt) })}</span>
         )}
         {item.stage === "published" && item.publishedAt && (
-          <span className="text-xs text-muted-foreground">on {formatWhen(item.publishedAt)}</span>
+          <span className="text-xs text-muted-foreground">{fmt(p.onWhen, { when: when$(item.publishedAt) })}</span>
         )}
         {item.stage === "published" && item.permalink && (
           <a
@@ -164,19 +172,23 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
             rel="noreferrer"
             className="inline-flex items-center gap-1 text-xs font-medium text-accent-ink underline underline-offset-2"
           >
-            View post <ExternalLink className="size-3" />
+            {p.viewPost} <ExternalLink className="size-3" />
           </a>
         )}
       </div>
 
       {item.stage === "publishing" && (
-        <p className="text-xs text-muted-foreground">Publishing to {platform}. This can take a minute.</p>
+        <p className="text-xs text-muted-foreground">{fmt(p.publishingTo, { platform })}</p>
       )}
 
       {isScheduled && item.lastError && (
         <p className="rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-          Attempt {item.attempts ?? 1} of {MAX_ATTEMPTS} failed: {item.lastError}
-          {item.nextAttemptAt ? ` Retrying after ${formatWhen(item.nextAttemptAt)}.` : ""}
+          {fmt(p.attemptFailed, {
+            attempt: item.attempts ?? 1,
+            max: MAX_ATTEMPTS,
+            error: translateServerMessage(item.lastError, t),
+          })}
+          {item.nextAttemptAt ? fmt(p.retryingAfter, { when: when$(item.nextAttemptAt) }) : ""}
         </p>
       )}
 
@@ -184,7 +196,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
         <AmbiguousFailureNotice
           item={item}
           busy={busy}
-          onMarkPublished={() => ask({ kind: "markPublished", notice: AMBIGUOUS_LOCKED_REASON })}
+          onMarkPublished={() => ask({ kind: "markPublished", notice: translateServerMessage(AMBIGUOUS_LOCKED_REASON, t) })}
           onPublishAgain={() => void doPublishNow(false)}
         />
       )}
@@ -192,12 +204,12 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
       {isFailed && !isAmbiguous && (
         <div className="flex flex-wrap items-start justify-between gap-3 rounded-md bg-stage-failed-fill px-3 py-2 text-stage-failed-ink">
           <div className="min-w-0 space-y-0.5">
-            <p className="text-xs font-semibold">Publishing failed</p>
-            <p className="text-xs">{item.lastError ?? "Unknown error."}</p>
+            <p className="text-xs font-semibold">{p.failed}</p>
+            <p className="text-xs">{item.lastError ? translateServerMessage(item.lastError, t) : p.unknownError}</p>
           </div>
           <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void doPublishNow(false)}>
             {busy === "publish" ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-            Retry
+            {p.retry}
           </Button>
         </div>
       )}
@@ -205,7 +217,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
       {!locked && (
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-56 flex-1 space-y-1.5">
-            <Label htmlFor="studio-schedule">Publish at</Label>
+            <Label htmlFor="studio-schedule">{p.publishAt}</Label>
             <Input
               id="studio-schedule"
               type="datetime-local"
@@ -213,7 +225,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
               min={minValue}
               onChange={(e) => setWhen(e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">Timezone: {tz}</p>
+            <p className="text-xs text-muted-foreground">{fmt(p.timezone, { tz })}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -222,18 +234,18 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
               onClick={onSchedule}
             >
               {busy === "schedule" ? <Loader2 className="animate-spin" /> : <CalendarClock />}
-              {isScheduled || isFailed ? "Reschedule" : "Schedule"}
+              {isScheduled || isFailed ? p.reschedule : p.schedule}
             </Button>
             {(isScheduled || isFailed) && !isAmbiguous && (
               <Button variant="ghost" disabled={busy !== null} onClick={onUnschedule}>
                 <Undo2 />
-                Unschedule
+                {p.unschedule}
               </Button>
             )}
             {!isFailed && (
               <Button variant="outline" disabled={busy !== null} onClick={() => void doPublishNow(false)}>
                 {busy === "publish" ? <Loader2 className="animate-spin" /> : <Send />}
-                Publish now
+                {p.publishNow}
               </Button>
             )}
           </div>
@@ -244,7 +256,7 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         notice={pending?.notice ?? ""}
-        {...confirmCopy(pending, platform)}
+        {...confirmCopy(pending, platform, t, when$)}
         onConfirm={onConfirm}
       />
     </div>
@@ -255,25 +267,28 @@ export function PublishPanel({ item, saveFirst }: { item: ContentItem; saveFirst
 function confirmCopy(
   pending: Pending | null,
   platform: string,
+  t: Dictionary,
+  when$: (ts: number) => string,
 ): { title: string; consequence: string; confirmLabel: string } {
+  const p = t.publish;
   switch (pending?.kind) {
     case "schedule":
       return {
-        title: "Reschedule this post?",
-        consequence: `If it is already on ${platform}, it will be posted a second time on ${formatWhen(pending.scheduledAt)}.`,
-        confirmLabel: "Reschedule",
+        title: p.rescheduleTitle,
+        consequence: fmt(p.rescheduleConsequence, { platform, when: when$(pending.scheduledAt) }),
+        confirmLabel: p.reschedule,
       };
     case "markPublished":
       return {
-        title: "Mark as published?",
-        consequence: `Only confirm if you can see the post on ${platform}. Cadence will record it as published and stop treating it as failed.`,
-        confirmLabel: "Mark published",
+        title: p.markTitle,
+        consequence: fmt(p.markConsequence, { platform }),
+        confirmLabel: p.markConfirm,
       };
     default:
       return {
-        title: "Publish this post again?",
-        consequence: `If it is already on ${platform}, this creates a duplicate post.`,
-        confirmLabel: "Publish again",
+        title: p.againTitle,
+        consequence: fmt(p.againConsequence, { platform }),
+        confirmLabel: p.againConfirm,
       };
   }
 }

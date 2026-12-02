@@ -13,6 +13,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { fmt } from "@/lib/i18n/format";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Media picker — multi-select toggles over the existing gallery. Selection is
@@ -30,6 +32,7 @@ export function MediaPickerDialog({
   onConfirm: (ids: string[]) => void;
 }) {
   const media = useMedia();
+  const t = useT();
   const [draft, setDraft] = React.useState<string[]>(selectedIds);
 
   // Re-seed the draft whenever the dialog opens (or the selection changes while open).
@@ -47,19 +50,15 @@ export function MediaPickerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Attach media</DialogTitle>
-          <DialogDescription>
-            Select from your gallery. {draft.length} selected.
-          </DialogDescription>
+          <DialogTitle>{t.studio.pickerTitle}</DialogTitle>
+          <DialogDescription>{fmt(t.studio.pickerDescription, { count: draft.length })}</DialogDescription>
         </DialogHeader>
 
         {media.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/60 text-center">
             <ImageOff className="size-6 text-muted-foreground/50" />
-            <p className="text-sm text-muted-foreground">Your gallery is empty.</p>
-            <p className="text-xs text-muted-foreground">
-              Upload media in the Gallery first.
-            </p>
+            <p className="text-sm text-muted-foreground">{t.studio.galleryEmpty}</p>
+            <p className="text-xs text-muted-foreground">{t.studio.galleryEmptyHint}</p>
           </div>
         ) : (
           <ScrollArea className="max-h-[55vh] pr-3">
@@ -98,7 +97,7 @@ export function MediaPickerDialog({
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t.common.cancel}
           </Button>
           <Button
             className="bg-brand text-brand-foreground hover:bg-brand/90"
@@ -107,7 +106,7 @@ export function MediaPickerDialog({
               onOpenChange(false);
             }}
           >
-            Done
+            {t.common.done}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -3,7 +3,8 @@
 
 import type { ImageValue } from "../types";
 
-interface PresetSection { label: string; items: ImageValue[] }
+/** `key` names the section label in the dictionary (imagePicker.sections). */
+interface PresetSection { key: "colors" | "textures"; items: ImageValue[] }
 
 const SOLID_COLORS: ImageValue[] = [
   "#1f2937", "#3b82f6", "#14b8a6", "#22c55e", "#eab308", "#f97316",
@@ -28,6 +29,6 @@ const TEXTURES: ImageValue[] = [
 ].map((n) => ({ type: "texture", value: TEX(n), positionY: 50 }));
 
 export const GALLERY_SECTIONS: PresetSection[] = [
-  { label: "Color & Gradient", items: [...SOLID_COLORS, ...GRADIENTS] },
-  { label: "Textures", items: TEXTURES },
+  { key: "colors", items: [...SOLID_COLORS, ...GRADIENTS] },
+  { key: "textures", items: TEXTURES },
 ];

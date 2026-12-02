@@ -29,7 +29,7 @@ import {
   GripVertical,
 } from "lucide-react";
 
-import { useItems, useMedia, fmtDate } from "@/components/templates/personal-brand/shared/store";
+import { useItems, useMedia } from "@/components/templates/personal-brand/shared/store";
 import type { ContentItem, Platform, Stage } from "@/components/templates/personal-brand/shared/types";
 import { StageGlyph } from "@/components/shared/stage-glyph";
 import { useStore } from "@/components/templates/personal-brand/shared/store";
@@ -49,7 +49,6 @@ import { cn } from "@/lib/utils";
 import { AmbiguousConfirmDialog } from "./AmbiguousConfirmDialog";
 import {
   STAGES,
-  stageLabel,
   platformMeta,
   formatThumb,
   columnOf,
@@ -59,6 +58,10 @@ import {
   focusOnFill,
 } from "./shared";
 import { StatusChip } from "./StatusChip";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { fmt, type Formatter } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
 /** Stage glyph in its mark colour, shaped for StatCard's `icon` slot. */
 const stageStatIcon = (stage: Stage) =>
@@ -104,11 +107,11 @@ function Thumb({ item }: { item: ContentItem }) {
 }
 
 /** When the card's stage happened or will happen, in the card's stage row. */
-function cardWhen(item: ContentItem): string | null {
-  if (item.stage === "publishing") return "Sending now";
-  if (item.stage === "scheduled" && item.scheduledAt) return fmtDate(item.scheduledAt);
-  if (item.stage === "failed" && item.scheduledAt) return `Was due ${fmtDate(item.scheduledAt)}`;
-  if (item.stage === "published" && item.publishedAt) return fmtDate(item.publishedAt);
+function cardWhen(item: ContentItem, t: Dictionary, f: Formatter): string | null {
+  if (item.stage === "publishing") return t.pipeline.sendingNow;
+  if (item.stage === "scheduled" && item.scheduledAt) return f.date(item.scheduledAt);
+  if (item.stage === "failed" && item.scheduledAt) return fmt(t.pipeline.wasDue, { date: f.date(item.scheduledAt) });
+  if (item.stage === "published" && item.publishedAt) return f.date(item.publishedAt);
   return null;
 }
 
@@ -127,7 +130,8 @@ function CardInner({
 }) {
   // A failure that may already be live: the only manual move is "mark published".
   const ambiguous = item.stage === "failed" && Boolean(item.failureAmbiguous);
-  const when = cardWhen(item);
+  const { t, f } = useI18n();
+  const when = cardWhen(item, t, f);
   const { label: platformLabel, icon: PlatformIcon } = platformMeta(item.platform);
   // Quiet board (DESIGN.md): plain surface cards; only Failed and Publishing keep the
   // stage fill. On a fill every text uses the stage ink, so the muted tone is dropped.
@@ -150,7 +154,7 @@ function CardInner({
           </p>
           <p className={cn("mt-1 flex items-center gap-1 text-xs", subtle)}>
             <PlatformIcon className="size-3.5" aria-hidden />
-            {platformLabel}, <span className="capitalize">{item.format}</span>
+            {platformLabel}, <span>{t.formats[item.format]}</span>
           </p>
         </div>
         <DropdownMenu>
@@ -164,22 +168,22 @@ function CardInner({
               )}
             >
               <MoreHorizontal className="size-4" />
-              <span className="sr-only">Actions for {item.title}</span>
+              <span className="sr-only">{fmt(t.pipeline.actionsFor, { title: item.title })}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             {ambiguous ? (
               <DropdownMenuItem onSelect={() => onMove(item.id, "published")}>
                 <CheckCircle2 className="size-4" />
-                Mark published…
+                {t.pipeline.markPublishedMenu}
               </DropdownMenuItem>
             ) : (
               <>
-                <DropdownMenuLabel>Move to</DropdownMenuLabel>
+                <DropdownMenuLabel>{t.pipeline.moveTo}</DropdownMenuLabel>
                 {STAGES.filter((s) => s.key !== item.stage && item.stage !== "publishing").map((s) => (
                   <DropdownMenuItem key={s.key} onSelect={() => onMove(item.id, s.key)}>
                     <ArrowRight className="size-4" />
-                    {s.label}
+                    {t.stages[s.key]}
                   </DropdownMenuItem>
                 ))}
               </>
@@ -191,7 +195,7 @@ function CardInner({
               onSelect={() => onDelete(item.id)}
             >
               <Trash2 className="size-4" />
-              Delete
+              {t.common.delete}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -204,14 +208,14 @@ function CardInner({
         ) : (
           <span className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground">
             <StageGlyph stage={item.stage} className={stageMark[item.stage]} />
-            {stageLabel(item.stage)}
+            {t.stages[item.stage]}
           </span>
         )}
         <span className={cn("ml-auto min-w-0 truncate font-medium", subtle)}>{when}</span>
         {item.stage !== "publishing" && (
           <button
             type="button"
-            aria-label={`Drag ${item.title} to another stage`}
+            aria-label={fmt(t.pipeline.dragTo, { title: item.title })}
             className={cn(
               "-mr-1 grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-sm active:cursor-grabbing touch:size-11",
               filled ? focusOnFill : subtle,
@@ -226,12 +230,12 @@ function CardInner({
       {ambiguous && (
         <p className="mt-2 flex items-center gap-1 text-xs font-semibold">
           <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-          May already be live. Check {platformLabel}.
+          {fmt(t.pipeline.mayBeLive, { platform: platformLabel })}
         </p>
       )}
       {item.stage === "failed" && item.lastError && (
-        <p className="mt-2 line-clamp-2 text-xs" title={item.lastError}>
-          {item.lastError}
+        <p className="mt-2 line-clamp-2 text-xs" title={translateServerMessage(item.lastError, t)}>
+          {translateServerMessage(item.lastError, t)}
         </p>
       )}
       {ambiguous && item.permalink && (
@@ -239,18 +243,18 @@ function CardInner({
           href={item.permalink}
           target="_blank"
           rel="noreferrer"
-          aria-label={`View post on ${platformLabel} (opens in a new tab)`}
+          aria-label={fmt(t.pipeline.viewPostOn, { platform: platformLabel })}
           className={cn(
             "mt-1.5 inline-flex items-center gap-1 rounded-sm text-xs font-semibold underline underline-offset-2 touch:min-h-11",
             focusOnFill,
           )}
         >
-          View post <ExternalLink className="size-3.5" aria-hidden />
+          {t.pipeline.viewPost} <ExternalLink className="size-3.5" aria-hidden />
         </a>
       )}
       {item.stage === "scheduled" && item.lastError && (
-        <p className="mt-2 line-clamp-2 text-xs text-muted-foreground" title={item.lastError}>
-          Retrying: {item.lastError}
+        <p className="mt-2 line-clamp-2 text-xs text-muted-foreground" title={translateServerMessage(item.lastError, t)}>
+          {fmt(t.pipeline.retrying, { error: translateServerMessage(item.lastError, t) })}
         </p>
       )}
     </div>
@@ -304,6 +308,7 @@ function Column({
   onDelete: (id: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
+  const { t, f } = useI18n();
 
   return (
     <div
@@ -315,17 +320,17 @@ function Column({
       <div className="mb-3 flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
           <StageGlyph stage={stage} size={18} className={stageMark[stage]} />
-          <h2 className="text-base font-semibold">{stageLabel(stage)}</h2>
+          <h2 className="text-base font-semibold">{t.stages[stage]}</h2>
         </div>
         <span className="grid h-6 min-w-7 place-items-center rounded-full border-[1.5px] border-current px-1.5 text-xs font-bold tabular-nums">
-          <span className="sr-only">{items.length} items</span>
+          <span className="sr-only">{f.plural(items.length, t.pipeline.itemCount)}</span>
           <span aria-hidden>{items.length}</span>
         </span>
       </div>
       <div ref={setNodeRef} className="flex min-h-40 flex-1 flex-col gap-2.5">
         {items.length === 0 ? (
           <p className="grid flex-1 place-items-center rounded-lg border border-dashed border-line-strong px-2 py-6 text-center text-sm text-muted-foreground">
-            Drop items here
+            {t.pipeline.dropHere}
           </p>
         ) : (
           items.map((item) => (
@@ -369,10 +374,6 @@ const columnKeyboardCoordinates: KeyboardCoordinateGetter = (event, { context })
   return { x: rect.left + 8, y: rect.top + 8 };
 };
 
-const screenReaderInstructions: ScreenReaderInstructions = {
-  draggable:
-    "To move this card, press Space. Use the arrow keys to pick a stage, press Space again to drop it there, or press Escape to cancel.",
-};
 
 /* -------------------------------------------------------------------------- */
 /* View                                                                       */
@@ -386,6 +387,11 @@ export function PipelineView() {
   // Ambiguous failure waiting for "yes, it is live". Kept after close so the dialog text doesn't flash.
   const [markItem, setMarkItem] = React.useState<ContentItem | null>(null);
   const [markOpen, setMarkOpen] = React.useState(false);
+  const { t } = useI18n();
+  const screenReaderInstructions = React.useMemo<ScreenReaderInstructions>(
+    () => ({ draggable: t.pipeline.srInstructions }),
+    [t],
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -395,24 +401,23 @@ export function PipelineView() {
   // Live-region text for keyboard and screen-reader users: card titles and stage
   // names, never the raw ids dnd-kit would read by default.
   const titleOf = React.useCallback(
-    (id: string | number) => items.find((i) => i.id === String(id))?.title || "Untitled card",
-    [items],
+    (id: string | number) => items.find((i) => i.id === String(id))?.title || t.pipeline.untitledCard,
+    [items, t],
   );
   const announcements = React.useMemo<Announcements>(
     () => ({
-      onDragStart: ({ active }) =>
-        `Picked up ${titleOf(active.id)}. Use the arrow keys to pick a stage.`,
+      onDragStart: ({ active }) => fmt(t.pipeline.srPickedUp, { title: titleOf(active.id) }),
       onDragOver: ({ active, over }) =>
         over && isColumn(over.id)
-          ? `${titleOf(active.id)} is over ${stageLabel(over.id)}.`
-          : `${titleOf(active.id)} is not over a stage.`,
+          ? fmt(t.pipeline.srOver, { title: titleOf(active.id), stage: t.stages[over.id] })
+          : fmt(t.pipeline.srNotOver, { title: titleOf(active.id) }),
       onDragEnd: ({ active, over }) =>
         over && isColumn(over.id)
-          ? `${titleOf(active.id)} was dropped on ${stageLabel(over.id)}.`
-          : `${titleOf(active.id)} was dropped. It did not move.`,
-      onDragCancel: ({ active }) => `Moving ${titleOf(active.id)} was cancelled. It did not move.`,
+          ? fmt(t.pipeline.srDropped, { title: titleOf(active.id), stage: t.stages[over.id] })
+          : fmt(t.pipeline.srDroppedNoMove, { title: titleOf(active.id) }),
+      onDragCancel: ({ active }) => fmt(t.pipeline.srCancelled, { title: titleOf(active.id) }),
     }),
-    [titleOf],
+    [titleOf, t],
   );
 
   const visible = React.useMemo(
@@ -438,7 +443,7 @@ export function PipelineView() {
       const item = items.find((i) => i.id === id);
       if (!item || item.stage === stage || columnOf(item.stage) === stage) return;
       if (item.stage === "publishing") {
-        toast.error("This item is publishing right now.");
+        toast.error(t.pipeline.toastPublishing);
         return;
       }
       if (item.failureAmbiguous && stage === "published") {
@@ -448,24 +453,24 @@ export function PipelineView() {
       }
       // Other moves of an ambiguous item are refused by the server; its reason is toasted by the store.
       if (stage === "scheduled" && !item.scheduledAt) {
-        toast.error("Pick a publish time first: open the item in Studio and use Schedule.");
+        toast.error(t.pipeline.toastPickTime);
         return;
       }
       void dispatch({ type: "item.setStage", id, stage }).then((ok) => {
-        if (ok) toast.success(`Moved “${item.title}” to ${stageLabel(stage)}`);
+        if (ok) toast.success(fmt(t.pipeline.toastMoved, { title: item.title, stage: t.stages[stage] }));
       });
     },
-    [items, dispatch],
+    [items, dispatch, t],
   );
 
   const remove = React.useCallback(
     (id: string) => {
       const item = items.find((i) => i.id === id);
       void dispatch({ type: "item.delete", id }).then((ok) => {
-        if (ok) toast.success(item ? `Deleted “${item.title}”` : "Item deleted");
+        if (ok) toast.success(item ? fmt(t.pipeline.toastDeleted, { title: item.title }) : t.pipeline.toastItemDeleted);
       });
     },
-    [items, dispatch],
+    [items, dispatch, t],
   );
 
   const markPublished = () => {
@@ -473,7 +478,7 @@ export function PipelineView() {
     if (!markItem) return;
     const { id, title } = markItem;
     void dispatch({ type: "item.setStage", id, stage: "published" }).then((ok) => {
-      if (ok) toast.success(`Marked “${title}” as published`);
+      if (ok) toast.success(fmt(t.pipeline.toastMarked, { title }));
     });
   };
 
@@ -492,12 +497,9 @@ export function PipelineView() {
     <div className="space-y-8">
       <section className="reveal space-y-6">
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-muted-foreground">Workflow</p>
-          <PageTitle>Pipeline</PageTitle>
-          <p className="text-sm text-muted-foreground">
-            Drag a card, or focus its handle and press Space, to move it to another stage. Changes save
-            instantly.
-          </p>
+          <p className="text-xs font-semibold text-muted-foreground">{t.pipeline.eyebrow}</p>
+          <PageTitle>{t.pipeline.title}</PageTitle>
+          <p className="text-sm text-muted-foreground">{t.pipeline.intro}</p>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -506,22 +508,22 @@ export function PipelineView() {
               <StatCard
                 key={s.key}
                 icon={STAGE_STAT_ICONS[s.key]}
-                label={s.label}
+                label={t.stages[s.key]}
                 value={byStage[s.key].length}
               />
             ))}
           </div>
-          <div role="group" aria-label="Filter by platform" className="inline-flex items-center gap-1 rounded-md border border-border bg-card p-1">
+          <div role="group" aria-label={t.pipeline.filterLabel} className="inline-flex items-center gap-1 rounded-md border border-border bg-card p-1">
             {(["all", "instagram", "threads"] as const).map((p) => (
               <Button
                 key={p}
                 size="sm"
                 variant={filter === p ? "default" : "ghost"}
                 aria-pressed={filter === p}
-                className="h-9 px-3 capitalize"
+                className="h-9 px-3"
                 onClick={() => setFilter(p)}
               >
-                {p}
+                {p === "all" ? t.pipeline.filterAll : platformMeta(p).label}
               </Button>
             ))}
           </div>
@@ -567,12 +569,12 @@ export function PipelineView() {
       <AmbiguousConfirmDialog
         open={markOpen}
         onOpenChange={setMarkOpen}
-        title="Mark as published?"
-        notice={markItem?.lastError ?? AMBIGUOUS_LOCKED_REASON}
-        consequence={`Only confirm if you can see the post on ${
-          markItem ? platformMeta(markItem.platform).label : "the platform"
-        }. Cadence will record it as published and stop treating it as failed.`}
-        confirmLabel="Mark published"
+        title={t.pipeline.markTitle}
+        notice={translateServerMessage(markItem?.lastError ?? AMBIGUOUS_LOCKED_REASON, t)}
+        consequence={fmt(t.pipeline.markConsequence, {
+          platform: markItem ? platformMeta(markItem.platform).label : t.pipeline.thePlatform,
+        })}
+        confirmLabel={t.pipeline.markConfirm}
         onConfirm={markPublished}
       />
     </div>

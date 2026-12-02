@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CURATED_UNSPLASH } from "../../lib/unsplashCurated";
 import type { ImageValue, UnsplashPhoto, UnsplashSearchFn } from "../../types";
+import { useT } from "@/lib/i18n/provider";
 
 export function UnsplashTab({
   onSelect, searchUnsplash,
@@ -15,6 +16,7 @@ export function UnsplashTab({
   const [curated, setCurated] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
+  const t = useT();
 
   const run = async () => {
     if (!q.trim() || !searchUnsplash) return;
@@ -37,12 +39,13 @@ export function UnsplashTab({
     <div className="space-y-3 p-4">
       <div className="flex gap-2">
         <Input
-          placeholder={searchUnsplash ? "Search Unsplash…" : "Curated picks (wire searchUnsplash for live search)"}
+          placeholder={searchUnsplash ? t.imagePicker.unsplashSearch : t.imagePicker.unsplashCurated}
+          aria-label={searchUnsplash ? t.imagePicker.unsplashSearch : t.imagePicker.unsplashCurated}
           value={q} disabled={!searchUnsplash}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && run()}
         />
-        <Button onClick={run} disabled={!searchUnsplash || busy} size="icon" aria-label="Search">
+        <Button onClick={run} disabled={!searchUnsplash || busy} size="icon" aria-label={t.imagePicker.search}>
           <Search className="h-4 w-4" />
         </Button>
       </div>
