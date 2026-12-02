@@ -464,6 +464,7 @@ export const en = {
     explainerTitle: "Connect an account to publish and sync",
     explainerBody: "Add the profile, then press {connect} to authorize Cadence through Meta (Instagram) or Threads. Once connected, Cadence publishes scheduled content on its own and {sync} pulls analytics. The app keys are set on the Convex deployment (see {path}).",
     explainerPath: "Admin Panel → Integrations",
+    explainerBodyMember: "An admin adds each profile and connects it through Meta (Instagram) or Threads. Once connected, Cadence publishes scheduled content on its own and {sync} pulls analytics. To add or reconnect an account, ask an admin of this workspace.",
     emptyTitle: "No accounts yet",
     emptyBody: "Add your first Instagram or Threads profile to get started.",
     noPlatformAccounts: "No {platform} accounts yet.",

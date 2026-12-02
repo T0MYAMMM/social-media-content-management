@@ -465,6 +465,7 @@ export const id: Dictionary = {
     explainerTitle: "Hubungkan akun untuk menerbitkan dan sinkronisasi",
     explainerBody: "Tambahkan profilnya, lalu tekan {connect} untuk mengotorisasi Cadence lewat Meta (Instagram) atau Threads. Setelah terhubung, Cadence menerbitkan konten terjadwal secara otomatis dan {sync} menarik data analitik. Key aplikasi diatur di deployment Convex (lihat {path}).",
     explainerPath: "Panel Admin → Integrasi",
+    explainerBodyMember: "Admin menambahkan setiap profil dan menghubungkannya lewat Meta (Instagram) atau Threads. Setelah terhubung, Cadence menerbitkan konten terjadwal secara otomatis dan {sync} menarik data analitik. Untuk menambah atau menghubungkan ulang akun, minta bantuan admin workspace ini.",
     emptyTitle: "Belum ada akun",
     emptyBody: "Tambahkan profil Instagram atau Threads pertamamu untuk mulai.",
     noPlatformAccounts: "Belum ada akun {platform}.",

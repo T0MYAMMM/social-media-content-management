@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { useAction, useQuery } from "convex/react";
 import {
@@ -24,6 +25,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { tokenStatus, type TokenStatus } from "@/convex/lib/accountTokens";
 import { useMetaConnect } from "@/components/templates/_shared/hooks/use-meta-connect";
+import { INTEGRATIONS_HREF } from "@/components/templates/_shared/admin-panel/feature-blocks";
 
 import {
   useAccounts,
@@ -456,10 +458,18 @@ export function AccountsView() {
           <div className="space-y-1">
             <p className="text-sm font-medium">{a.explainerTitle}</p>
             <p className="text-xs text-muted-foreground">
-              {rich(a.explainerBody, {
+              {/* Only admins can open Integrations; everyone else is told who connects accounts. */}
+              {rich(canManage ? a.explainerBody : a.explainerBodyMember, {
                 connect: <span className="font-medium text-foreground">{a.connect}</span>,
                 sync: <span className="font-medium text-foreground">{a.syncNow}</span>,
-                path: <span className="font-medium text-foreground">{a.explainerPath}</span>,
+                path: (
+                  <Link
+                    href={INTEGRATIONS_HREF}
+                    className="font-medium text-foreground underline underline-offset-2 hover:text-accent-ink"
+                  >
+                    {a.explainerPath}
+                  </Link>
+                ),
               })}
             </p>
           </div>

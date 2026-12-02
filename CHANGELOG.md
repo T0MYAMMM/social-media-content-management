@@ -93,6 +93,14 @@ All notable changes to Cadence. Format follows
 
 ### Fixed
 
+- **Social accounts explainer by role.** Admins get a link to Admin Panel ->
+  Integrations; editors and viewers, who can't open it, are told to ask an
+  admin to add or reconnect an account.
+
+- **Shell.** The topbar bell is hidden until something feeds it, and the
+  sidebar subtitle under the workspace name no longer says "Admin Panel" to
+  every role.
+
 - **Restore checks the whole backup first.** `backup:importAll` validates the
   snapshot (version, known tables, at most 4000 rows, every row against the
   schema) before deleting anything, and names the table and row of a bad row.
