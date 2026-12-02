@@ -8,6 +8,12 @@ All notable changes to Cadence. Format follows
 
 ### Added
 
+- **Public site tracker.** The marketing page records a page view on load and
+  a click on each main call to action (hero, pricing, integrations, closing)
+  through `siteAnalytics:track`. The session id is random and lives in
+  sessionStorage for one tab and one UTC day; bots are skipped, the dashboard
+  is never tracked, and a failed call is ignored.
+
 - **AI configuration data.** `aiConfig:overview` lists the allowed Claude
   models (one list in `convex/lib/aiModels.ts`: Haiku 4.5, the previous
   default, plus Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2) and the model

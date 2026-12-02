@@ -5,9 +5,11 @@ import { Instagram, AtSign, Zap, ShieldCheck, ArrowRight } from "lucide-react";
 import { Section, Eyebrow } from "./Section";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/provider";
+import { useTrackCta } from "./site-tracker";
 
 export function Integrations() {
   const c = useT().landing.integrations;
+  const trackCta = useTrackCta();
   return (
     <Section className="reveal">
       <div className="overflow-hidden rounded-2xl border border-border/60 bg-card p-8 shadow-[var(--shadow-soft)] sm:p-12">
@@ -29,7 +31,7 @@ export function Integrations() {
             </ul>
 
             <Button asChild className="mt-8 bg-brand text-brand-foreground hover:bg-brand/90">
-              <Link href="/dashboard">
+              <Link href="/dashboard" onClick={() => trackCta("integrations")}>
                 {c.cta}
                 <ArrowRight className="size-4" />
               </Link>

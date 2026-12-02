@@ -4,9 +4,11 @@ import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/provider";
+import { useTrackCta } from "./site-tracker";
 
 export function FinalCta() {
   const c = useT().landing.finalCta;
+  const trackCta = useTrackCta();
   return (
     <section className="mx-auto w-full max-w-6xl px-6 pb-24">
       <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-card px-6 py-16 text-center shadow-[var(--shadow-lift)] sm:px-12 sm:py-20">
@@ -31,7 +33,7 @@ export function FinalCta() {
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="bg-brand text-brand-foreground hover:bg-brand/90">
-              <Link href="/dashboard">
+              <Link href="/dashboard" onClick={() => trackCta("final")}>
                 {c.primary}
                 <ArrowRight className="size-4" />
               </Link>

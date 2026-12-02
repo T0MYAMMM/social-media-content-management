@@ -5,6 +5,7 @@ import { ArrowRight, Bot, Instagram, AtSign, Images, Sparkles } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { AppMock } from "./AppMock";
 import { useT } from "@/lib/i18n/provider";
+import { useTrackCta } from "./site-tracker";
 
 const TRUST = [
   { icon: Instagram, key: "instagram" },
@@ -15,6 +16,7 @@ const TRUST = [
 
 export function Hero() {
   const h = useT().landing.hero;
+  const trackCta = useTrackCta();
   return (
     <section className="relative overflow-hidden">
       {/* warm radial wash behind the hero */}
@@ -54,7 +56,7 @@ export function Hero() {
             style={{ ["--d" as string]: "0.18s" }}
           >
             <Button asChild size="lg" className="bg-brand text-brand-foreground hover:bg-brand/90">
-              <Link href="/dashboard">
+              <Link href="/dashboard" onClick={() => trackCta("hero")}>
                 {h.primary}
                 <ArrowRight className="size-4" />
               </Link>

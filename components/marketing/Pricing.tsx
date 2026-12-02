@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/provider";
+import { useTrackCta } from "./site-tracker";
 
 const TIERS = [
   { key: "solo", price: "$0", featured: false },
@@ -17,6 +18,7 @@ const TIERS = [
 
 export function Pricing() {
   const c = useT().landing.pricing;
+  const trackCta = useTrackCta();
   return (
     <Section id="pricing" className="reveal">
       <div className="mx-auto max-w-2xl text-center">
@@ -62,7 +64,7 @@ export function Pricing() {
               )}
               variant={tier.featured ? "default" : "outline"}
             >
-              <Link href="/dashboard">{c.tiers[tier.key].cta}</Link>
+              <Link href="/dashboard" onClick={() => trackCta("pricing")}>{c.tiers[tier.key].cta}</Link>
             </Button>
 
             <ul className="mt-7 space-y-3">
