@@ -5,8 +5,7 @@ import { useQuery } from "convex/react";
 import { CalendarClock } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
-import { eventTs, type CalendarStatus } from "@/convex/lib/contentViews";
-import { PAGE_SCAN_CAP } from "@/convex/lib/paging";
+import { AGENDA_CAP, eventTs, type CalendarStatus } from "@/convex/lib/contentViews";
 import { withId } from "@/components/templates/personal-brand/shared/store";
 import type { ContentItem, Platform } from "@/components/templates/personal-brand/shared/types";
 import { NumberedPagination } from "@/components/shared/numbered-pagination";
@@ -95,12 +94,13 @@ export function CalendarAgenda({
 
       <div className="space-y-3">
         {shown.capped && (
-          <p className="text-xs text-muted-foreground">{fmt(t.pagination.capped, { count: f.number(PAGE_SCAN_CAP) })}</p>
+          <p className="text-xs text-muted-foreground">{fmt(c.agendaCapped, { count: f.number(AGENDA_CAP) })}</p>
         )}
         <NumberedPagination
           page={shown.page}
           totalPages={shown.totalPages}
           total={shown.total}
+          totalCapped={shown.capped}
           pageSize={shown.pageSize}
           onPageChange={goToPage}
           onPageSizeChange={(size) => set({ size })}

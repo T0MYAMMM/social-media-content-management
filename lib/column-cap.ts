@@ -1,14 +1,24 @@
-// Pipeline column state kept on the client: how many cards a column asks the
-// server for, and which columns are collapsed (saved in localStorage).
+// Pipeline column state kept on the client: how many matches a column search
+// asks the server for, and which columns are collapsed (saved in localStorage).
+// Browsing a column is cursor-paged (hooks/use-cursor-pages.ts) and has no cap.
 // Tested in tests/column-cap.test.ts.
 
-import { BOARD_COLUMNS, COLUMN_MAX, COLUMN_STEP, type BoardColumn } from "@/convex/lib/contentViews";
+import { BOARD_COLUMNS, COLUMN_SEARCH_MAX, COLUMN_STEP, type BoardColumn } from "@/convex/lib/contentViews";
 
-export { COLUMN_STEP };
+export { COLUMN_SEARCH_MAX, COLUMN_STEP };
 
-/** The column size after one more "Load more". */
+/** The search size after one more "Load more". */
 export function nextLimit(current: number, step: number = COLUMN_STEP): number {
-  return Math.min(COLUMN_MAX, current + step);
+  return Math.min(COLUMN_SEARCH_MAX, current + step);
+}
+
+/**
+ * True when a column search can still load more: the server has more matches
+ * and the limit is below the cap. At the cap the column asks for a narrower
+ * search instead of showing a button that would do nothing.
+ */
+export function canLoadMoreMatches(limit: number, hasMore: boolean): boolean {
+  return hasMore && limit < COLUMN_SEARCH_MAX;
 }
 
 /** localStorage key of the collapsed columns. */

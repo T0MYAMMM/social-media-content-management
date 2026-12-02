@@ -1,11 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { COLUMN_STEP, nextLimit, parseCollapsed, toggleCollapsed } from "../lib/column-cap";
-import { COLUMN_MAX } from "../convex/lib/contentViews";
+import {
+  COLUMN_SEARCH_MAX,
+  COLUMN_STEP,
+  canLoadMoreMatches,
+  nextLimit,
+  parseCollapsed,
+  toggleCollapsed,
+} from "../lib/column-cap";
 
 describe("nextLimit", () => {
-  it("adds one step per Load more and stops at the column maximum", () => {
+  it("adds one step per Load more and stops at the search maximum", () => {
     expect(nextLimit(COLUMN_STEP)).toBe(COLUMN_STEP * 2);
-    expect(nextLimit(COLUMN_MAX - 5)).toBe(COLUMN_MAX);
+    expect(nextLimit(COLUMN_SEARCH_MAX - 5)).toBe(COLUMN_SEARCH_MAX);
+  });
+});
+
+describe("canLoadMoreMatches", () => {
+  it("offers more matches only below the cap", () => {
+    expect(canLoadMoreMatches(COLUMN_STEP, true)).toBe(true);
+    expect(canLoadMoreMatches(COLUMN_STEP, false)).toBe(false);
+    // At the cap the button would do nothing, so the column shows a hint instead.
+    expect(canLoadMoreMatches(COLUMN_SEARCH_MAX, true)).toBe(false);
   });
 });
 

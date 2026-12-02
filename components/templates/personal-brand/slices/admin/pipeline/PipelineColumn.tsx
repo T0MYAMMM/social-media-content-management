@@ -12,8 +12,9 @@ import { useMediaByIds } from "@/components/templates/personal-brand/shared/use-
 import type { ContentItem, Platform, Stage } from "@/components/templates/personal-brand/shared/types";
 import { StageGlyph } from "@/components/shared/stage-glyph";
 import { Button } from "@/components/ui/button";
+import { useCursorPages } from "@/hooks/use-cursor-pages";
 import { useLastResult } from "@/hooks/use-list-params";
-import { COLUMN_STEP, nextLimit } from "@/lib/column-cap";
+import { COLUMN_SEARCH_MAX, COLUMN_STEP, canLoadMoreMatches, nextLimit } from "@/lib/column-cap";
 import { cn } from "@/lib/utils";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
@@ -23,11 +24,47 @@ import { stageMark } from "./shared";
 export type ColumnCount = { count: number; capped: boolean };
 
 /**
+ * A column's cards: cursor pages of COLUMN_STEP while browsing (every card is
+ * reachable), or the best matches while searching (up to COLUMN_SEARCH_MAX,
+ * then `atCap`). Nothing loads while the column is collapsed.
+ */
+function useColumnCards(column: BoardColumn, platform: Platform | undefined, search: string | undefined, collapsed: boolean) {
+  const browse = useCursorPages(
+    api.contentViews.column,
+    collapsed || search ? "skip" : { column, platform },
+    COLUMN_STEP,
+  );
+  const [limit, setLimit] = React.useState(COLUMN_STEP);
+  const searchResult = useQuery(
+    api.contentViews.columnSearch,
+    collapsed || !search ? "skip" : { column, platform, search, limit },
+  );
+  const shownSearch = useLastResult(searchResult);
+
+  if (search) {
+    return {
+      rows: shownSearch?.items,
+      canLoadMore: canLoadMoreMatches(limit, shownSearch?.hasMore ?? false),
+      loadingMore: searchResult === undefined,
+      atCap: Boolean(shownSearch?.hasMore) && !canLoadMoreMatches(limit, true),
+      loadMore: () => setLimit((l) => nextLimit(l)),
+    };
+  }
+  return {
+    rows: browse.status === "LoadingFirstPage" ? undefined : browse.results,
+    canLoadMore: browse.status === "CanLoadMore" || browse.status === "LoadingMore",
+    loadingMore: browse.status === "LoadingMore",
+    atCap: false,
+    loadMore: browse.loadMore,
+  };
+}
+
+/**
  * One Pipeline column. It loads its own cards from the server, COLUMN_STEP at
- * a time ("Load more" asks for the next step), and nothing while collapsed.
+ * a time ("Load more" asks for the next page), and nothing while collapsed.
  * The whole column is the drop target, so a collapsed column still takes drops.
  * The parent remounts it (via `key`) when the filters change, which starts the
- * column over at one step.
+ * column over at one page.
  */
 export function PipelineColumn({
   stage,
@@ -54,11 +91,9 @@ export function PipelineColumn({
   const { setNodeRef, isOver } = useDroppable({ id: stage });
   const { t, f } = useI18n();
   const p = t.pipeline;
-  const [limit, setLimit] = React.useState(COLUMN_STEP);
-
-  const result = useQuery(api.contentViews.column, collapsed ? "skip" : { column: stage, platform, search, limit });
-  const shown = useLastResult(result);
-  const items = React.useMemo(() => withId<ContentItem>(shown?.items), [shown]);
+  const cards = useColumnCards(stage, platform, search, collapsed);
+  const rows = cards.rows;
+  const items = React.useMemo(() => withId<ContentItem>(rows), [rows]);
   const thumbIds = React.useMemo(
     () => items.flatMap((i) => (i.mediaAssetIds[0] ? [i.mediaAssetIds[0]] : [])),
     [items],
@@ -129,7 +164,7 @@ export function PipelineColumn({
           </div>
           <ThumbsContext.Provider value={thumbs}>
             <div className="flex min-h-40 flex-1 flex-col gap-2">
-              {shown === undefined ? (
+              {rows === undefined ? (
                 <div className="h-40 animate-pulse rounded-lg bg-background/60" aria-label={t.common.loading} />
               ) : items.length === 0 ? (
                 <p className="grid flex-1 place-items-center rounded-lg border border-dashed border-line-strong px-2 py-6 text-center text-sm text-muted-foreground">
@@ -142,22 +177,28 @@ export function PipelineColumn({
               )}
             </div>
           </ThumbsContext.Provider>
-          {shown?.hasMore && (
+          {(cards.canLoadMore || cards.atCap) && (
             <div className="mt-2 space-y-1 text-center">
               {count && (
                 <p className="text-xs text-muted-foreground">
                   {fmt(p.shownOf, { shown: f.number(items.length), total: countText })}
                 </p>
               )}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full"
-                disabled={result === undefined}
-                onClick={() => setLimit((l) => nextLimit(l))}
-              >
-                {result === undefined ? t.common.loading : p.loadMore}
-              </Button>
+              {cards.atCap ? (
+                <p className="px-2 text-xs text-muted-foreground">
+                  {fmt(p.searchCapped, { count: f.number(COLUMN_SEARCH_MAX) })}
+                </p>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full"
+                  disabled={cards.loadingMore}
+                  onClick={cards.loadMore}
+                >
+                  {cards.loadingMore ? t.common.loading : p.loadMore}
+                </Button>
+              )}
             </div>
           )}
         </>

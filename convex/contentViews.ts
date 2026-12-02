@@ -1,28 +1,39 @@
 import { ConvexError, v } from "convex/values";
+import { paginationOptsValidator, type IndexRange, type PaginationResult } from "convex/server";
 import { query, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { PLATFORM } from "./schema";
 import { requireRole } from "./lib/auth";
-import { COUNT_BADGE_CAP, PAGE_SCAN_CAP, cappedCount, pageWindow, searchText, slicePage } from "./lib/paging";
+import { COUNT_BADGE_CAP, cappedCount, pageWindow, searchText, slicePage } from "./lib/paging";
 import {
+  AGENDA_CAP,
   BOARD_COLUMNS,
   COLUMN_COUNT_CAP,
   DAY_ITEM_CAP,
+  DRAFT_LANES,
   MONTH_EVENT_CAP,
+  PINNED_PAGE_MAX,
   PLATFORMS,
   calendarField,
   calendarStages,
+  columnLanes,
   columnLimit,
   columnSegments,
+  decodeCursor,
   eventTs,
   isValidRange,
   mergeByField,
   mergeSearchHits,
   sortByEventTs,
+  takePage,
   type BoardColumn,
   type CalendarStatus,
+  type Lane,
+  type LaneRow,
   type Platform,
+  type Position,
   type Segment,
+  type SortField,
   type Stage,
 } from "./lib/contentViews";
 
@@ -74,12 +85,100 @@ function stageRows(
     .order(order);
 }
 
-/** The first `limit` rows of a segment across the platforms, in the segment's order. */
-async function readSegment(ctx: QueryCtx, seg: Segment, platforms: readonly Platform[], limit: number) {
-  const lists = await Promise.all(
-    platforms.map((p) => stageRows(ctx, p, seg.stage, seg.field, seg.order).take(limit)),
-  );
-  return mergeByField(lists, seg.field, seg.order, limit);
+// ---------------------------------------------------------------------------
+// Cursor pages: rows after a position, read lane by lane
+// ---------------------------------------------------------------------------
+
+const INDEX_BY_FIELD = {
+  createdAt: "by_platform_stage_createdAt",
+  scheduledAt: "by_platform_stage_scheduledAt",
+  publishedAt: "by_platform_stage_publishedAt",
+} as const;
+
+/** The index range builder after `platform` and `stage`, typed loosely so one helper serves all three indexes. */
+type SortRange = {
+  eq(field: string, value: unknown): SortRange;
+  gt(field: string, value: unknown): SortRange;
+  gte(field: string, value: unknown): SortRange;
+  lt(field: string, value: unknown): SortRange;
+};
+
+/** One platform's rows of one stage in `field` order, narrowed by `narrow`. */
+function sortedRows(
+  ctx: QueryCtx,
+  platform: Platform,
+  stage: Stage,
+  field: SortField,
+  order: "asc" | "desc",
+  narrow: (q: SortRange) => SortRange,
+) {
+  return ctx.db
+    .query("contentItems")
+    .withIndex(INDEX_BY_FIELD[field] as "by_platform_stage_createdAt", (q) => {
+      const base = (q as unknown as SortRange).eq("platform", platform).eq("stage", stage);
+      return narrow(base) as unknown as IndexRange;
+    })
+    .order(order);
+}
+
+/**
+ * Up to `limit` rows of one platform and stage that come after `after` in
+ * (`field`, creation time) order: first the rest of the rows sharing its
+ * value, then the rows past it. Two exact index ranges, so nothing is skipped.
+ */
+async function rowsAfter(
+  ctx: QueryCtx,
+  platform: Platform,
+  stage: Stage,
+  lane: Lane,
+  after: Position | null,
+  limit: number,
+): Promise<Item[]> {
+  const { field, order } = lane;
+  if (!after) return sortedRows(ctx, platform, stage, field, order, (q) => q).take(limit);
+  const step = order === "asc" ? "gt" : "lt";
+  const value = after.value ?? undefined;
+  const same = await sortedRows(ctx, platform, stage, field, order, (q) =>
+    q.eq(field, value)[step]("_creationTime", after.ct),
+  ).take(limit);
+  if (same.length >= limit) return same;
+  // A missing value sorts first: in descending order nothing comes after it,
+  // in ascending order every row with a value does.
+  if (value === undefined && order === "desc") return same;
+  const rest = await sortedRows(ctx, platform, stage, field, order, (q) =>
+    value === undefined ? q.gte(field, Number.NEGATIVE_INFINITY) : q[step](field, value),
+  ).take(limit - same.length);
+  return [...same, ...rest];
+}
+
+/**
+ * One page of a lane-ordered view (see takePage). Reads lane by lane from the
+ * start cursor, at most numItems + 1 rows per stage and platform (a pinned
+ * page: up to its end cursor, at most PINNED_PAGE_MAX + 1).
+ */
+async function readPage(
+  ctx: QueryCtx,
+  lanes: readonly Lane[],
+  platform: Platform | undefined,
+  opts: { numItems: number; cursor: string | null; endCursor?: string | null },
+): Promise<PaginationResult<Item>> {
+  const numItems = Math.min(PINNED_PAGE_MAX, Math.max(1, Math.floor(opts.numItems) || 1));
+  const start = decodeCursor(opts.cursor, lanes.length);
+  const end = decodeCursor(opts.endCursor, lanes.length);
+  const want = end ? PINNED_PAGE_MAX : numItems;
+  const read: LaneRow<Item>[] = [];
+  for (let i = start?.lane ?? 0; i < lanes.length; i++) {
+    if (end && i > end.lane) break;
+    const lane = lanes[i];
+    const after = start && start.lane === i ? start : null;
+    const limit = want + 1 - read.length;
+    const lists = await Promise.all(
+      lane.stages.flatMap((stage) => platformsFor(platform).map((p) => rowsAfter(ctx, p, stage, lane, after, limit))),
+    );
+    read.push(...mergeByField(lists, lane.field, lane.order, limit).map((row) => ({ row, lane: i })));
+    if (read.length > want) break;
+  }
+  return takePage(read, lanes, numItems, { cursor: opts.cursor, end });
 }
 
 /** Title then caption hits for one stage, read from the search indexes. */
@@ -107,7 +206,7 @@ async function countColumn(
   for (const seg of columnSegments(column)) {
     if (text) {
       const hits = await searchStage(ctx, seg.stage, platform, text, cap + 1 - seen);
-      seen += mergeSearchHits(hits, cap + 1).items.length;
+      seen += mergeSearchHits(hits, cap + 1, text).items.length;
     } else {
       for (const p of platformsFor(platform)) {
         seen += (await stageRows(ctx, p, seg.stage, seg.field, seg.order).take(cap + 1 - seen)).length;
@@ -124,36 +223,66 @@ async function countColumn(
 // ---------------------------------------------------------------------------
 
 /**
- * One Pipeline column: its first `limit` cards in column order (see
- * columnSegments), or the best search matches when `search` is set.
- * "Load more" asks again with a larger limit, so the column stays live.
+ * One page of a Pipeline column in column order (see columnSegments). Cursor
+ * pages, so "Load more" reaches every card however long the column is; the
+ * client pins each loaded page to its end cursor (hooks/use-cursor-pages.ts).
  */
 export const column = query({
   args: {
     column: COLUMN,
     platform: v.optional(PLATFORM),
-    search: v.optional(v.string()),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, args): Promise<PaginationResult<Item>> => {
+    await requireRole(ctx, "viewer");
+    return readPage(ctx, columnLanes(args.column), args.platform, args.paginationOpts);
+  },
+});
+
+/**
+ * A Pipeline column's search: the best `limit` matches (title hits first) that
+ * contain every word of `search`. Relevance order cannot be cursor-paged, so
+ * "Load more" asks again with a larger limit, up to COLUMN_SEARCH_MAX.
+ */
+export const columnSearch = query({
+  args: {
+    column: COLUMN,
+    platform: v.optional(PLATFORM),
+    search: v.string(),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args): Promise<{ items: Item[]; hasMore: boolean }> => {
     await requireRole(ctx, "viewer");
     const limit = columnLimit(args.limit);
     const text = searchText(args.search);
-    const segments = columnSegments(args.column);
-
-    if (text) {
-      const lists: Item[][] = [];
-      for (const seg of segments) lists.push(...(await searchStage(ctx, seg.stage, args.platform, text, limit + 1)));
-      return mergeSearchHits(lists, limit);
+    if (!text) return { items: [], hasMore: false };
+    const lists: Item[][] = [];
+    for (const seg of columnSegments(args.column)) {
+      lists.push(...(await searchStage(ctx, seg.stage, args.platform, text, limit + 1)));
     }
+    return mergeSearchHits(lists, limit, text);
+  },
+});
 
-    const items: Item[] = [];
-    for (const seg of segments) {
-      const want = limit + 1 - items.length;
-      if (want <= 0) break;
-      items.push(...(await readSegment(ctx, seg, platformsFor(args.platform), want)));
-    }
-    return { items: items.slice(0, limit), hasMore: items.length > limit };
+// ---------------------------------------------------------------------------
+// Studio
+// ---------------------------------------------------------------------------
+
+/** One page of Studio's drafts (every stage but published), newest first. */
+export const drafts = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, args): Promise<PaginationResult<Item>> => {
+    await requireRole(ctx, "viewer");
+    return readPage(ctx, DRAFT_LANES, undefined, args.paginationOpts);
+  },
+});
+
+/** One content item, or null when it is gone (Studio keeps the open item after it publishes). */
+export const item = query({
+  args: { id: v.id("contentItems") },
+  handler: async (ctx, { id }) => {
+    await requireRole(ctx, "viewer");
+    return await ctx.db.get(id);
   },
 });
 
@@ -292,14 +421,37 @@ export const calendarDay = query({
   },
 });
 
-/** The Agenda: one numbered page of the range's items, earliest first. */
+/** The first `limit` items of the range by Calendar time, read from every stage and platform. */
+async function readEarliest(
+  ctx: QueryCtx,
+  args: { start: number; end: number; platform?: Platform; status?: CalendarStatus },
+  limit: number,
+): Promise<Item[]> {
+  const range = { start: args.start, end: args.end };
+  const lists = await Promise.all(
+    calendarStages(args.status).flatMap((stage) =>
+      platformsFor(args.platform).map((p) => stageRows(ctx, p, stage, calendarField(stage), "asc", range).take(limit)),
+    ),
+  );
+  return sortByEventTs(lists.flat()).slice(0, limit);
+}
+
+/**
+ * The Agenda: one numbered page of the range's items, earliest first. The
+ * total is exact up to AGENDA_CAP ("200+" past it), so a page change reads at
+ * most AGENDA_CAP + 1 rows; past the cap the page's rows are read again from
+ * every stage so they stay in time order.
+ */
 export const agenda = query({
   args: { ...RANGE_ARGS, page: v.optional(v.number()), pageSize: v.optional(v.number()) },
   handler: async (ctx, args) => {
     await requireRole(ctx, "viewer");
     const win = pageWindow(args.page, args.pageSize);
-    // cap + 1 rows tell slicePage whether the total passed the cap.
-    const { rows, capped } = await readRange(ctx, args, PAGE_SCAN_CAP + 1);
-    return slicePage(rows, win, { scanCapped: capped });
+    const { rows, capped } = await readRange(ctx, args, AGENDA_CAP);
+    const page = slicePage(rows, win, { cap: AGENDA_CAP, scanCapped: capped });
+    if (!capped) return page;
+    const end = Math.min(win.end, AGENDA_CAP);
+    const earliest = await readEarliest(ctx, args, end);
+    return { ...page, items: earliest.slice(win.start, end) };
   },
 });

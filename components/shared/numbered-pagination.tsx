@@ -32,6 +32,7 @@ export function NumberedPagination({
   pageSizeOptions = PAGE_SIZE_OPTIONS,
   pageSizeLabel,
   compact = false,
+  totalCapped = false,
   className,
 }: {
   page: number;
@@ -46,6 +47,8 @@ export function NumberedPagination({
   pageSizeLabel?: string;
   /** Narrow places (a side rail, a dialog): only the current page between previous and next. */
   compact?: boolean;
+  /** The total is a lower bound (the query stopped counting): shown as "200+". */
+  totalCapped?: boolean;
   className?: string;
 }) {
   const { t, f } = useI18n();
@@ -65,7 +68,11 @@ export function NumberedPagination({
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
         <p aria-live="polite">
-          {fmt(p.range, { start: f.number(start), end: f.number(end), total: f.number(total) })}
+          {fmt(p.range, {
+            start: f.number(start),
+            end: f.number(end),
+            total: totalCapped ? fmt(p.countCapped, { count: f.number(total) }) : f.number(total),
+          })}
         </p>
         {onPageSizeChange && (
           <div className="flex items-center gap-2">
