@@ -40,7 +40,7 @@ import { SettingsHeader } from "@/components/settings/settings-parts";
 import { useMe } from "@/hooks/use-me";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Select,
   SelectContent,
@@ -163,47 +163,52 @@ function AccountCard({
   const a = t.accounts;
   const followers = f.compact(account.followers);
   const following = f.compact(account.following);
+  const handle = account.handle.replace(/^@/, "");
+  const name = account.displayName || handle;
+  // Fixed order on every card: identity, badges, stats, meta, then the actions
+  // pinned to the bottom so cards in one grid row line up.
   return (
-    <div className="rounded-lg border border-border/60 bg-card p-4 transition hover:border-border">
-      <div className="flex items-start gap-3">
+    <div className="flex h-full min-w-0 flex-col rounded-lg border border-border/60 bg-card p-4 transition hover:border-border">
+      <div className="flex min-w-0 items-center gap-3">
         <Avatar className="size-11 shrink-0">
-          {account.avatarUrl ? <AvatarImage src={account.avatarUrl} alt={account.displayName} /> : null}
-          <AvatarFallback>{initials(account.displayName || account.handle)}</AvatarFallback>
+          {account.avatarUrl ? <AvatarImage src={account.avatarUrl} alt={name} /> : null}
+          <AvatarFallback>{initials(name)}</AvatarFallback>
         </Avatar>
-
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-sm font-semibold">{account.displayName}</span>
-            <Badge variant="outline" className="gap-1 font-normal">
-              <Icon className="size-3" />
-              {label}
-            </Badge>
-            <ConnectionBadge status={status} expiresAt={account.tokenExpiresAt} now={now} />
-          </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">@{account.handle.replace(/^@/, "")}</p>
-
-          <div className="mt-3 flex items-center gap-4 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Users className="size-3.5" />
-              {rich(a.followers, { count: <span className="font-medium text-foreground">{followers}</span> })}
-            </span>
-            <span>
-              {rich(a.following, { count: <span className="font-medium text-foreground">{following}</span> })}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {account.lastSyncedAt ? fmt(a.syncedAgo, { when: f.relative(account.lastSyncedAt) }) : a.neverSynced}
-            {account.tokenExpiresAt && live ? fmt(a.validUntil, { date: f.date(account.tokenExpiresAt) }) : ""}
+          <p className="truncate text-sm font-semibold" title={name}>
+            {name}
           </p>
-          {status === "no_token" && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {fmt(a.connectWith, { provider: account.platform === "instagram" ? "Meta" : "Threads" })}
-            </p>
-          )}
-          {status === "expired" && (
-            <p className="mt-1 text-xs text-destructive">{a.expiredWarning}</p>
-          )}
+          <p className="truncate text-xs text-muted-foreground" title={`@${handle}`}>
+            @{handle}
+          </p>
         </div>
+      </div>
+
+      <div className="mt-3 flex min-w-0 items-center gap-2 overflow-hidden">
+        <Badge variant="outline" className="shrink-0 gap-1 font-normal">
+          <Icon className="size-3" />
+          {label}
+        </Badge>
+        <ConnectionBadge status={status} expiresAt={account.tokenExpiresAt} now={now} />
+      </div>
+
+      <div className="mt-3 flex items-center gap-4 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1">
+          <Users className="size-3.5" aria-hidden />
+          {rich(a.followers, { count: <span className="font-medium text-foreground">{followers}</span> })}
+        </span>
+        <span>{rich(a.following, { count: <span className="font-medium text-foreground">{following}</span> })}</span>
+      </div>
+
+      <div className="mt-1 flex-1 space-y-1 text-xs text-muted-foreground">
+        <p>
+          {account.lastSyncedAt ? fmt(a.syncedAgo, { when: f.relative(account.lastSyncedAt) }) : a.neverSynced}
+          {account.tokenExpiresAt && live ? fmt(a.validUntil, { date: f.date(account.tokenExpiresAt) }) : ""}
+        </p>
+        {status === "no_token" && (
+          <p>{fmt(a.connectWith, { provider: account.platform === "instagram" ? "Meta" : "Threads" })}</p>
+        )}
+        {status === "expired" && <p className="text-destructive">{a.expiredWarning}</p>}
       </div>
 
       {(canManage || canSync) && (
@@ -247,7 +252,7 @@ function AccountCard({
                 size="icon-sm"
                 className="text-muted-foreground hover:text-danger-text"
                 onClick={onDelete}
-                aria-label={fmt(a.removeHandle, { handle: account.handle.replace(/^@/, "") })}
+                aria-label={fmt(a.removeHandle, { handle })}
               >
                 <Trash2 className="size-3.5" />
               </Button>
@@ -256,6 +261,58 @@ function AccountCard({
         </div>
       )}
     </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Connect guide                                                              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * How connecting works, as three short steps. Admins get the way to
+ * Integrations (where the app keys live); everyone else is told who connects.
+ */
+function ConnectGuide({ canManage }: { canManage: boolean }) {
+  const a = useT().accounts;
+  const s = a.explainerSteps;
+  const steps = [
+    { title: s.add, body: s.addBody },
+    { title: s.connect, body: s.connectBody },
+    { title: s.sync, body: s.syncBody },
+  ];
+  return (
+    <Alert role="note" className="gap-y-3">
+      <ShieldCheck aria-hidden className="text-accent-ink" />
+      <AlertTitle className="line-clamp-none">{a.explainerTitle}</AlertTitle>
+      <AlertDescription className="gap-3">
+        <ol className="grid w-full gap-2 sm:grid-cols-3 sm:gap-4">
+          {steps.map((step, i) => (
+            <li key={step.title} className="flex min-w-0 gap-2.5">
+              <span
+                aria-hidden
+                className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-foreground tabular-nums"
+              >
+                {i + 1}
+              </span>
+              <span className="min-w-0 text-xs leading-relaxed">
+                <span className="block font-medium text-foreground">{step.title}</span>
+                {step.body}
+              </span>
+            </li>
+          ))}
+        </ol>
+        {canManage ? (
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <Link href={INTEGRATIONS_HREF}>
+              <Plug aria-hidden />
+              {a.explainerAction}
+            </Link>
+          </Button>
+        ) : (
+          <p className="text-xs">{a.explainerMember}</p>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -451,30 +508,7 @@ export function AccountsView() {
         </p>
       )}
 
-      {/* Explainer */}
-      <Card className="border-border/60 bg-accent/30">
-        <CardContent className="flex items-start gap-3 py-4">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand" />
-          <div className="space-y-1">
-            <p className="text-sm font-medium">{a.explainerTitle}</p>
-            <p className="text-xs text-muted-foreground">
-              {/* Only admins can open Integrations; everyone else is told who connects accounts. */}
-              {rich(canManage ? a.explainerBody : a.explainerBodyMember, {
-                connect: <span className="font-medium text-foreground">{a.connect}</span>,
-                sync: <span className="font-medium text-foreground">{a.syncNow}</span>,
-                path: (
-                  <Link
-                    href={INTEGRATIONS_HREF}
-                    className="font-medium text-foreground underline underline-offset-2 hover:text-accent-ink"
-                  >
-                    {a.explainerPath}
-                  </Link>
-                ),
-              })}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <ConnectGuide canManage={canManage} />
 
       {accounts.length === 0 ? (
         <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/60 bg-card/50 py-12 text-center">
