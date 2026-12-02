@@ -71,7 +71,7 @@ export function UsageSection({ usage }: { usage: Usage | undefined }) {
         />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card className="gap-0 py-0">
           <h3 className="border-b px-5 py-3 text-sm font-semibold">{c.perMember}</h3>
           {usage && usage.perUser.length === 0 ? (
