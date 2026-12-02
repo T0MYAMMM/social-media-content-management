@@ -6,6 +6,7 @@ import { guardAuthParams } from "./authGuard";
 import { acceptInviteOnSignup } from "./invites";
 import { writeAudit } from "./lib/auditWrite";
 import { withAuthorizeGuard } from "./lib/authorizeGuard";
+import { findUserByEmail } from "./lib/memberEmail";
 
 // Zero-config admin onboarding:
 // - Fresh clone (no admin yet, no ADMIN_SIGNUP_KEY set): the FIRST signup claims
@@ -18,7 +19,7 @@ import { withAuthorizeGuard } from "./lib/authorizeGuard";
 // There is no other way in. Existing members can always sign in.
 //
 // authGuard.ts checks every signup first (key, invite, lockout, existing
-// account), so `profile` below only shapes the user.
+// account) and normalises emails, so `profile` below only shapes the user.
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [
     withAuthorizeGuard(
@@ -44,10 +45,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       const email = args.profile.email as string | undefined;
       // Dedupe by email so re-signup doesn't create a twin.
       if (email) {
-        const existing = await ctx.db
-          .query("users")
-          .withIndex("email", (q) => q.eq("email", email))
-          .first();
+        const existing = await findUserByEmail(ctx.db, email);
         if (existing) return existing._id;
       }
 

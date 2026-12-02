@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { internalMutation } from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { findByCode } from "./invites";
 import { INVALID_EMAIL_MESSAGE, checkInviteForSignup, isValidEmail, normalizeEmail } from "./lib/invites";
@@ -7,7 +7,7 @@ import { findPasswordAccount, findUserByEmail } from "./lib/memberEmail";
 import type { AuthorizeCtx, AuthorizeParams } from "./lib/authorizeGuard";
 import { constantTimeEqual, decideSignup, isSignupLocked, withFailure } from "./lib/signupGuard";
 
-// Checks that run before the Password provider handles a signup
+// Checks that run before the Password provider handles a sign-in or signup
 // (wired up in convex/auth.ts). They need the database, which the provider's
 // `profile` hook does not have, so they run as internal functions called from
 // the provider's `authorize` action.
@@ -59,7 +59,16 @@ export const checkSignUp = internalMutation({
   },
 });
 
-/** Check the params of a signup; throws a user-facing error to refuse. */
+/** The stored account id to sign in with: older accounts may be mixed-case. */
+export const signInAccountId = internalQuery({
+  args: { email: v.string() },
+  handler: async (ctx, { email }): Promise<string> => {
+    const account = await findPasswordAccount(ctx.db, email);
+    return account?.providerAccountId ?? normalizeEmail(email);
+  },
+});
+
+/** Check and normalise the params of a sign-in or signup; throws a user-facing error to refuse. */
 export async function guardAuthParams(params: AuthorizeParams, ctx: AuthorizeCtx): Promise<AuthorizeParams> {
   if (params.flow === "signUp") {
     const email = normalizeEmail(typeof params.email === "string" ? params.email : "");
@@ -73,7 +82,11 @@ export async function guardAuthParams(params: AuthorizeParams, ctx: AuthorizeCtx
       keyOk,
     });
     if (!result.ok) throw new ConvexError(result.message);
-    return { ...params, inviteCode: inviteCode || undefined };
+    return { ...params, email, inviteCode: inviteCode || undefined };
+  }
+  if (params.flow === "signIn" && typeof params.email === "string") {
+    const email: string = await ctx.runQuery(internal.authGuard.signInAccountId, { email: params.email });
+    return { ...params, email };
   }
   return params;
 }

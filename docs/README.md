@@ -217,7 +217,8 @@ who has the key; this is how more admins are invited (`convex/auth.ts`).
 the key (compared in constant time) or invite first, then whether the email
 already has an account, which is refused (sign in instead) without checking
 its password. Wrong setup keys and invite codes count toward a site-wide
-lockout of 20 per hour. The
+lockout of 20 per hour. Emails are stored lowercase; sign-in still finds
+older mixed-case accounts. The
 README also documents running against an anonymous local Convex backend with
 no account.
 

@@ -12,6 +12,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireRole, requireRoleInAction } from "./lib/auth";
 import { writeAudit } from "./lib/auditWrite";
+import { findUserByEmail } from "./lib/memberEmail";
 import { canInvite, type AssignableRole } from "./lib/roles";
 import {
   ALREADY_MEMBER_MESSAGE,
@@ -106,7 +107,7 @@ export const insert = internalMutation({
     }
     const email = normalizeEmail(rawEmail);
     if (!isValidEmail(email)) throw new ConvexError(INVALID_EMAIL_MESSAGE);
-    if (await isMemberEmail(ctx, rawEmail, email)) throw new ConvexError(ALREADY_MEMBER_MESSAGE);
+    if (await findUserByEmail(ctx.db, rawEmail)) throw new ConvexError(ALREADY_MEMBER_MESSAGE);
 
     // One live invite per email: a new one replaces any still pending.
     const now = Date.now();
@@ -137,17 +138,6 @@ export const insert = internalMutation({
     return { inviteId, email, expiresAt };
   },
 });
-
-async function isMemberEmail(ctx: MutationCtx, ...emails: string[]): Promise<boolean> {
-  for (const email of new Set(emails.map((e) => e.trim()))) {
-    const hit = await ctx.db
-      .query("users")
-      .withIndex("email", (q) => q.eq("email", email))
-      .first();
-    if (hit) return true;
-  }
-  return false;
-}
 
 /** Revoke a pending invite. Admins can only revoke invites they could have created. */
 export const revoke = mutation({

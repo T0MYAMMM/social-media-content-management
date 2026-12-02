@@ -1,6 +1,7 @@
 import { action, query } from "./_generated/server";
 import { createAccount } from "@convex-dev/auth/server";
 import { api } from "./_generated/api";
+import { normalizeEmail } from "./lib/invites";
 
 // Onboarding state for the admin UI. Public (no PII) so the login form and the
 // dashboard setup banner can adapt before/after sign-in.
@@ -32,7 +33,7 @@ export const status = query({
 export const bootstrapAdmin = action({
   args: {},
   handler: async (ctx) => {
-    const email = process.env.ADMIN_EMAIL;
+    const email = normalizeEmail(process.env.ADMIN_EMAIL ?? "");
     const password = process.env.ADMIN_PASSWORD;
     if (!email || !password) return { ok: false, reason: "no-env" as const };
     const s = await ctx.runQuery(api.setup.status, {});
