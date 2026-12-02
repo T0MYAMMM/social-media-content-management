@@ -52,3 +52,30 @@ export function hourOptions(twelveHour: boolean, pm: boolean): number[] {
 export function hourLabel(hour: number, twelveHour: boolean): string {
   return twelveHour ? String(hour % 12 || 12) : String(hour).padStart(2, "0");
 }
+
+/**
+ * The one option of a time column that Tab lands on: the last focused one,
+ * else the selected one, else the first enabled one (null when all are disabled).
+ */
+export function rovingStop(enabled: readonly number[], focused: number | null, selected: number | null): number | null {
+  if (focused !== null && enabled.includes(focused)) return focused;
+  if (selected !== null && enabled.includes(selected)) return selected;
+  return enabled[0] ?? null;
+}
+
+/** The index a key moves to within `count` options from `current` (-1: none yet), or null for other keys. */
+export function rovingTarget(key: string, current: number, count: number): number | null {
+  if (count === 0) return null;
+  switch (key) {
+    case "ArrowDown":
+      return current < 0 ? 0 : Math.min(count - 1, current + 1);
+    case "ArrowUp":
+      return current < 0 ? count - 1 : Math.max(0, current - 1);
+    case "Home":
+      return 0;
+    case "End":
+      return count - 1;
+    default:
+      return null;
+  }
+}

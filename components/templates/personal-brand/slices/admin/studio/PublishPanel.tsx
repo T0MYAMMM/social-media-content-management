@@ -70,7 +70,8 @@ export function PublishPanel({
     setConfirmOpen(true);
   };
   // Browser-only values; this panel only renders client-side (behind the admin gate).
-  const [minValue] = React.useState(() => Date.now());
+  // `min` for the picker: now, refreshed each time the picker opens.
+  const [minValue, setMinValue] = React.useState(() => Date.now());
   const [tz] = React.useState(() => timezoneLabel(new Date(), p.localTime));
 
   // Follow server-side changes to the schedule (e.g. publish-now moved it).
@@ -237,6 +238,7 @@ export function PublishPanel({
               id="studio-schedule"
               value={when}
               min={minValue}
+              onOpenChange={(open) => open && setMinValue(Date.now())}
               onChange={setWhen}
               hint={fmt(p.timezone, { tz })}
             />

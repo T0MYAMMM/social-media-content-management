@@ -10,6 +10,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   clampToMin,
   ceilToStep,
+  rovingStop,
+  rovingTarget,
   dayPeriodLabels,
   hourLabel,
   hourOptions,
@@ -45,6 +47,7 @@ export function DateTimePicker({
   minuteStep = 5,
   hint,
   disabled = false,
+  onOpenChange,
   className,
 }: {
   id?: string;
@@ -55,14 +58,16 @@ export function DateTimePicker({
   minuteStep?: number;
   hint?: React.ReactNode;
   disabled?: boolean;
+  /** Called when the popover opens or closes (e.g. to refresh `min` to the current time). */
+  onOpenChange?: (open: boolean) => void;
   className?: string;
 }) {
   const { t, f, locale } = useI18n();
   const d = t.dateTimePicker;
   const hintId = React.useId();
   const [open, setOpen] = React.useState(false);
-  // Mount time: the day the time columns act on before a date is picked.
-  const [fallbackTs] = React.useState(() => min ?? Date.now());
+  // The day the time columns act on before a date is picked: now (or `min`), refreshed on open.
+  const [fallbackTs, setFallbackTs] = React.useState(() => min ?? Date.now());
   const [month, setMonth] = React.useState<Date>(() => new Date(value ?? fallbackTs));
 
   const twelveHour = React.useMemo(() => uses12HourClock(f.tag), [f.tag]);
@@ -113,7 +118,12 @@ export function DateTimePicker({
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (next) setMonth(new Date(value ?? fallbackTs));
+          onOpenChange?.(next);
+          if (next) {
+            const now = Math.max(currentTime(), min ?? 0);
+            setFallbackTs(now);
+            setMonth(new Date(value ?? now));
+          }
         }}
       >
         <PopoverTrigger asChild>
@@ -130,8 +140,14 @@ export function DateTimePicker({
             <ChevronDown aria-hidden className="ml-1 text-muted-foreground" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] overflow-hidden p-0">
-          <div className="flex flex-col sm:flex-row">
+        {/* Always inside the viewport: it flips or shifts to fit, and past the space
+            left it scrolls inside (header first) while the actions stay in view. */}
+        <PopoverContent
+          align="start"
+          collisionPadding={8}
+          className="flex max-h-(--radix-popover-content-available-height) w-auto max-w-[calc(100vw-1rem)] flex-col overflow-hidden p-0"
+        >
+          <div className="flex min-h-0 flex-col overflow-y-auto overscroll-contain sm:flex-row">
             <Calendar
               mode="single"
               required
@@ -158,7 +174,7 @@ export function DateTimePicker({
                   </span>
                 )}
               </div>
-              <div className="relative h-40 sm:h-auto sm:flex-1">
+              <div className="relative h-40 shrink-0 sm:h-auto sm:flex-1">
                 <div className="flex h-full gap-1 px-2 pb-2 sm:absolute sm:inset-0">
                   <TimeColumn
                     label={d.hour}
@@ -202,7 +218,7 @@ export function DateTimePicker({
               </div>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2">
             <Button
               type="button"
               variant="ghost"
@@ -235,7 +251,11 @@ export function DateTimePicker({
   );
 }
 
-/** One scrollable column of time parts; the chosen one is kept centred in view. */
+/**
+ * One scrollable column of time parts; the chosen one is kept centred in view.
+ * One tab stop per column (roving tabindex): Tab moves between the calendar,
+ * the columns and the actions; arrow keys, Home and End move within a column.
+ */
 function TimeColumn({
   label,
   options,
@@ -250,6 +270,7 @@ function TimeColumn({
   onPick: (value: number) => void;
 }) {
   const listRef = React.useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = React.useState<number | null>(null);
   React.useEffect(() => {
     if (!open) return;
     const list = listRef.current;
@@ -258,12 +279,26 @@ function TimeColumn({
     if (list && el) list.scrollTop = el.offsetTop - list.clientHeight / 2 + el.clientHeight / 2;
   }, [open, selected]);
 
+  const enabled = options.filter((o) => !o.disabled).map((o) => o.value);
+  const tabStop = rovingStop(enabled, focused, selected);
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const current = enabled.indexOf(focused ?? tabStop ?? Number.NaN);
+    const next = rovingTarget(e.key, current, enabled.length);
+    if (next === null) return;
+    e.preventDefault();
+    const value = enabled[next];
+    setFocused(value);
+    listRef.current?.querySelector<HTMLElement>(`[data-value="${value}"]`)?.focus();
+  };
+
   return (
     <div
       ref={listRef}
       role="group"
       aria-label={label}
-      className="relative flex min-w-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain [scrollbar-width:none]"
+      onKeyDown={onKeyDown}
+      className="relative flex min-w-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain p-0.5 [scrollbar-width:none]"
     >
       {options.map((o) => {
         const active = o.value === selected;
@@ -275,9 +310,12 @@ function TimeColumn({
             size="sm"
             aria-pressed={active}
             disabled={o.disabled}
+            data-value={o.value}
+            tabIndex={o.value === tabStop ? 0 : -1}
+            onFocus={() => setFocused(o.value)}
             onClick={() => onPick(o.value)}
             className={cn(
-              "h-8 w-full shrink-0 px-0 tabular-nums",
+              "h-8 w-full shrink-0 px-0 tabular-nums focus-visible:ring-offset-0",
               !active && "font-normal",
               "disabled:bg-transparent disabled:shadow-none",
             )}
