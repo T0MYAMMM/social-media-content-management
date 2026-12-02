@@ -38,14 +38,12 @@ export const ADMIN_PANEL_BLOCKS: FeatureBlock[] = [
     key: "aiConfig",
     segment: "ai-config",
     icon: Bot,
-    poweredBy: "ai-router",
   },
   {
     id: "analytics",
     key: "analytics",
     segment: "analytics",
     icon: Activity,
-    poweredBy: "event-tracking",
   },
   {
     id: "integrations",
@@ -67,6 +65,15 @@ export const ADMIN_PANEL_BLOCKS: FeatureBlock[] = [
     icon: Webhook,
   },
 ];
+
+/** Root of the Admin Panel routes (mirrors SETTINGS_BASE in settings-nav.ts). */
+export const ADMIN_PANEL_PATH = "/dashboard/admin/admin-panel";
+
+/** Copilot model settings, provider keys and AI usage. */
+export const AI_CONFIG_HREF = `${ADMIN_PANEL_PATH}/ai-config`;
+
+/** Instagram, Threads and Google app keys (admin+). */
+export const INTEGRATIONS_HREF = `${ADMIN_PANEL_PATH}/integrations`;
 
 /**
  * Build the Admin Panel sidebar items from the registry, prefixed with

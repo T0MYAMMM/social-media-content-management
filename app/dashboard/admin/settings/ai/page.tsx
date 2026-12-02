@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { SETTINGS_WORKSPACE } from "@/components/settings/settings-nav";
+import { AI_CONFIG_HREF } from "@/components/templates/_shared/admin-panel/feature-blocks";
 
-// Workspace settings moved into Settings.
+// Copilot settings live in Admin Panel > AI Config.
 export default function Page() {
-  redirect(`${SETTINGS_WORKSPACE}#ai`);
+  redirect(AI_CONFIG_HREF);
 }

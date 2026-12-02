@@ -44,6 +44,15 @@ All notable changes to Cadence. Format follows
 
 ### Changed
 
+- **AI Config page.** Admin Panel -> AI Config replaces the demo with the
+  real settings: the model picker (from the server's allow-list, with tier
+  and whether it uses temperature), temperature, retrieval and extra
+  instructions, saved through `aiConfig:upsert`. It also shows which provider
+  keys are set (status only, with the env var names and the
+  `npx convex env set` command) and AI usage today and this month, per member,
+  with the rate limits. Settings -> Workspace no longer has its own Copilot
+  form (it offered models the server rejects); it links to AI Config.
+
 - **Audit entries carry a summary key.** New entries store `summaryKey` and
   `summaryParams` next to the English summary, and `audit:list` returns them
   for every entry (older entries are mapped from their English text), so the

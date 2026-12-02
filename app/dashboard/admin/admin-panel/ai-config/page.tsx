@@ -1,5 +1,5 @@
-import { AdminFeatureStubPage } from "@/components/templates/_shared/admin-panel/AdminFeatureStubPage";
+import { AiConfigView } from "@/components/templates/_shared/admin-panel/blocks/ai-config/AiConfigView";
 
 export default function Page() {
-  return <AdminFeatureStubPage segment="ai-config" />;
+  return <AiConfigView />;
 }

@@ -1,27 +1,18 @@
 import { notFound } from "next/navigation";
 import { AdminFeatureCard } from "./AdminFeatureCard";
 import { ADMIN_PANEL_BLOCKS } from "./feature-blocks";
-import { AiConfigBlockView } from "./blocks/ai-config/AiConfigBlockView";
 import { AnalyticsBlockView } from "./blocks/analytics/AnalyticsBlockView";
 import { WebhooksBlockView } from "./blocks/webhooks/WebhooksBlockView";
 import { IntegrationsView } from "./blocks/integrations/IntegrationsView";
 
 /**
- * BG-wave — shared stub renderer used by every per-template admin
- * panel feature route. Each template's
- * `/dashboard/admin/admin-panel/<segment>/page.tsx` just calls
- * `<AdminFeatureStubPage segment="ai-config" />` — no per-template
- * duplication.
- *
- * BS-canary → BX-wave (2026-05-20 → 2026-05-21) — all 6 admin-panel
- * blocks now have real implementations. AdminFeatureCard is retained
- * as the fallback for future segments added to ADMIN_PANEL_BLOCKS
- * before a real view ships.
+ * Renders an Admin Panel block by URL segment. AI Config, Analytics, Audit Log
+ * and Webhooks have their own pages; AdminFeatureCard is the fallback for a
+ * segment added to ADMIN_PANEL_BLOCKS before its view ships.
  */
 export function AdminFeatureStubPage({ segment }: { segment: string }) {
   const block = ADMIN_PANEL_BLOCKS.find((b) => b.segment === segment);
   if (!block) notFound();
-  if (segment === "ai-config") return <AiConfigBlockView />;
   if (segment === "analytics") return <AnalyticsBlockView />;
   if (segment === "webhooks") return <WebhooksBlockView />;
   if (segment === "integrations") return <IntegrationsView />;
