@@ -13,7 +13,8 @@ import type { AdminNavItem, Brand, User } from "../types/common";
  * Shared admin topbar: search, actions slot, theme menu and notifications.
  *
  * Per-template: pass `actions` slot for things like "New post", "Reset demo",
- * profile menu. Notification count is rendered if > 0.
+ * profile menu. The bell only shows when there is something to see
+ * (`notifCount` > 0); nothing feeds it yet, so it stays hidden.
  */
 export function AdminTopbar({
   searchPlaceholder,
@@ -55,14 +56,14 @@ export function AdminTopbar({
       <div className="ml-auto flex items-center gap-1.5">
         {actions}
         <ThemeMenu />
-        <Button size="icon" variant="ghost" className="relative size-11" aria-label={t.shell.notifications}>
-          <Bell className="size-4" />
-          {notifCount > 0 && (
+        {notifCount > 0 ? (
+          <Button size="icon" variant="ghost" className="relative size-11" aria-label={t.shell.notifications}>
+            <Bell className="size-4" />
             <span className="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-warning-tint px-1 text-xs font-semibold text-warning-ink">
               {notifCount}
             </span>
-          )}
-        </Button>
+          </Button>
+        ) : null}
       </div>
     </header>
   );
