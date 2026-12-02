@@ -18,14 +18,14 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { StageGlyph } from "@/components/shared/stage-glyph";
-import { platformMeta, stageFill, stageLabel } from "../pipeline/shared";
+import { platformMeta, stageFill } from "../pipeline/shared";
 import { StatusChip } from "../pipeline/StatusChip";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
+import { translateServerMessage } from "@/lib/i18n/server-messages";
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
+/** A Sunday, so index 0..6 gives Sunday..Saturday for the weekday header. */
+const FIRST_SUNDAY = new Date(2026, 0, 4);
 
 // The timestamp a scheduled/published item lands on, if any.
 function itemTs(item: ContentItem): number | null {
@@ -54,15 +54,6 @@ function buildGrid(viewDate: Date): Date[] {
   });
 }
 
-const fmtTime = (ts: number) =>
-  new Date(ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-const fmtDayLong = (ts: number) =>
-  new Date(ts).toLocaleDateString("en-US", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
 
 function PlatformDot({ platform }: { platform: ContentItem["platform"] }) {
   const { icon: Icon, label } = platformMeta(platform);
@@ -77,6 +68,19 @@ export function CalendarView() {
   const items = useItems();
   const [viewDate, setViewDate] = React.useState(() => new Date());
   const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
+  const { t, f } = useI18n();
+  const c = t.calendar;
+  const weekdays = React.useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) =>
+        f.date(new Date(2026, 0, FIRST_SUNDAY.getDate() + i), { weekday: "short" }),
+      ),
+    [f],
+  );
+  const fmtTime = (ts: number) => f.time(ts);
+  const fmtDayLong = (ts: number) =>
+    f.date(ts, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const monthTitle = f.date(viewDate, { month: "long", year: "numeric" });
 
   // Scheduled + published only, indexed by day.
   const dated = React.useMemo(
@@ -149,32 +153,30 @@ export function CalendarView() {
     <div className="space-y-8">
       <section className="reveal space-y-6">
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-muted-foreground">Schedule</p>
-          <PageTitle>Calendar</PageTitle>
-          <p className="text-sm text-muted-foreground">
-            Everything scheduled and published, laid out month by month.
-          </p>
+          <p className="text-xs font-semibold text-muted-foreground">{c.eyebrow}</p>
+          <PageTitle>{c.title}</PageTitle>
+          <p className="text-sm text-muted-foreground">{c.intro}</p>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <h2 className="min-w-44 text-xl font-semibold tracking-tight">
-              {MONTHS[month]} {viewDate.getFullYear()}
+              {monthTitle}
             </h2>
             <div className="inline-flex items-center gap-1">
               <Button variant="outline" size="icon" className="size-11" onClick={() => shiftMonth(-1)}>
                 <ChevronLeft className="size-4" />
-                <span className="sr-only">Previous month</span>
+                <span className="sr-only">{c.prevMonth}</span>
               </Button>
               <Button variant="outline" size="icon" className="size-11" onClick={() => shiftMonth(1)}>
                 <ChevronRight className="size-4" />
-                <span className="sr-only">Next month</span>
+                <span className="sr-only">{c.nextMonth}</span>
               </Button>
             </div>
           </div>
           <Button variant="ghost" className="gap-1.5" onClick={goToday}>
             <CalendarDays className="size-4" />
-            Today
+            {c.today}
           </Button>
         </div>
       </section>
@@ -182,16 +184,14 @@ export function CalendarView() {
       {dated.length === 0 ? (
         <div className="grid place-items-center rounded-xl border border-dashed border-border/60 bg-muted/30 px-6 py-16 text-center">
           <CalendarClock className="mb-3 size-8 text-muted-foreground" />
-          <p className="text-sm font-medium">No scheduled content yet</p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            Schedule items from the Pipeline and they’ll appear here on their planned day.
-          </p>
+          <p className="text-sm font-medium">{c.emptyTitle}</p>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">{c.emptyBody}</p>
         </div>
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
             <div className="grid grid-cols-7 border-b border-border/60 bg-muted/40">
-              {WEEKDAYS.map((d) => (
+              {weekdays.map((d) => (
                 <div
                   key={d}
                   className="px-2 py-2 text-center text-xs font-semibold text-muted-foreground"
@@ -203,7 +203,7 @@ export function CalendarView() {
             <div
               className="grid grid-cols-7"
               role="group"
-              aria-label={`${MONTHS[month]} ${viewDate.getFullYear()}. Use the arrow keys to move between days.`}
+              aria-label={fmt(c.gridLabel, { month: monthTitle })}
             >
               {grid.map((date, i) => {
                 const k = dayKey(date);
@@ -248,13 +248,13 @@ export function CalendarView() {
                           )}
                         >
                           <StageGlyph stage={it.stage} size={12} />
-                          <span className="sr-only">{stageLabel(it.stage)}:</span>
+                          <span className="sr-only">{t.stages[it.stage]}:</span>
                           <span className="truncate">{it.title}</span>
                         </div>
                       ))}
                       {dayItems.length > 3 && (
                         <p className="px-1 text-xs text-muted-foreground">
-                          +{dayItems.length - 3} more
+                          {fmt(c.more, { count: dayItems.length - 3 })}
                         </p>
                       )}
                     </div>
@@ -266,7 +266,7 @@ export function CalendarView() {
 
           <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold tracking-tight">Timeline</h2>
+              <h2 className="text-lg font-semibold tracking-tight">{c.timeline}</h2>
               <Badge variant="secondary">{dated.length}</Badge>
             </div>
             <ol className="space-y-3">
@@ -278,7 +278,7 @@ export function CalendarView() {
                   >
                     <div className="flex w-20 shrink-0 flex-col items-center rounded-md bg-muted/50 py-1.5 text-center">
                       <span className="text-xs text-muted-foreground">
-                        {MONTHS[new Date(ts).getMonth()].slice(0, 3)}
+                        {f.date(ts, { month: "short" })}
                       </span>
                       <span className="text-lg font-semibold leading-none tabular-nums">
                         {new Date(ts).getDate()}
@@ -291,7 +291,7 @@ export function CalendarView() {
                         <PlatformDot platform={it.platform} />
                         {platformMeta(it.platform).label}
                         <span aria-hidden>·</span>
-                        <span className="capitalize">{it.format}</span>
+                        <span>{t.formats[it.format]}</span>
                       </p>
                     </div>
                     <StageBadge stage={it.stage} />
@@ -306,9 +306,9 @@ export function CalendarView() {
       <Sheet open={selectedKey !== null} onOpenChange={(open) => !open && setSelectedKey(null)}>
         <SheetContent className="w-full sm:max-w-md">
           <SheetHeader>
-            <SheetTitle>{selected.length > 0 ? fmtDayLong(selected[0].ts) : "Day"}</SheetTitle>
+            <SheetTitle>{selected.length > 0 ? fmtDayLong(selected[0].ts) : c.day}</SheetTitle>
             <SheetDescription>
-              {selected.length} item{selected.length === 1 ? "" : "s"} on this day.
+              {f.plural(selected.length, c.itemsOnDay)}
             </SheetDescription>
           </SheetHeader>
           <ScrollArea className="h-full px-4 pb-6">
@@ -324,8 +324,8 @@ export function CalendarView() {
                       <PlatformDot platform={it.platform} />
                       {platformMeta(it.platform).label}
                     </Badge>
-                    <Badge variant="secondary" className="font-normal capitalize">
-                      {it.format}
+                    <Badge variant="secondary" className="font-normal">
+                      {t.formats[it.format]}
                     </Badge>
                     <StageBadge stage={it.stage} />
                   </div>
@@ -334,21 +334,21 @@ export function CalendarView() {
                   )}
                   {it.stage === "failed" && it.failureAmbiguous && (
                     <p className="mt-2 rounded-sm bg-warning-tint px-2 py-1.5 text-xs font-medium text-warning-ink">
-                      May already be live. Check {platformMeta(it.platform).label}, then resolve it in Studio.
+                      {fmt(c.mayBeLive, { platform: platformMeta(it.platform).label })}
                     </p>
                   )}
                   {it.stage === "failed" && it.lastError && (
-                    <p className="mt-2 text-xs text-danger-text">{it.lastError}</p>
+                    <p className="mt-2 text-xs text-danger-text">{translateServerMessage(it.lastError, t)}</p>
                   )}
                   {(it.stage === "published" || (it.stage === "failed" && it.failureAmbiguous)) && it.permalink && (
                     <a
                       href={it.permalink}
                       target="_blank"
                       rel="noreferrer"
-                      aria-label={`View post on ${platformMeta(it.platform).label} (opens in a new tab)`}
+                      aria-label={fmt(c.viewPostOn, { platform: platformMeta(it.platform).label })}
                       className="mt-2 inline-block text-xs font-medium text-accent-ink underline underline-offset-2"
                     >
-                      View post
+                      {c.viewPost}
                     </a>
                   )}
                 </div>

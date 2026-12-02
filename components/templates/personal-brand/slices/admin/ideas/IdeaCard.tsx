@@ -20,6 +20,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { fmt } from "@/lib/i18n/format";
+import { useT } from "@/lib/i18n/provider";
 
 const ORDER: IdeaStatus[] = ["spark", "exploring", "approved", "archived"];
 
@@ -47,6 +49,8 @@ export function IdeaCard({
   const idx = ORDER.indexOf(idea.status);
   const prev = idx > 0 ? ORDER[idx - 1] : null;
   const next = idx < ORDER.length - 1 ? ORDER[idx + 1] : null;
+  const t = useT();
+  const i18n = t.ideas;
 
   return (
     <div className="group rounded-lg border border-border bg-card p-3 transition hover:border-line-strong">
@@ -55,7 +59,7 @@ export function IdeaCard({
           className={`inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-semibold tabular-nums ${scoreChipClass(
             idea.score,
           )}`}
-          title={`Score ${idea.score}/100`}
+          title={fmt(i18n.score, { score: idea.score })}
         >
           {idea.score}
         </span>
@@ -65,36 +69,36 @@ export function IdeaCard({
               size="icon-sm"
               variant="ghost"
               className="text-muted-foreground"
-              aria-label={`Actions for ${idea.title}`}
+              aria-label={fmt(i18n.actionsFor, { title: idea.title })}
             >
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             {next && (
-              <DropdownMenuItem onClick={() => onMove(idea.id, next)} className="capitalize">
-                <ArrowRight /> Move to {next}
+              <DropdownMenuItem onClick={() => onMove(idea.id, next)}>
+                <ArrowRight /> {fmt(i18n.moveTo, { status: t.ideaStatus[next] })}
               </DropdownMenuItem>
             )}
             {prev && (
-              <DropdownMenuItem onClick={() => onMove(idea.id, prev)} className="capitalize">
-                <ArrowLeft /> Move to {prev}
+              <DropdownMenuItem onClick={() => onMove(idea.id, prev)}>
+                <ArrowLeft /> {fmt(i18n.moveTo, { status: t.ideaStatus[prev] })}
               </DropdownMenuItem>
             )}
             {idea.status === "approved" && (
               <DropdownMenuItem onClick={() => onSendToStudio(idea)}>
-                <Send /> Send to Studio
+                <Send /> {i18n.sendToStudio}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onEdit(idea)}>
-              <Pencil /> Edit
+              <Pencil /> {t.common.edit}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
               onClick={() => onDelete(idea.id)}
             >
-              <Trash2 /> Delete
+              <Trash2 /> {t.common.delete}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -109,15 +113,15 @@ export function IdeaCard({
         <Badge variant="outline" className="gap-1 text-xs">
           {idea.source === "ai" ? (
             <>
-              <Sparkles className="size-2.5" /> AI
+              <Sparkles className="size-2.5" /> {i18n.ai}
             </>
           ) : (
-            "Manual"
+            i18n.manual
           )}
         </Badge>
         {idea.platform && (
-          <Badge variant="secondary" className="text-xs capitalize">
-            {idea.platform}
+          <Badge variant="secondary" className="text-xs">
+            {idea.platform === "instagram" ? "Instagram" : "Threads"}
           </Badge>
         )}
         {idea.tags.slice(0, 3).map((tag) => (

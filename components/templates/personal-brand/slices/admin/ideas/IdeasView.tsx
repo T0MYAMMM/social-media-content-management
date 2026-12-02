@@ -15,18 +15,17 @@ import { cn } from "@/lib/utils";
 import { IdeaCard } from "./IdeaCard";
 import { IdeaFormDialog } from "./IdeaFormDialog";
 import { PageTitle } from "@/components/shared/page-title";
+import { fmt } from "@/lib/i18n/format";
+import { useI18n } from "@/lib/i18n/provider";
 
-const COLUMNS: { status: IdeaStatus; label: string; hint: string }[] = [
-  { status: "spark", label: "Spark", hint: "Raw, unfiltered ideas" },
-  { status: "exploring", label: "Exploring", hint: "Worth developing" },
-  { status: "approved", label: "Approved", hint: "Ready for Studio" },
-  { status: "archived", label: "Archived", hint: "Parked for later" },
-];
+const COLUMNS: IdeaStatus[] = ["spark", "exploring", "approved", "archived"];
 
 /** Ideation board — a Kanban of content ideas across four maturity columns. */
 export function IdeasView() {
   const { dispatch } = useStore();
   const ideas = useIdeas();
+  const { t, f } = useI18n();
+  const i18n = t.ideas;
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<ContentIdea | null>(null);
@@ -58,19 +57,19 @@ export function IdeasView() {
   const handleSubmit = (idea: ContentIdea) => {
     const isNew = !ideas.some((i) => i.id === idea.id);
     void dispatch({ type: "idea.upsert", idea }).then((ok) => {
-      if (ok) toast.success(isNew ? "Idea captured" : "Idea updated");
+      if (ok) toast.success(isNew ? i18n.captured : i18n.updated);
     });
   };
 
   const handleMove = (id: string, status: IdeaStatus) => {
     void dispatch({ type: "idea.setStatus", id, status }).then((ok) => {
-      if (ok) toast.success(`Moved to ${status}`);
+      if (ok) toast.success(fmt(i18n.movedTo, { status: t.ideaStatus[status] }));
     });
   };
 
   const handleDelete = (id: string) => {
     void dispatch({ type: "idea.delete", id }).then((ok) => {
-      if (ok) toast.success("Idea deleted");
+      if (ok) toast.success(i18n.deleted);
     });
   };
 
@@ -87,7 +86,7 @@ export function IdeasView() {
       createdAt: Date.now(),
     };
     void dispatch({ type: "item.upsert", item }).then((ok) => {
-      if (ok) toast.success("Sent to Studio");
+      if (ok) toast.success(i18n.sentToStudio);
     });
   };
 
@@ -95,35 +94,33 @@ export function IdeasView() {
     <div className="reveal space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <PageTitle>Ideation</PageTitle>
+          <PageTitle>{i18n.title}</PageTitle>
           <p className="text-sm text-muted-foreground">
-            Capture sparks, explore hooks, and promote the best ideas into production.
-            <span className="ml-2 tabular-nums text-muted-foreground">
-              {ideas.length} {ideas.length === 1 ? "idea" : "ideas"}
-            </span>
+            {i18n.intro}
+            <span className="ml-2 tabular-nums text-muted-foreground">{f.plural(ideas.length, i18n.count)}</span>
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            onClick={() => toast("Connect Copilot to generate ideas")}
+            onClick={() => toast(i18n.generateToast)}
           >
             <Sparkles className="text-brand" />
-            Generate with AI
+            {i18n.generate}
           </Button>
           <Button onClick={openNew}>
             <Plus />
-            New idea
+            {i18n.newIdea}
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {COLUMNS.map((col) => {
-          const list = byStatus[col.status];
+        {COLUMNS.map((status) => {
+          const list = byStatus[status];
           return (
             <section
-              key={col.status}
+              key={status}
               className="flex min-h-[12rem] flex-col rounded-xl bg-muted p-3"
             >
               <header className="mb-3 flex items-center justify-between px-0.5">
@@ -131,11 +128,11 @@ export function IdeasView() {
                   {/* Every idea status sits in the ideation stage: the seed, muted once archived. */}
                   <SeedGlyph
                     size={18}
-                    className={cn("mt-0.5", col.status === "archived" ? "text-muted-foreground" : "text-stage-ideation-mark")}
+                    className={cn("mt-0.5", status === "archived" ? "text-muted-foreground" : "text-stage-ideation-mark")}
                   />
                   <div>
-                    <h2 className="text-base font-semibold">{col.label}</h2>
-                    <p className="text-xs text-muted-foreground">{col.hint}</p>
+                    <h2 className="text-base font-semibold">{t.ideaStatus[status]}</h2>
+                    <p className="text-xs text-muted-foreground">{i18n.hints[status]}</p>
                   </div>
                 </div>
                 <span className="rounded-full border-[1.5px] border-current px-2 py-0.5 text-xs font-bold tabular-nums">
@@ -147,7 +144,7 @@ export function IdeasView() {
                 {list.length === 0 ? (
                   <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong py-8 text-center">
                     <SeedGlyph size={20} className="text-muted-foreground" />
-                    <p className="text-xs text-muted-foreground">No ideas here yet</p>
+                    <p className="text-xs text-muted-foreground">{i18n.emptyColumn}</p>
                   </div>
                 ) : (
                   list.map((idea) => (

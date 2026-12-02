@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/lib/i18n/provider";
 
 const STATUSES: IdeaStatus[] = ["spark", "exploring", "approved", "archived"];
 
@@ -42,6 +43,8 @@ export function IdeaFormDialog({
   onSubmit: (idea: ContentIdea) => void;
 }) {
   const isEdit = Boolean(initial);
+  const t = useT();
+  const i18n = t.ideas;
   const [title, setTitle] = React.useState("");
   const [hook, setHook] = React.useState("");
   const [notes, setNotes] = React.useState("");
@@ -94,69 +97,67 @@ export function IdeaFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit idea" : "New idea"}</DialogTitle>
-          <DialogDescription>
-            {isEdit ? "Refine this spark." : "Capture a spark before it slips away."}
-          </DialogDescription>
+          <DialogTitle>{isEdit ? i18n.editTitle : i18n.newTitle}</DialogTitle>
+          <DialogDescription>{isEdit ? i18n.editDescription : i18n.newDescription}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-1">
           <div className="space-y-1.5">
-            <Label htmlFor="idea-title">Title</Label>
+            <Label htmlFor="idea-title">{i18n.titleLabel}</Label>
             <Input
               id="idea-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="A bold, scannable idea title"
+              placeholder={i18n.titlePlaceholder}
               autoFocus
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="idea-hook">Hook</Label>
+            <Label htmlFor="idea-hook">{i18n.hook}</Label>
             <Input
               id="idea-hook"
               value={hook}
               onChange={(e) => setHook(e.target.value)}
-              placeholder="The one-line angle that grabs attention"
+              placeholder={i18n.hookPlaceholder}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="idea-notes">Notes</Label>
+            <Label htmlFor="idea-notes">{i18n.notes}</Label>
             <Textarea
               id="idea-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Supporting thoughts, references, structure…"
+              placeholder={i18n.notesPlaceholder}
               rows={3}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label htmlFor="idea-platform">Platform</Label>
+              <Label htmlFor="idea-platform">{i18n.platform}</Label>
               <Select value={platform} onValueChange={(v) => setPlatform(v as Platform | "none")}>
                 <SelectTrigger id="idea-platform" className="w-full">
-                  <SelectValue placeholder="Any" />
+                  <SelectValue placeholder={i18n.any} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Any platform</SelectItem>
+                  <SelectItem value="none">{i18n.anyPlatform}</SelectItem>
                   <SelectItem value="instagram">Instagram</SelectItem>
                   <SelectItem value="threads">Threads</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="idea-status">Status</Label>
+              <Label htmlFor="idea-status">{i18n.status}</Label>
               <Select value={status} onValueChange={(v) => setStatus(v as IdeaStatus)}>
                 <SelectTrigger id="idea-status" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {STATUSES.map((s) => (
-                    <SelectItem key={s} value={s} className="capitalize">
-                      {s}
+                    <SelectItem key={s} value={s}>
+                      {t.ideaStatus[s]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -165,19 +166,19 @@ export function IdeaFormDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="idea-tags">Tags</Label>
+            <Label htmlFor="idea-tags">{i18n.tags}</Label>
             <Input
               id="idea-tags"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
-              placeholder="growth, hooks, behind-the-scenes"
+              placeholder={i18n.tagsPlaceholder}
             />
-            <p className="text-xs text-muted-foreground">Comma-separated.</p>
+            <p className="text-xs text-muted-foreground">{i18n.tagsHint}</p>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label id="idea-score-label">Score</Label>
+              <Label id="idea-score-label">{i18n.scoreLabel}</Label>
               <span className="text-sm font-medium text-brand">{score}</span>
             </div>
             <Slider
@@ -193,14 +194,14 @@ export function IdeaFormDialog({
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t.common.cancel}
           </Button>
           <Button
             className="bg-brand text-brand-foreground hover:bg-brand/90"
             onClick={submit}
             disabled={!title.trim()}
           >
-            {isEdit ? "Save changes" : "Create idea"}
+            {isEdit ? i18n.saveChanges : i18n.createIdea}
           </Button>
         </DialogFooter>
       </DialogContent>
