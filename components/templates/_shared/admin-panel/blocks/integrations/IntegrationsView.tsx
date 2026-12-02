@@ -66,7 +66,8 @@ const CARDS: CardDef[] = [
   {
     key: "googleDrive",
     name: "Google Drive",
-    envKeys: ["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"],
+    envKeys: ["GOOGLE_DRIVE_ACCESS_TOKEN"],
+    fallbackKey: "GOOGLE_PHOTOS_ACCESS_TOKEN",
     action: "connect",
   },
   {

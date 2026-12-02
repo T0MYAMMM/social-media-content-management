@@ -26,7 +26,8 @@ export const get = action({
       instagram: !!process.env.META_APP_ID && !!process.env.META_APP_SECRET,
       threads: !!process.env.THREADS_APP_ID && !!process.env.THREADS_APP_SECRET,
       googlePhotos: !!process.env.GOOGLE_PHOTOS_ACCESS_TOKEN,
-      googleDrive: !!process.env.GOOGLE_OAUTH_CLIENT_ID,
+      // Same token lookup as google_drive.ts: its own token, else the Photos token.
+      googleDrive: !!(process.env.GOOGLE_DRIVE_ACCESS_TOKEN || process.env.GOOGLE_PHOTOS_ACCESS_TOKEN),
       voyage: !!process.env.VOYAGE_API_KEY,
       openai: !!process.env.OPENAI_API_KEY,
       anthropic: !!process.env.ANTHROPIC_API_KEY,

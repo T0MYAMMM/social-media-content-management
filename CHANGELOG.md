@@ -4,6 +4,16 @@ All notable changes to Cadence. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Google Drive status.** Admin -> Integrations listed
+  `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` for Drive and reported Drive as
+  configured from the client id, but the Drive picker reads
+  `GOOGLE_DRIVE_ACCESS_TOKEN` (falling back to `GOOGLE_PHOTOS_ACCESS_TOKEN`).
+  The page and the status check now use those tokens.
+
 ## [1.0.0] - 2026-12-01
 
 First Cadence release. Cadence started from the "Personal Brand OS" template

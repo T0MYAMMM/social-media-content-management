@@ -15,8 +15,8 @@ import { requireAdmin } from "../../lib/auth";
 // Map: thumb = thumbnailLink, full = webContentLink (download URL), alt = name.
 //
 // Token source: GOOGLE_DRIVE_ACCESS_TOKEN / GOOGLE_PHOTOS_ACCESS_TOKEN env, or
-// an accessToken passed by the caller. We treat configuration as present when a
-// Google OAuth client is set up (GOOGLE_OAUTH_CLIENT_ID) AND a token exists.
+// an accessToken passed by the caller. Admin -> Integrations reports Drive as
+// configured when either env token is set (features/integrations/status.ts).
 
 const FILES_URL = "https://www.googleapis.com/drive/v3/files";
 
@@ -38,7 +38,7 @@ export const search = action({
         ok: false,
         photos: [],
         notice:
-          "Google Drive not connected. Add GOOGLE_OAUTH_CLIENT_ID / a Drive access token on the Convex deployment (scope drive.readonly) and connect your account.",
+          "Google Drive not connected. Add GOOGLE_DRIVE_ACCESS_TOKEN (or GOOGLE_PHOTOS_ACCESS_TOKEN) on the Convex deployment (scope drive.readonly).",
       };
     }
 

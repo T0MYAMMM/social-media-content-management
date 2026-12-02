@@ -59,7 +59,7 @@ gracefully and shows a "not configured" notice instead of crashing.
 | `THREADS_APP_ID` / `THREADS_APP_SECRET` | Threads: OAuth connect, publishing, sync (a separate Meta app) |
 | `TOKEN_ENCRYPTION_KEY` | Encrypts stored Instagram/Threads tokens at rest (AES-256-GCM). Generate with `openssl rand -base64 32` |
 | `IG_ACCESS_TOKEN` / `IG_USER_ID` / `THREADS_ACCESS_TOKEN` | Legacy fallback only, used when an account has no OAuth token |
-| `GOOGLE_PHOTOS_ACCESS_TOKEN` / `GOOGLE_DRIVE_ACCESS_TOKEN` | Google Photos / Drive picker (Drive falls back to the Photos token). `GOOGLE_OAUTH_CLIENT_ID` only sets the Drive "configured" flag |
+| `GOOGLE_PHOTOS_ACCESS_TOKEN` / `GOOGLE_DRIVE_ACCESS_TOKEN` | Google Photos / Drive picker (Drive falls back to the Photos token). Admin -> Integrations shows Drive as configured when either token is set |
 | `UNSPLASH_ACCESS_KEY` | Not read by any code yet: the media picker shows a bundled curated Unsplash set |
 
 Set one with: `npx convex env set ANTHROPIC_API_KEY sk-...`
