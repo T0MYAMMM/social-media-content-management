@@ -169,6 +169,7 @@ export function SignatureTab({ config }: { config: WebhookConfig }) {
                 delays,
                 max: config.maxAttempts,
                 unhealthy: config.unhealthyAfter,
+                paused: config.autoPauseAfter,
                 days: config.retentionDays,
               })}
             </p>

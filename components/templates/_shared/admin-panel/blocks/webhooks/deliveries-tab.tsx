@@ -391,17 +391,6 @@ function DeliveryDialog({
                 {pretty(d.body)}
               </pre>
             </section>
-
-            <section className="space-y-1.5">
-              <h3 className="text-sm font-medium">{c.detail.response}</h3>
-              {d.responseSnippet ? (
-                <pre className="max-h-40 overflow-auto rounded-md border bg-surface-2/60 p-3 font-mono text-xs break-all whitespace-pre-wrap">
-                  {d.responseSnippet}
-                </pre>
-              ) : (
-                <p className="text-sm text-muted-foreground">{c.detail.noResponse}</p>
-              )}
-            </section>
           </div>
         )}
 
