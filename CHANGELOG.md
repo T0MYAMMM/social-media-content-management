@@ -201,7 +201,8 @@ All notable changes to Cadence. Format follows
   reading or publishing to Instagram was declined, and the Instagram dialog
   asks again for declined permissions (`auth_type=rerequest`). The "nothing
   shared" and "Page has no Instagram linked" cases now have separate,
-  translated messages.
+  translated messages. `scripts/dev/fake-meta.mjs` has a `noaccounts` mode
+  that empties `/me/accounts` to exercise this path.
 
 - **Social accounts explainer by role.** Admins get a link to Admin Panel ->
   Integrations; editors and viewers, who can't open it, are told to ask an

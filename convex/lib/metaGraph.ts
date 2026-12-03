@@ -44,14 +44,21 @@ export class MetaApiError extends Error {
   readonly retryable: boolean;
   readonly status?: number;
   readonly code?: number;
+  /** The message tells the user what to do; show it as is (it has a client translation). */
+  readonly guidance: boolean;
 
-  constructor(kind: MetaErrorKind, message: string, opts: { status?: number; code?: number } = {}) {
-    super(message);
+  constructor(
+    kind: MetaErrorKind,
+    message: string,
+    opts: { status?: number; code?: number; guidance?: boolean; cause?: unknown } = {},
+  ) {
+    super(message, opts.cause === undefined ? undefined : { cause: opts.cause });
     this.name = "MetaApiError";
     this.kind = kind;
     this.retryable = kind === "rate_limit" || kind === "transient";
     this.status = opts.status;
     this.code = opts.code;
+    this.guidance = opts.guidance ?? false;
   }
 }
 
@@ -59,7 +66,7 @@ export class MetaApiError extends Error {
 export function redactSecrets(text: string): string {
   return text
     .replace(/(access_token|input_token|client_secret|fb_exchange_token|th_exchange_token)=[^&\s"']+/gi, "$1=[redacted]")
-    .replace(/("(?:access_token|client_secret)"\s*:\s*")[^"]+"/gi, '$1[redacted]"');
+    .replace(/("(?:access_token|input_token|client_secret)"\s*:\s*")[^"]+"/gi, '$1[redacted]"');
 }
 
 type GraphErrorBody = {

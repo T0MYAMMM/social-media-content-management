@@ -17,6 +17,8 @@
 //   ambiguous  media_publish / threads_publish DOES publish (it shows up in
 //              /__state) but answers HTTP 500, so the client cannot tell it went
 //              out. Cadence must flag the item as ambiguous and never auto-retry.
+//   noaccounts /me/accounts answers with no Pages (a business-owned Page), so
+//              Connect finds the Instagram account through debug_token.
 //
 // Inspect what was "published": GET /__state. Nothing is persisted; no secrets are
 // logged (tokens are shown as [redacted]). Never use against real tokens.
@@ -27,12 +29,14 @@ const PORT = Number(process.env.FAKE_META_PORT ?? 4010);
 const HOST = process.env.FAKE_META_HOST ?? "127.0.0.1";
 const IG_VERSION = process.env.FAKE_META_IG_VERSION ?? "v23.0";
 const THREADS_VERSION = process.env.FAKE_META_THREADS_VERSION ?? "v1.0";
-const MODES = new Set(["none", "container", "publish", "ratelimit", "ambiguous"]);
+const MODES = new Set(["none", "container", "publish", "ratelimit", "ambiguous", "noaccounts"]);
 // Container polls that answer IN_PROGRESS before FINISHED (exercises the poll loop).
 const POLLS_BEFORE_FINISHED = Number(process.env.FAKE_META_POLLS ?? 1);
 
 let failMode = MODES.has(process.env.FAKE_META_FAIL ?? "") ? process.env.FAKE_META_FAIL : "none";
 let seq = 100;
+const FAKE_PAGE_ID = "1";
+const FAKE_IG = { id: "17841400000000001", username: "fake.ig" };
 /** id -> record. kind: container | media */
 const objects = new Map();
 const published = [];
@@ -109,9 +113,8 @@ function handle(req, res, url, params) {
     return json(res, 200, { access_token: "FAKE_IG_TOKEN_" + nextId(), token_type: "bearer", expires_in: 5_184_000 });
   }
   if (platform === "instagram" && rest[0] === "me" && rest[1] === "accounts") {
-    return json(res, 200, {
-      data: [{ id: "1", name: "Fake Page", instagram_business_account: { id: "17841400000000001", username: "fake.ig" } }],
-    });
+    if (failMode === "noaccounts") return json(res, 200, { data: [] });
+    return json(res, 200, { data: [{ id: FAKE_PAGE_ID, name: "Fake Page", instagram_business_account: FAKE_IG }] });
   }
   if (platform === "instagram" && rest[0] === "me" && rest[1] === "permissions") {
     const granted = ["instagram_basic", "instagram_content_publish", "instagram_manage_insights", "pages_show_list"];
@@ -166,8 +169,25 @@ function handle(req, res, url, params) {
     return json(res, 200, { id });
   }
 
-  // GET /{id}?fields=...  -> container status or media permalink
+  // GET /debug_token -> the Page and Instagram account "picked" in the Login dialog
+  if (platform === "instagram" && req.method === "GET" && target === "debug_token") {
+    return json(res, 200, {
+      data: {
+        is_valid: true,
+        granular_scopes: [
+          { scope: "pages_show_list", target_ids: [FAKE_PAGE_ID] },
+          { scope: "instagram_basic", target_ids: [FAKE_IG.id] },
+        ],
+      },
+    });
+  }
+
+  // GET /{id}?fields=...  -> the fake Instagram account / Page, container status or media permalink
   if (req.method === "GET" && target && !action) {
+    if (platform === "instagram" && target === FAKE_IG.id) return json(res, 200, FAKE_IG);
+    if (platform === "instagram" && target === FAKE_PAGE_ID) {
+      return json(res, 200, { id: FAKE_PAGE_ID, instagram_business_account: FAKE_IG });
+    }
     const obj = objects.get(target);
     if (!obj) return graphError(res, 400, 100, `Object ${target} does not exist`);
     if (obj.kind === "media") return json(res, 200, { id: target, permalink: obj.permalink });

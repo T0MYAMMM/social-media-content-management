@@ -170,6 +170,79 @@ describe("OAuth helpers", () => {
     await expect(connectIg(fetchFn)).rejects.toThrow(IG_NO_SELECTION_MESSAGE);
   });
 
+  it("Instagram: guidance errors are flagged so the action shows them bare", async () => {
+    const { fetchFn } = igConnectFetch([
+      { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [] } }] },
+      debugTokenRoute([]),
+    ]);
+    await expect(connectIg(fetchFn)).rejects.toMatchObject({ guidance: true, message: IG_NO_SELECTION_MESSAGE });
+  });
+
+  it("Instagram: a debug_token failure falls through to the guidance message", async () => {
+    for (const reply of [
+      { status: 500, body: { error: { message: "boom", code: 1 } } },
+      { status: 400, body: { error: { message: "bad app token", code: 190 } } },
+    ]) {
+      const { fetchFn } = igConnectFetch([
+        { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [] } }] },
+        { match: (c) => path(c).endsWith("/debug_token"), replies: [reply] },
+      ]);
+      await expect(connectIg(fetchFn)).rejects.toThrow(IG_NO_SELECTION_MESSAGE);
+    }
+  });
+
+  it("Instagram: an unexpected debug_token shape falls through to the guidance message", async () => {
+    for (const body of [{}, { data: {} }, { data: { granular_scopes: "x" } }, { data: { granular_scopes: [{ scope: "instagram_basic", target_ids: "178" }] } }]) {
+      const { fetchFn } = igConnectFetch([
+        { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [] } }] },
+        { match: (c) => path(c).endsWith("/debug_token"), replies: [{ body }] },
+      ]);
+      await expect(connectIg(fetchFn)).rejects.toThrow(IG_NO_SELECTION_MESSAGE);
+    }
+    // Pages listed but debug_token unusable: the "not linked" guidance.
+    const { fetchFn } = igConnectFetch([
+      { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [{ id: "p1" }] } }] },
+      { match: (c) => path(c).endsWith("/debug_token"), replies: [{ body: {} }] },
+    ]);
+    await expect(connectIg(fetchFn)).rejects.toThrow(IG_NOT_LINKED_MESSAGE);
+  });
+
+  it("Instagram: an expired token or permission error on a lookup stops the connect", async () => {
+    for (const error of [{ message: "Session has expired", code: 190 }, { message: "Requires permission", code: 10 }]) {
+      const { fetchFn } = igConnectFetch([
+        { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [] } }] },
+        debugTokenRoute([{ scope: "instagram_basic", target_ids: ["178", "179"] }]),
+        { match: (c) => path(c).endsWith("/178"), replies: [{ status: 400, body: { error } }] },
+        { match: (c) => path(c).endsWith("/179"), replies: [{ body: { id: "179", username: "cad" } }] },
+      ]);
+      await expect(connectIg(fetchFn)).rejects.toMatchObject({ kind: "auth", code: error.code, guidance: false });
+    }
+  });
+
+  it("Instagram: when every shared target is unreadable, the error carries the last cause", async () => {
+    const { fetchFn } = igConnectFetch([
+      { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [] } }] },
+      debugTokenRoute([{ scope: "pages_show_list", target_ids: ["p1", "p2"] }]),
+      { match: (c) => path(c).endsWith("/p1"), replies: [{ status: 400, body: { error: { message: "first", code: 100 } } }] },
+      { match: (c) => path(c).endsWith("/p2"), replies: [{ status: 404, body: { error: { message: "Unknown path", code: 803 } } }] },
+    ]);
+    const err = (await connectIg(fetchFn).catch((e: unknown) => e)) as MetaApiError;
+    expect(err).toBeInstanceOf(MetaApiError);
+    expect(err.message).not.toBe(IG_NOT_LINKED_MESSAGE);
+    expect(err.message).toContain("Unknown path");
+    expect(err).toMatchObject({ code: 803, guidance: false });
+    expect(err.cause).toBeInstanceOf(MetaApiError);
+  });
+
+  it("Instagram: a temporary /me/permissions failure does not block the connect", async () => {
+    const { fetchFn } = mockFetch([
+      ...tokenRoutes(),
+      { match: (c) => path(c).endsWith("/me/permissions"), replies: [{ status: 503, body: { error: { message: "down", code: 2 } } }] },
+      { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [{ instagram_business_account: { id: "178", username: "cad" } }] } }] },
+    ]);
+    await expect(connectIg(fetchFn)).resolves.toMatchObject({ platformUserId: "178" });
+  });
+
   it("Threads: code -> long-lived token + user id", async () => {
     const { fetchFn } = mockFetch([
       { match: (c) => c.body?.get("grant_type") === "authorization_code", replies: [{ body: { access_token: "SHORT", user_id: 77 } }] },

@@ -4,6 +4,7 @@ import { MetaApiError } from "../convex/lib/metaGraph";
 import { classifyPublishFailure } from "../convex/lib/publishOutcome";
 import { publishToInstagram } from "../convex/lib/instagramApi";
 import { publishToThreads } from "../convex/lib/threadsApi";
+import { connectInstagram } from "../convex/lib/metaOAuth";
 
 // The publish helpers against the real fake-meta emulator over HTTP.
 const PORT = 4097;
@@ -66,6 +67,14 @@ describe("fake-meta emulator", () => {
       expect(await publishedCount()).toBe(before + 1); // it really went out
       expect(classifyPublishFailure("publish", err, "instagram")).toMatchObject({ ambiguous: true, retryable: false });
     }
+    await setMode("none");
+  });
+
+  it("noaccounts: Connect finds the Instagram account through debug_token", async () => {
+    const connect = () => connectInstagram(fetch, { appId: "a", appSecret: "s", redirectUri: "https://a/cb", code: "C" });
+    await expect(connect()).resolves.toMatchObject({ platformUserId: "17841400000000001", username: "fake.ig" });
+    await setMode("noaccounts");
+    await expect(connect()).resolves.toMatchObject({ platformUserId: "17841400000000001", username: "fake.ig" });
     await setMode("none");
   });
 });

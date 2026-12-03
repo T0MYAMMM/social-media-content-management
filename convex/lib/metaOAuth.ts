@@ -115,6 +115,17 @@ export async function connectInstagram(
   };
 }
 
+/**
+ * The notice exchangeCode returns for a failed connect. Guidance errors are
+ * shown bare (the client translates them); anything else gets a prefix.
+ */
+export function connectFailureNotice(err: unknown): string {
+  // MetaApiError messages are already stripped of secrets.
+  if (err instanceof MetaApiError && err.guidance) return err.message;
+  const msg = err instanceof MetaApiError ? err.message : "Unexpected error talking to Meta.";
+  return `Connection failed: ${msg}`;
+}
+
 /** Threads: code -> short-lived token (+ user id) -> long-lived (~60d) token. */
 export async function connectThreads(
   fetchFn: FetchLike,
