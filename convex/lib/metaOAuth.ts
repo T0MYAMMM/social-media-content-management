@@ -12,6 +12,7 @@ import {
   graphCall,
   type FetchLike,
 } from "./metaGraph";
+import { assertIgPermissions, findIgAccounts } from "./metaIgAccounts";
 
 /** The in-app route Meta redirects back to. Must be registered in the Meta/Threads app. */
 export const OAUTH_CALLBACK_PATH = "/dashboard/admin/oauth/callback";
@@ -52,6 +53,9 @@ export function buildAuthorizeUrl(
     state: p.state,
     scope: (platform === "instagram" ? IG_SCOPES : THREADS_SCOPES).join(","),
   });
+  // Facebook Login only asks again for permissions the user declined before when
+  // told to. Threads documents no such parameter, so it is left out there.
+  if (platform === "instagram") params.set("auth_type", "rerequest");
   return `${platform === "instagram" ? FB_OAUTH_DIALOG : THREADS_OAUTH_DIALOG}?${params.toString()}`;
 }
 
@@ -70,8 +74,9 @@ const expiry = (now: number, expiresIn?: number) =>
 
 /**
  * Instagram: code -> short-lived user token -> long-lived (~60d) token ->
- * the Instagram Business account linked to one of the user's Pages.
- * `handle` disambiguates when several Pages have an Instagram account.
+ * publish permissions checked -> the Instagram professional account linked to
+ * one of the user's Pages (see lib/metaIgAccounts.ts for how it is found).
+ * `handle` disambiguates when several Instagram accounts are found.
  */
 export async function connectInstagram(
   fetchFn: FetchLike,
@@ -97,23 +102,8 @@ export async function connectInstagram(
   );
   if (!long.access_token) throw new MetaApiError("invalid", "Meta did not return a long-lived token");
 
-  const q = new URLSearchParams({
-    fields: "id,name,instagram_business_account{id,username}",
-    access_token: long.access_token,
-  });
-  const pages = await graphCall<{
-    data?: { instagram_business_account?: { id: string; username?: string } }[];
-  }>(fetchFn, `${graphBase()}/me/accounts?${q.toString()}`, undefined);
-
-  const linked = (pages.data ?? [])
-    .map((pg) => pg.instagram_business_account)
-    .filter((a): a is { id: string; username?: string } => !!a);
-  if (linked.length === 0) {
-    throw new MetaApiError(
-      "invalid",
-      "No Instagram Business account is linked to your Facebook Pages. Link one in Instagram settings and try again.",
-    );
-  }
+  await assertIgPermissions(fetchFn, long.access_token);
+  const linked = await findIgAccounts(fetchFn, { token: long.access_token, appId: p.appId, appSecret: p.appSecret });
   const wanted = p.handle?.replace(/^@/, "").toLowerCase();
   const pick = linked.find((a) => a.username?.toLowerCase() === wanted) ?? linked[0];
 

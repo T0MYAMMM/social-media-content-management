@@ -192,6 +192,17 @@ All notable changes to Cadence. Format follows
 
 ### Fixed
 
+- **Instagram Connect with a business-owned Page.** When `/me/accounts` lists
+  no Page (a Page owned through a Meta Business portfolio is missing there
+  without `business_management`, which Cadence does not request), Connect now
+  finds the Instagram account from the Pages and Instagram accounts the user
+  picked in the Meta dialog (the token's granular scopes from `debug_token`).
+  Connect also checks `/me/permissions` and stops with a clear message when
+  reading or publishing to Instagram was declined, and the Instagram dialog
+  asks again for declined permissions (`auth_type=rerequest`). The "nothing
+  shared" and "Page has no Instagram linked" cases now have separate,
+  translated messages.
+
 - **Social accounts explainer by role.** Admins get a link to Admin Panel ->
   Integrations; editors and viewers, who can't open it, are told to ask an
   admin to add or reconnect an account.

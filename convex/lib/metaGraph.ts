@@ -58,7 +58,7 @@ export class MetaApiError extends Error {
 /** Remove anything that looks like a token from text that may be logged/stored. */
 export function redactSecrets(text: string): string {
   return text
-    .replace(/(access_token|client_secret|fb_exchange_token|th_exchange_token)=[^&\s"']+/gi, "$1=[redacted]")
+    .replace(/(access_token|input_token|client_secret|fb_exchange_token|th_exchange_token)=[^&\s"']+/gi, "$1=[redacted]")
     .replace(/("(?:access_token|client_secret)"\s*:\s*")[^"]+"/gi, '$1[redacted]"');
 }
 

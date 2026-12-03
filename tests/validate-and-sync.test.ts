@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { validateForPublish } from "../convex/lib/publishValidate";
 import { engagementX1000, mapInstagram, mapThreads, ymd } from "../convex/lib/syncMap";
 import { fetchInstagramSync } from "../convex/lib/instagramApi";
+import { MetaApiError } from "../convex/lib/metaGraph";
 import { buildAuthorizeUrl, connectInstagram, connectThreads, isAllowedRedirect } from "../convex/lib/metaOAuth";
-import { mockFetch, path } from "./helpers";
+import { IG_NO_SELECTION_MESSAGE, IG_NOT_LINKED_MESSAGE, IG_PERMISSIONS_DECLINED_MESSAGE } from "../convex/lib/metaIgAccounts";
+import { mockFetch, path, type Call } from "./helpers";
 
 const base = { caption: "hi", imageCount: 1, attachedCount: 1 };
 
@@ -77,25 +79,95 @@ describe("OAuth helpers", () => {
     expect(decodeURIComponent(th)).toContain("threads_content_publish");
   });
 
+  it("asks Facebook Login to re-request declined Instagram permissions (Threads untouched)", () => {
+    const ig = new URL(buildAuthorizeUrl("instagram", { appId: "1", redirectUri: "https://a/cb", state: "s" }));
+    expect(ig.searchParams.get("auth_type")).toBe("rerequest");
+    const th = new URL(buildAuthorizeUrl("threads", { appId: "2", redirectUri: "https://a/cb", state: "s" }));
+    expect(th.searchParams.has("auth_type")).toBe(false);
+  });
+
   it("Instagram: code -> long-lived token -> IG business id (picks the matching handle)", async () => {
     const now = 1_000;
     const { fetchFn, calls } = mockFetch([
       { match: (c) => c.body?.get("code") === "CODE", replies: [{ body: { access_token: "SHORT" } }] },
       { match: (c) => c.body?.get("grant_type") === "fb_exchange_token", replies: [{ body: { access_token: "LONG", expires_in: 5184000 } }] },
+      permissionsRoute(),
       { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [{ instagram_business_account: { id: "1", username: "other" } }, { instagram_business_account: { id: "2", username: "Cadence" } }] } }] },
     ]);
     const res = await connectInstagram(fetchFn, { appId: "a", appSecret: "s", redirectUri: "https://a/cb", code: "CODE", handle: "@cadence" }, now);
     expect(res).toEqual({ token: "LONG", expiresAt: now + 5184000 * 1000, platformUserId: "2", username: "Cadence" });
     expect(calls[1].body?.get("fb_exchange_token")).toBe("SHORT");
+    expect(calls.some((c) => path(c).endsWith("/debug_token"))).toBe(false);
   });
 
-  it("Instagram: errors clearly when no IG business account is linked", async () => {
-    const { fetchFn } = mockFetch([
-      { match: (c) => c.body?.get("code") === "CODE", replies: [{ body: { access_token: "SHORT" } }] },
-      { match: (c) => c.body?.get("grant_type") === "fb_exchange_token", replies: [{ body: { access_token: "LONG", expires_in: 1 } }] },
-      { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [{}] } }] },
+  it("Instagram: errors clearly when Pages are shared but none has Instagram linked", async () => {
+    const { fetchFn } = igConnectFetch([
+      { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [{ id: "p1" }] } }] },
+      debugTokenRoute([{ scope: "pages_show_list", target_ids: ["p1"] }]),
+      { match: (c) => path(c).endsWith("/p1"), replies: [{ body: { id: "p1" } }] },
     ]);
-    await expect(connectInstagram(fetchFn, { appId: "a", appSecret: "s", redirectUri: "https://a/cb", code: "CODE" })).rejects.toThrow(/No Instagram Business account/);
+    await expect(connectIg(fetchFn)).rejects.toThrow(IG_NOT_LINKED_MESSAGE);
+  });
+
+  it("Instagram: finds the account through instagram_basic target ids when /me/accounts is empty", async () => {
+    const { fetchFn, calls } = igConnectFetch([
+      { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [] } }] },
+      debugTokenRoute([
+        { scope: "pages_show_list", target_ids: ["p1"] },
+        { scope: "instagram_basic", target_ids: ["178", "179"] },
+      ]),
+      { match: (c) => path(c).endsWith("/178"), replies: [{ body: { id: "178", username: "other" } }] },
+      { match: (c) => path(c).endsWith("/179"), replies: [{ body: { id: "179", username: "Cadence" } }] },
+    ]);
+    const res = await connectIg(fetchFn, "@cadence");
+    expect(res).toMatchObject({ token: "LONG", platformUserId: "179", username: "Cadence" });
+
+    const debug = calls.find((c) => path(c).endsWith("/debug_token"))!;
+    expect(new URL(debug.url).searchParams.get("input_token")).toBe("LONG");
+    expect(new URL(debug.url).searchParams.get("access_token")).toBe("a|s");
+    expect(new URL(calls.find((c) => path(c).endsWith("/179"))!.url).searchParams.get("access_token")).toBe("LONG");
+    // Pages are only read when no Instagram id was shared.
+    expect(calls.some((c) => path(c).endsWith("/p1"))).toBe(false);
+  });
+
+  it("Instagram: falls back to page target ids and de-duplicates by Instagram id", async () => {
+    const { fetchFn } = igConnectFetch([
+      { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [] } }] },
+      debugTokenRoute([
+        { scope: "pages_show_list", target_ids: ["p1", "p2"] },
+        { scope: "pages_read_engagement", target_ids: ["p1", "p3"] },
+        { scope: "instagram_basic" },
+      ]),
+      { match: (c) => path(c).endsWith("/p1"), replies: [{ body: { instagram_business_account: { id: "178", username: "cad" } } }] },
+      { match: (c) => path(c).endsWith("/p2"), replies: [{ body: { instagram_business_account: { id: "178", username: "cad" } } }] },
+      { match: (c) => path(c).endsWith("/p3"), replies: [{ status: 400, body: { error: { message: "no access", code: 100 } } }] },
+    ]);
+    const res = await connectIg(fetchFn);
+    expect(res).toMatchObject({ platformUserId: "178", username: "cad" });
+  });
+
+  it("Instagram: refuses when instagram_content_publish was declined", async () => {
+    const { fetchFn, calls } = mockFetch([
+      ...tokenRoutes(),
+      permissionsRoute({ instagram_content_publish: "declined", instagram_manage_insights: "declined" }),
+    ]);
+    const err = await connectIg(fetchFn).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(MetaApiError);
+    expect((err as MetaApiError).message).toBe(IG_PERMISSIONS_DECLINED_MESSAGE);
+    expect(calls.some((c) => path(c).endsWith("/me/accounts"))).toBe(false);
+  });
+
+  it("Instagram: refuses when instagram_basic is missing from the grant", async () => {
+    const { fetchFn } = mockFetch([...tokenRoutes(), permissionsRoute({ instagram_basic: null })]);
+    await expect(connectIg(fetchFn)).rejects.toThrow(IG_PERMISSIONS_DECLINED_MESSAGE);
+  });
+
+  it("Instagram: asks the user to pick a Page when Meta shared nothing", async () => {
+    const { fetchFn } = igConnectFetch([
+      { match: (c) => path(c).endsWith("/me/accounts"), replies: [{ body: { data: [] } }] },
+      debugTokenRoute([{ scope: "instagram_basic" }, { scope: "pages_show_list", target_ids: [] }]),
+    ]);
+    await expect(connectIg(fetchFn)).rejects.toThrow(IG_NO_SELECTION_MESSAGE);
   });
 
   it("Threads: code -> long-lived token + user id", async () => {
@@ -108,3 +180,38 @@ describe("OAuth helpers", () => {
     expect(res).toEqual({ token: "LONG", expiresAt: 100_000, platformUserId: "77", username: "cad" });
   });
 });
+
+// --- Instagram connect fixtures ---------------------------------------------
+
+type Route = { match: (c: Call) => boolean; replies: { status?: number; body: unknown }[] };
+
+const tokenRoutes = (): Route[] => [
+  { match: (c) => c.body?.get("code") === "CODE", replies: [{ body: { access_token: "SHORT" } }] },
+  { match: (c) => c.body?.get("grant_type") === "fb_exchange_token", replies: [{ body: { access_token: "LONG", expires_in: 1 } }] },
+];
+
+/** `/me/permissions`: all of Connect's scopes granted, with overrides (null = not in the list). */
+function permissionsRoute(overrides: Record<string, string | null> = {}): Route {
+  const statuses: Record<string, string | null> = {
+    instagram_basic: "granted",
+    instagram_content_publish: "granted",
+    instagram_manage_insights: "granted",
+    pages_show_list: "granted",
+    ...overrides,
+  };
+  const data = Object.entries(statuses)
+    .filter(([, status]) => status !== null)
+    .map(([permission, status]) => ({ permission, status }));
+  return { match: (c) => path(c).endsWith("/me/permissions"), replies: [{ body: { data } }] };
+}
+
+const debugTokenRoute = (granular_scopes: { scope: string; target_ids?: string[] }[]): Route => ({
+  match: (c) => path(c).endsWith("/debug_token"),
+  replies: [{ body: { data: { is_valid: true, granular_scopes } } }],
+});
+
+/** Token exchange + granted permissions, then the given Graph routes. */
+const igConnectFetch = (routes: Route[]) => mockFetch([...tokenRoutes(), permissionsRoute(), ...routes]);
+
+const connectIg = (fetchFn: Parameters<typeof connectInstagram>[0], handle?: string) =>
+  connectInstagram(fetchFn, { appId: "a", appSecret: "s", redirectUri: "https://a/cb", code: "CODE", handle });

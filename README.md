@@ -109,7 +109,9 @@ and Unsplash/URL assets are).
    roles): `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights`,
    `instagram_manage_comments`, `pages_show_list`, `pages_read_engagement`. These are the scopes
    Connect requests (`IG_SCOPES` in `convex/lib/metaOAuth.ts`); Cadence does not request
-   `business_management`.
+   `business_management`. `instagram_basic` and `instagram_content_publish` must be allowed, or
+   Connect stops and asks the user to try again. In the Meta dialog the user must pick their Page
+   and Instagram account: a Page owned through a Meta Business portfolio is found from that choice.
 3. **Threads** is a separate app: create a Meta app with the *Threads API* use case. Permissions:
    `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_read_replies`.
    Add the account as a Threads tester while the app is in Development mode.

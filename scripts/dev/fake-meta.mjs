@@ -113,6 +113,10 @@ function handle(req, res, url, params) {
       data: [{ id: "1", name: "Fake Page", instagram_business_account: { id: "17841400000000001", username: "fake.ig" } }],
     });
   }
+  if (platform === "instagram" && rest[0] === "me" && rest[1] === "permissions") {
+    const granted = ["instagram_basic", "instagram_content_publish", "instagram_manage_insights", "pages_show_list"];
+    return json(res, 200, { data: granted.map((permission) => ({ permission, status: "granted" })) });
+  }
   if (platform === "threads" && rest[0] === "access_token" && rest.length === 1) {
     return json(res, 200, { access_token: "FAKE_TH_TOKEN_" + nextId(), token_type: "bearer", expires_in: 5_184_000 });
   }

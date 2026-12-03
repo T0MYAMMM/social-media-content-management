@@ -3,6 +3,11 @@ import { action } from "../../_generated/server";
 import { internal } from "../../_generated/api";
 import { requireRoleInAction } from "../../lib/auth";
 import { MetaApiError } from "../../lib/metaGraph";
+import {
+  IG_NO_SELECTION_MESSAGE,
+  IG_NOT_LINKED_MESSAGE,
+  IG_PERMISSIONS_DECLINED_MESSAGE,
+} from "../../lib/metaIgAccounts";
 import { sealToken } from "../../lib/tokenCrypto";
 import {
   buildAuthorizeUrl,
@@ -43,6 +48,9 @@ function appCredentials(platform: Platform) {
   const secret = platform === "instagram" ? process.env.META_APP_SECRET : process.env.THREADS_APP_SECRET;
   return id && secret ? { appId: id, appSecret: secret } : null;
 }
+
+/** Connect failures that tell the user what to do; sent without the "Connection failed" prefix so the client can translate them. */
+const GUIDANCE = new Set([IG_PERMISSIONS_DECLINED_MESSAGE, IG_NO_SELECTION_MESSAGE, IG_NOT_LINKED_MESSAGE]);
 
 const notConfigured = (platform: Platform): string =>
   platform === "instagram"
@@ -94,7 +102,7 @@ export const exchangeCode = action({
     } catch (err) {
       // MetaApiError messages are already stripped of secrets.
       const msg = err instanceof MetaApiError ? err.message : "Unexpected error talking to Meta.";
-      return { ok: false, notice: `Connection failed: ${msg}` };
+      return { ok: false, notice: GUIDANCE.has(msg) ? msg : `Connection failed: ${msg}` };
     }
 
     await ctx.runMutation(internal.accounts.saveConnection, {
