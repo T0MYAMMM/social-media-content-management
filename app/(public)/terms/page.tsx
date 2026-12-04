@@ -8,6 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: legal.terms.meta.title,
     description: legal.terms.meta.description,
     alternates: { canonical: "/terms" },
+    openGraph: { url: "/terms", title: legal.terms.meta.title, description: legal.terms.meta.description },
   };
 }
 

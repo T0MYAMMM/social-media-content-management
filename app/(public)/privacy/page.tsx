@@ -8,6 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: legal.privacy.meta.title,
     description: legal.privacy.meta.description,
     alternates: { canonical: "/privacy" },
+    openGraph: { url: "/privacy", title: legal.privacy.meta.title, description: legal.privacy.meta.description },
   };
 }
 
