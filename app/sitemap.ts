@@ -1,16 +1,24 @@
 import type { MetadataRoute } from "next";
-import { DEFAULT_SITE_CONFIG, TEMPLATE_SLUG } from "@/components/templates/personal-brand/shared/site-config";
+import { TEMPLATE_SLUG } from "@/components/templates/personal-brand/shared/site-config";
 import { buildTemplatePaths } from "@/components/templates/_shared/config/template-paths";
+import { getSiteUrl } from "@/lib/site-url";
 
 const PUBLIC_BASE = buildTemplatePaths(TEMPLATE_SLUG).publicBase;
 
+/** Public pages only; /dashboard is disallowed in robots.ts. */
+const PAGES = [
+  { path: "", changeFrequency: "weekly", priority: 1 },
+  { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
+] as const;
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const root = DEFAULT_SITE_CONFIG.baseUrl;
+  const root = getSiteUrl();
   const lastModified = new Date();
-  return ["", "/dashboard"].map((p) => ({
-    url: `${root}${PUBLIC_BASE}${p}`,
+  return PAGES.map((p) => ({
+    url: `${root}${PUBLIC_BASE}${p.path}`,
     lastModified,
-    changeFrequency: "weekly" as const,
-    priority: p === "" ? 1 : 0.6,
+    changeFrequency: p.changeFrequency,
+    priority: p.priority,
   }));
 }

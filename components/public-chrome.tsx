@@ -41,8 +41,8 @@ export function PublicChrome({ children }: { children: ReactNode }) {
     {
       heading: l.footer.legal,
       items: [
-        { label: l.footer.privacy, href: "#" },
-        { label: l.footer.terms, href: "#" },
+        { label: l.footer.privacy, href: "/privacy" },
+        { label: l.footer.terms, href: "/terms" },
       ],
     },
   ];
