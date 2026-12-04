@@ -106,6 +106,20 @@ All notable changes to Cadence. Format follows
 
 ### Changed
 
+- **Google Photos uses the Photos Picker.** Google removed the Library API
+  scope Cadence used (`photoslibrary.readonly`) on 2025-03-31, so the old
+  search with a server-held `GOOGLE_PHOTOS_ACCESS_TOKEN` stopped working. Each
+  member now connects their own Google account (OAuth, scope
+  `photospicker.mediaitems.readonly`, tokens sealed with
+  `TOKEN_ENCRYPTION_KEY` in the new `googleConnections` table, never in
+  backups), picks up to 25 photos in Google Photos and Cadence copies them
+  into the gallery (images only, up to 15 MB each, 2048 px on the long side,
+  photos imported before are skipped). Set `GOOGLE_PHOTOS_CLIENT_ID` and
+  `GOOGLE_PHOTOS_CLIENT_SECRET`; `GOOGLE_PHOTOS_ACCESS_TOKEN` is no longer
+  read, and Drive no longer falls back to it. Connect, disconnect and imports
+  are in the audit log. Removing a member also revokes their Google access.
+- **Gallery delete removes the file.** Deleting an uploaded or imported asset
+  also deletes its file from Convex storage.
 - **Access rule.** Public Convex functions now call `requireRole` (queries and
   mutations) or `requireRoleInAction` (actions) with a minimum role instead of
   `requireAdmin`, which only checked that someone was signed in. A member

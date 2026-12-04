@@ -68,7 +68,8 @@ gracefully and shows a "not configured" notice instead of crashing.
 | `TOKEN_ENCRYPTION_KEY` | Encrypts stored Instagram/Threads tokens and webhook signing secrets at rest (AES-256-GCM). Generate with `openssl rand -base64 32`. Webhooks can't be added without it |
 | `WEBHOOKS_ALLOW_LOCALHOST` | Dev only: `true` lets webhooks target `http://localhost` and `http://127.0.0.1` for testing against a local listener. Leave unset in production |
 | `IG_ACCESS_TOKEN` / `IG_USER_ID` / `THREADS_ACCESS_TOKEN` | Legacy fallback only, used when an account has no OAuth token |
-| `GOOGLE_PHOTOS_ACCESS_TOKEN` / `GOOGLE_DRIVE_ACCESS_TOKEN` | Google Photos / Drive picker (Drive falls back to the Photos token). Admin -> Integrations shows Drive as configured when either token is set |
+| `GOOGLE_PHOTOS_CLIENT_ID` / `GOOGLE_PHOTOS_CLIENT_SECRET` | Google Photos Picker: OAuth client; each member connects their own Google account and picked photos are copied into the gallery. Register `<origin>/dashboard/admin/oauth/callback` as a redirect URI. Needs `TOKEN_ENCRYPTION_KEY` |
+| `GOOGLE_DRIVE_ACCESS_TOKEN` | Google Drive image search (server-held token, scope `drive.readonly`) |
 | `UNSPLASH_ACCESS_KEY` | Not read by any code yet: the media picker shows a bundled curated Unsplash set |
 
 Set one with: `npx convex env set ANTHROPIC_API_KEY sk-...`

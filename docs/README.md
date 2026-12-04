@@ -188,7 +188,7 @@ first-party: no third-party script, no cookie.
 | Instagram (Meta Graph) | `features/integrations/meta_oauth.ts` (connect), `features/integrations/instagram.ts` (sync), `lib/instagramApi.ts`, `lib/metaOAuth.ts`, `lib/metaGraph.ts`; publishing in `content.ts` | `META_APP_ID`, `META_APP_SECRET`, plus an account connected from Accounts (OAuth token stored per account) |
 | Threads | `features/integrations/meta_oauth.ts` (connect), `features/integrations/threads.ts` (sync), `lib/threadsApi.ts`, `lib/metaOAuth.ts`, `lib/metaGraph.ts`; publishing in `content.ts` | `THREADS_APP_ID`, `THREADS_APP_SECRET` (a separate Meta app), plus a connected account |
 | Token storage | `lib/tokenCrypto.ts`, `lib/accountTokens.ts` | `TOKEN_ENCRYPTION_KEY` (AES-256-GCM; without it tokens are stored as plaintext and a warning is logged) |
-| Google Photos / Drive | `features/integrations/google_photos.ts`, `google_drive.ts` | Photos: `GOOGLE_PHOTOS_ACCESS_TOKEN`. Drive: `GOOGLE_DRIVE_ACCESS_TOKEN`, or the Photos token as fallback (either one marks Drive as configured) |
+| Google Photos / Drive | `features/integrations/google_photos.ts`, `google_drive.ts` | Photos: Picker API with per-user OAuth (`GOOGLE_PHOTOS_CLIENT_ID`, `GOOGLE_PHOTOS_CLIENT_SECRET`, plus `TOKEN_ENCRYPTION_KEY`); tokens sealed in `googleConnections`. Drive: `GOOGLE_DRIVE_ACCESS_TOKEN` |
 | Outgoing webhooks | `webhooks.ts`, `lib/webhooks.ts`, `lib/webhookEmit.ts` | `TOKEN_ENCRYPTION_KEY` (signing secrets are encrypted with it); `WEBHOOKS_ALLOW_LOCALHOST` for local testing only |
 | Copilot / ideas | `features/copilot/*` | `ANTHROPIC_API_KEY` + `OPENAI_API_KEY` or `VOYAGE_API_KEY` |
 | Unsplash picker | `components/image-picker` | Nothing is wired: the picker shows a bundled curated set. No code reads `UNSPLASH_ACCESS_KEY` |
@@ -375,7 +375,7 @@ See [`.env.example`](../.env.example) for the annotated list. Summary:
   - Sandbox only: `META_GRAPH_BASE_URL`, `THREADS_GRAPH_BASE_URL` (point the
     Graph helpers at `scripts/dev/fake-meta.mjs`).
   - Legacy fallback: `IG_ACCESS_TOKEN`, `IG_USER_ID`, `THREADS_ACCESS_TOKEN`.
-  - Google and images: `GOOGLE_PHOTOS_ACCESS_TOKEN`, `GOOGLE_DRIVE_ACCESS_TOKEN`
+  - Google and images: `GOOGLE_PHOTOS_CLIENT_ID`, `GOOGLE_PHOTOS_CLIENT_SECRET`, `GOOGLE_DRIVE_ACCESS_TOKEN`
     (see the table above). No code reads `GOOGLE_OAUTH_CLIENT_ID`,
     `GOOGLE_OAUTH_CLIENT_SECRET` or `UNSPLASH_ACCESS_KEY`.
   - Optional `VERCEL_DEPLOY_HOOK_URL` (admin "Rebuild now" button).
