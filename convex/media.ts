@@ -126,10 +126,14 @@ export const upsert = mutation({
   },
 });
 
+/** Delete an asset, and its stored file when it has one. */
 export const remove = mutation({
   args: { id: v.id("mediaAssets") },
   handler: async (ctx, { id }) => {
     await requireRole(ctx, "editor");
+    const asset = await ctx.db.get(id);
+    if (!asset) return;
     await ctx.db.delete(id);
+    if (asset.storageId) await ctx.storage.delete(asset.storageId);
   },
 });
