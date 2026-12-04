@@ -4,27 +4,49 @@ import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAction } from "convex/react";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { OAUTH_CALLBACK_PATH } from "@/convex/lib/metaOAuth";
-import { OAUTH_STORAGE_KEY } from "@/components/templates/_shared/hooks/use-meta-connect";
+import { OAUTH_CALLBACK_PATH } from "@/convex/lib/oauthCallback";
 import { Button } from "@/components/ui/button";
+import { INTEGRATIONS_HREF } from "@/components/templates/_shared/admin-panel/feature-blocks";
 import { fmt } from "@/lib/i18n/format";
 import { useT } from "@/lib/i18n/provider";
 import { translateServerMessage } from "@/lib/i18n/server-messages";
+import { OAUTH_RETURN_KEY, OAUTH_STORAGE_KEY, parseOAuthState, safeReturnPath } from "@/lib/oauth-state";
 import { SETTINGS_SOCIAL } from "@/components/settings/settings-nav";
 
 const ACCOUNTS_HREF = SETTINGS_SOCIAL;
 
 type View = { kind: "working" } | { kind: "done"; text: string } | { kind: "error"; text: string };
+type Back = { href: string; google: boolean };
 
-/** Finishes the OAuth round trip: validates `state`, exchanges `code`, returns to Accounts. */
+/** Reads and clears what we saved before leaving for the provider. */
+function takeSaved(): { expected: string | null; returnPath: string | null } {
+  try {
+    const expected = sessionStorage.getItem(OAUTH_STORAGE_KEY);
+    const returnPath = sessionStorage.getItem(OAUTH_RETURN_KEY);
+    sessionStorage.removeItem(OAUTH_STORAGE_KEY);
+    sessionStorage.removeItem(OAUTH_RETURN_KEY);
+    return { expected, returnPath };
+  } catch {
+    return { expected: null, returnPath: null };
+  }
+}
+
+/**
+ * Finishes the OAuth round trip: validates `state`, then exchanges `code` with
+ * the provider the state names. Meta returns to Social accounts; Google Photos
+ * returns to the page that started it (a dashboard path) or Integrations.
+ */
 export function OAuthCallback() {
   const params = useSearchParams();
   const router = useRouter();
-  const exchangeCode = useAction(api.features.integrations.meta_oauth.exchangeCode);
+  const exchangeMeta = useAction(api.features.integrations.meta_oauth.exchangeCode);
+  const exchangeGoogle = useAction(api.features.integrations.google_photos.exchangeCode);
   const [view, setView] = React.useState<View>({ kind: "working" });
+  const [back, setBack] = React.useState<Back>({ href: ACCOUNTS_HREF, google: false });
   const started = React.useRef(false);
   const t = useT();
   const o = t.oauth;
@@ -35,47 +57,55 @@ export function OAuthCallback() {
 
     const finish = async (): Promise<void> => {
       const code = params.get("code");
-      const state = params.get("state");
       const denied = params.get("error_description") || params.get("error");
-      let expected: string | null = null;
-      try {
-        expected = sessionStorage.getItem(OAUTH_STORAGE_KEY);
-        sessionStorage.removeItem(OAUTH_STORAGE_KEY);
-      } catch {
-        expected = null;
-      }
+      const { expected, returnPath } = takeSaved();
+      // CSRF guard: the state we generated before leaving must come back unchanged.
+      const parsed = parseOAuthState(params.get("state"), expected);
+      const google = parsed.kind === "google";
+      const home = google ? (safeReturnPath(returnPath) ?? INTEGRATIONS_HREF) : ACCOUNTS_HREF;
+      setBack({ href: home, google });
 
       if (denied) {
         setView({ kind: "error", text: fmt(o.denied, { reason: denied }) });
         return;
       }
-      // CSRF guard: the state we generated before leaving must come back unchanged.
-      const [platform, accountId] = (state ?? "").split(".");
-      if (!code || !state || !expected || state !== expected || (platform !== "instagram" && platform !== "threads") || !accountId) {
+      if (!code || parsed.kind === "invalid") {
         setView({ kind: "error", text: o.invalid });
         return;
       }
 
-      return exchangeCode({
-        platform,
-        accountId: accountId as Id<"socialAccounts">,
-        code,
-        redirectUri: `${window.location.origin}${OAUTH_CALLBACK_PATH}`,
-      })
-        .then((res) => {
+      const redirectUri = `${window.location.origin}${OAUTH_CALLBACK_PATH}`;
+      try {
+        if (parsed.kind === "google") {
+          const res = await exchangeGoogle({ code, redirectUri });
           if (!res.ok) {
             setView({ kind: "error", text: translateServerMessage(res.notice, t) });
             return;
           }
-          setView({ kind: "done", text: o.connected });
-          setTimeout(() => router.replace(ACCOUNTS_HREF), 1200);
-        })
-        .catch(() => setView({ kind: "error", text: o.failed }));
+          toast.success(o.googleConnected);
+          router.replace(home);
+          return;
+        }
+        const res = await exchangeMeta({
+          platform: parsed.platform,
+          accountId: parsed.accountId as Id<"socialAccounts">,
+          code,
+          redirectUri,
+        });
+        if (!res.ok) {
+          setView({ kind: "error", text: translateServerMessage(res.notice, t) });
+          return;
+        }
+        setView({ kind: "done", text: o.connected });
+        setTimeout(() => router.replace(home), 1200);
+      } catch {
+        setView({ kind: "error", text: o.failed });
+      }
     };
     void finish();
     // Runs once per mount; the dictionary only supplies text.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params, router, exchangeCode]);
+  }, [params, router, exchangeMeta, exchangeGoogle]);
 
   return (
     <div className="reveal mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center">
@@ -95,8 +125,8 @@ export function OAuthCallback() {
         <>
           <AlertTriangle className="size-8 text-destructive" />
           <p className="text-sm text-destructive">{view.text}</p>
-          <Button variant="outline" onClick={() => router.replace(ACCOUNTS_HREF)}>
-            {o.back}
+          <Button variant="outline" onClick={() => router.replace(back.href)}>
+            {back.google ? t.common.back : o.back}
           </Button>
         </>
       )}

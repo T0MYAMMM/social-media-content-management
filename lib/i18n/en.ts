@@ -829,6 +829,7 @@ export const en = {
     startFailed: "Couldn't start the connection. Try again.",
     working: "Finishing the connection…",
     back: "Back to Social accounts",
+    googleConnected: "Google Photos connected.",
   },
   onboarding: {
     progress: "Cadence setup · {step}/{total}",

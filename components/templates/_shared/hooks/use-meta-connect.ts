@@ -8,8 +8,9 @@ import { api } from "@/convex/_generated/api";
 import { OAUTH_CALLBACK_PATH } from "@/convex/lib/metaOAuth";
 import { useT } from "@/lib/i18n/provider";
 import { translateServerMessage } from "@/lib/i18n/server-messages";
+import { OAUTH_STORAGE_KEY, metaState } from "@/lib/oauth-state";
 
-export const OAUTH_STORAGE_KEY = "cadence.oauth.state";
+export { OAUTH_STORAGE_KEY };
 
 /**
  * Starts the Meta (Instagram) / Threads OAuth flow for an account: asks the
@@ -23,7 +24,7 @@ export function useMetaConnect() {
   return React.useCallback(
     async (platform: "instagram" | "threads", accountId: string): Promise<void> => {
       try {
-        const state = `${platform}.${accountId}.${crypto.randomUUID()}`;
+        const state = metaState(platform, accountId, crypto.randomUUID());
         const res = await authorize({
           platform,
           redirectUri: `${window.location.origin}${OAUTH_CALLBACK_PATH}`,

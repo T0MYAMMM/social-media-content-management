@@ -829,6 +829,7 @@ export const id: Dictionary = {
     startFailed: "Koneksi gagal dimulai. Coba lagi.",
     working: "Menyelesaikan koneksi…",
     back: "Kembali ke Akun sosial",
+    googleConnected: "Google Photos terhubung.",
   },
   onboarding: {
     progress: "Setup Cadence · {step}/{total}",
