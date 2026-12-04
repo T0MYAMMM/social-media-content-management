@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { BlockHeader } from "../../ui/block-header";
 import { TONES } from "../../ui/tones";
 import { SERVICE_MARKS, ServiceMarkTile } from "./brand-marks";
+import { GooglePhotosActions, GooglePhotosStatus } from "./google-photos-connection";
 import { fmt } from "@/lib/i18n/format";
 import { useI18n } from "@/lib/i18n/provider";
 import { rich } from "@/lib/i18n/rich";
@@ -41,7 +42,8 @@ type CardDef = {
   envKeys: string[];
   /** A key the service falls back to when its own key is unset. */
   fallbackKey?: string;
-  action: "connect" | "sync" | "none";
+  /** "google-photos": the member's own OAuth connection (Connect / Disconnect). */
+  action: "connect" | "sync" | "google-photos" | "none";
 };
 
 const CARDS: CardDef[] = [
@@ -61,7 +63,7 @@ const CARDS: CardDef[] = [
     key: "googlePhotos",
     name: "Google Photos",
     envKeys: ["GOOGLE_PHOTOS_CLIENT_ID", "GOOGLE_PHOTOS_CLIENT_SECRET"],
-    action: "connect",
+    action: "google-photos",
   },
   {
     key: "googleDrive",
@@ -155,7 +157,7 @@ export function IntegrationsView() {
   };
 
   const handle = async (card: CardDef) => {
-    if (card.action === "none") return;
+    if (card.action === "none" || card.action === "google-photos") return;
     setBusy(card.key);
     try {
       if (card.key === "instagram" || card.key === "threads") {
@@ -171,8 +173,8 @@ export function IntegrationsView() {
         if (res.ok) toast.success(fmt(c.synced, { name: card.name }));
         else toast.message(translateServerMessage(res.notice, t));
       } else {
-        // Google sources: connecting happens in the image picker; here we just
-        // surface configuration state honestly.
+        // Google Drive: a server key, nothing to connect here; surface the
+        // configuration state honestly.
         toast.message(
           status?.[card.key]
             ? fmt(c.googleConfigured, { name: card.name })
@@ -251,7 +253,11 @@ export function IntegrationsView() {
                 </p>
               )}
 
-              {card.action !== "none" && (
+              {card.action === "google-photos" && <GooglePhotosStatus />}
+
+              {card.action === "google-photos" && <GooglePhotosActions configured={configured} />}
+
+              {(card.action === "connect" || card.action === "sync") && (
                 <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-4">
                   {meta ? (
                     <>
