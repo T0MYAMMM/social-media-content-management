@@ -14,8 +14,8 @@ import {
 } from "./metaGraph";
 import { assertIgPermissions, findIgAccounts } from "./metaIgAccounts";
 
-/** The in-app route Meta redirects back to. Must be registered in the Meta/Threads app. */
-export const OAUTH_CALLBACK_PATH = "/dashboard/admin/oauth/callback";
+// The callback route and its check are shared with Google (lib/oauthCallback.ts).
+export { OAUTH_CALLBACK_PATH, isAllowedRedirect } from "./oauthCallback";
 
 export const IG_SCOPES = [
   "instagram_basic",
@@ -32,15 +32,6 @@ export const THREADS_SCOPES = [
   "threads_manage_insights",
   "threads_read_replies",
 ];
-
-/** Reject redirect URIs that are not our callback route (defence in depth; Meta also whitelists). */
-export function isAllowedRedirect(redirectUri: string): boolean {
-  try {
-    return new URL(redirectUri).pathname === OAUTH_CALLBACK_PATH;
-  } catch {
-    return false;
-  }
-}
 
 export function buildAuthorizeUrl(
   platform: "instagram" | "threads",
