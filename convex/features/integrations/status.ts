@@ -25,9 +25,9 @@ export const get = action({
     return {
       instagram: !!process.env.META_APP_ID && !!process.env.META_APP_SECRET,
       threads: !!process.env.THREADS_APP_ID && !!process.env.THREADS_APP_SECRET,
-      googlePhotos: !!process.env.GOOGLE_PHOTOS_ACCESS_TOKEN,
-      // Same token lookup as google_drive.ts: its own token, else the Photos token.
-      googleDrive: !!(process.env.GOOGLE_DRIVE_ACCESS_TOKEN || process.env.GOOGLE_PHOTOS_ACCESS_TOKEN),
+      // The Photos Picker OAuth app; each member then connects their own account.
+      googlePhotos: !!process.env.GOOGLE_PHOTOS_CLIENT_ID && !!process.env.GOOGLE_PHOTOS_CLIENT_SECRET,
+      googleDrive: !!process.env.GOOGLE_DRIVE_ACCESS_TOKEN,
       voyage: !!process.env.VOYAGE_API_KEY,
       openai: !!process.env.OPENAI_API_KEY,
       anthropic: !!process.env.ANTHROPIC_API_KEY,

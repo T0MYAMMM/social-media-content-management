@@ -1,102 +1,304 @@
 import { v } from "convex/values";
-import { action } from "../../_generated/server";
-import { requireRoleInAction } from "../../lib/auth";
+import { action, query, type ActionCtx } from "../../_generated/server";
+import { internal } from "../../_generated/api";
+import type { Id } from "../../_generated/dataModel";
+import { requireRole, requireRoleInAction } from "../../lib/auth";
+import { decryptToken, sealToken } from "../../lib/tokenCrypto";
+import { isAllowedRedirect } from "../../lib/oauthCallback";
+import {
+  GOOGLE_KEY_REQUIRED_NOTICE,
+  GOOGLE_NOT_CONFIGURED_NOTICE,
+  GOOGLE_NOT_CONNECTED_NOTICE,
+  GOOGLE_PICKER_NOT_READY_NOTICE,
+  GOOGLE_PICKER_TIMEOUT_NOTICE,
+  GOOGLE_RECONNECT_NOTICE,
+  GoogleApiError,
+  buildGoogleAuthorizeUrl,
+  exchangeGoogleCode,
+  googleFailureNotice,
+  refreshGoogleToken,
+  revokeGoogleToken,
+  type GoogleApp,
+} from "../../lib/googleOAuth";
+import {
+  MAX_PICK_ITEMS,
+  createSession,
+  deleteSession,
+  getSession,
+  importPicked,
+  isValidSessionId,
+  parseDuration,
+} from "../../lib/googlePhotosPicker";
 
-// Google Photos search scaffold — KEY-GUARDED. Returns a normalized photo list
-// the image-picker tabs can render: { id, thumb, full, alt }[].
+// Google Photos via the Photos Picker API, with a per-user OAuth connection.
+// KEY-GUARDED: every action checks env at runtime and answers
+// `{ ok:false, notice }` instead of throwing when something is missing.
 //
-// OAuth scope required:  https://www.googleapis.com/auth/photoslibrary.readonly
+// Flow (the client drives it):
+//   1. authorizeUrl({ redirectUri, state }) -> Google consent URL. Google
+//      redirects back to the shared OAuth callback route with ?code&state.
+//   2. exchangeCode({ code, redirectUri }) stores the caller's tokens, sealed.
+//   3. createPickerSession() -> open pickerUri; pollPickerSession() every
+//      pollIntervalMs until ready (or timeoutMs passes).
+//   4. importPickedMedia() copies the picked photos into Convex storage and
+//      the gallery, then deletes the session. cancelPickerSession() drops it.
+// Tokens never leave the server and are never logged.
 //
-// The Google Photos Library API has no free-text search; it filters by content
-// categories / date. We POST to:
-//   https://photoslibrary.googleapis.com/v1/mediaItems:search  (Bearer token)
-// with a filter and map the returned mediaItems. The thumbnail is the
-// baseUrl with a size suffix (=w<width>-h<height>), full is baseUrl=d (download).
-//
-// Token source: GOOGLE_PHOTOS_ACCESS_TOKEN env (server-held) OR an accessToken
-// passed by the caller (e.g. a freshly minted user OAuth token).
+// Env: GOOGLE_PHOTOS_CLIENT_ID, GOOGLE_PHOTOS_CLIENT_SECRET, TOKEN_ENCRYPTION_KEY.
 
-const SEARCH_URL =
-  "https://photoslibrary.googleapis.com/v1/mediaItems:search";
+type Notice = { ok: false; notice: string };
 
-type Photo = { id: string; thumb: string; full: string; alt: string };
-type SearchResult = { ok: boolean; photos: Photo[]; notice?: string };
+const REDIRECT_NOTICE = "Unexpected redirect URI. It must be this app's OAuth callback route.";
+/** Refresh the access token when it expires within this window. */
+const REFRESH_MARGIN_MS = 60_000;
+const DEFAULT_POLL_MS = 5_000;
+const DEFAULT_TIMEOUT_MS = 30 * 60_000;
 
-// Loose mapping of a query term to a Google Photos content category.
-const CATEGORY_BY_TERM: Record<string, string> = {
-  people: "PEOPLE",
-  food: "FOOD",
-  travel: "TRAVEL",
-  city: "CITYSCAPES",
-  nature: "LANDSCAPES",
-  animal: "ANIMALS",
-  pet: "ANIMALS",
-};
+function googleApp(): GoogleApp | null {
+  const clientId = process.env.GOOGLE_PHOTOS_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_PHOTOS_CLIENT_SECRET;
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
 
-/** Search Google Photos. Key-guarded — `{ ok:false, photos:[], notice }` when
- *  no token is available. */
-export const search = action({
-  args: { query: v.string(), accessToken: v.optional(v.string()) },
-  handler: async (ctx, { query, accessToken }): Promise<SearchResult> => {
+/** The setup notice when the app or the encryption key is missing, else null. */
+function setupNotice(): string | null {
+  if (!googleApp()) return GOOGLE_NOT_CONFIGURED_NOTICE;
+  if (!process.env.TOKEN_ENCRYPTION_KEY) return GOOGLE_KEY_REQUIRED_NOTICE;
+  return null;
+}
+
+/**
+ * A usable access token for the user's own connection: the stored one while it
+ * has more than a minute left, otherwise a refreshed one (re-sealed and saved,
+ * along with a rotated refresh token when Google sends one).
+ */
+export async function freshAccessToken(
+  ctx: ActionCtx,
+  userId: Id<"users">,
+): Promise<{ ok: true; token: string } | Notice> {
+  const notice = setupNotice();
+  const app = googleApp();
+  const key = process.env.TOKEN_ENCRYPTION_KEY;
+  if (notice || !app || !key) return { ok: false, notice: notice ?? GOOGLE_NOT_CONFIGURED_NOTICE };
+  const row = await ctx.runQuery(internal.googleConnections.getForUser, { userId });
+  if (!row) return { ok: false, notice: GOOGLE_NOT_CONNECTED_NOTICE };
+
+  try {
+    const now = Date.now();
+    if (row.accessToken && (row.accessTokenExpiresAt ?? 0) - now > REFRESH_MARGIN_MS) {
+      return { ok: true, token: await decryptToken(row.accessToken, key) };
+    }
+    const refreshToken = await decryptToken(row.refreshToken, key);
+    const fresh = await refreshGoogleToken(fetch, { ...app, refreshToken }, now);
+    await ctx.runMutation(internal.googleConnections.setAccessToken, {
+      userId,
+      accessToken: await sealToken(fresh.accessToken, process.env),
+      accessTokenExpiresAt: fresh.accessTokenExpiresAt,
+      refreshToken: fresh.refreshToken ? await sealToken(fresh.refreshToken, process.env) : undefined,
+    });
+    return { ok: true, token: fresh.accessToken };
+  } catch (err) {
+    // A token that cannot be decrypted (key changed) also needs a reconnect.
+    return { ok: false, notice: err instanceof GoogleApiError ? err.message : GOOGLE_RECONNECT_NOTICE };
+  }
+}
+
+/** Google consent URL for the caller. */
+export const authorizeUrl = action({
+  args: { redirectUri: v.string(), state: v.string() },
+  handler: async (ctx, { redirectUri, state }): Promise<{ ok: true; url: string } | Notice> => {
     await requireRoleInAction(ctx, "editor");
-    const token = accessToken ?? process.env.GOOGLE_PHOTOS_ACCESS_TOKEN;
-    if (!token) {
-      return {
-        ok: false,
-        photos: [],
-        notice:
-          "Google Photos not connected. Add GOOGLE_PHOTOS_ACCESS_TOKEN on the Convex deployment (scope photoslibrary.readonly) and connect your account.",
-      };
-    }
+    const notice = setupNotice();
+    const app = googleApp();
+    if (notice || !app) return { ok: false, notice: notice ?? GOOGLE_NOT_CONFIGURED_NOTICE };
+    if (!isAllowedRedirect(redirectUri)) return { ok: false, notice: REDIRECT_NOTICE };
+    return { ok: true, url: buildGoogleAuthorizeUrl({ clientId: app.clientId, redirectUri, state }) };
+  },
+});
 
-    // Build a category filter from the query (Library API has no text search).
-    const term = query.trim().toLowerCase();
-    const category = CATEGORY_BY_TERM[term];
-    const body = category
-      ? {
-          pageSize: 24,
-          filters: { contentFilter: { includedContentCategories: [category] } },
-        }
-      : { pageSize: 24 };
+/** Swap the OAuth code for tokens and store them (sealed) as the caller's connection. */
+export const exchangeCode = action({
+  args: { code: v.string(), redirectUri: v.string() },
+  handler: async (ctx, { code, redirectUri }): Promise<{ ok: true; connectedAt: number } | Notice> => {
+    const me = await requireRoleInAction(ctx, "editor");
+    const notice = setupNotice();
+    const app = googleApp();
+    if (notice || !app) return { ok: false, notice: notice ?? GOOGLE_NOT_CONFIGURED_NOTICE };
+    if (!isAllowedRedirect(redirectUri)) return { ok: false, notice: REDIRECT_NOTICE };
 
-    let res: Response;
+    let tokens;
     try {
-      res = await fetch(SEARCH_URL, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
+      tokens = await exchangeGoogleCode(fetch, { ...app, redirectUri, code });
     } catch (err) {
-      return { ok: false, photos: [], notice: `Google Photos request failed: ${String(err)}` };
+      return { ok: false, notice: googleFailureNotice(err) };
     }
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
+    // An earlier connection is replaced, not revoked: revoking would also end
+    // the grant the new tokens belong to.
+    const connectedAt = await ctx.runMutation(internal.googleConnections.save, {
+      userId: me.userId,
+      refreshToken: await sealToken(tokens.refreshToken, process.env),
+      accessToken: await sealToken(tokens.accessToken, process.env),
+      accessTokenExpiresAt: tokens.accessTokenExpiresAt,
+      scope: tokens.scope,
+    });
+    await ctx.runMutation(internal.audit.record, {
+      actorId: me.userId,
+      actorRole: me.role,
+      action: "google.connect",
+      targetType: "integration",
+      targetLabel: "Google Photos",
+    });
+    return { ok: true, connectedAt };
+  },
+});
+
+/** Revoke the caller's grant at Google (best effort) and delete the connection. */
+export const disconnect = action({
+  args: {},
+  handler: async (ctx): Promise<{ ok: true }> => {
+    const me = await requireRoleInAction(ctx, "editor");
+    const row = await ctx.runQuery(internal.googleConnections.getForUser, { userId: me.userId });
+    if (!row) return { ok: true };
+    const key = process.env.TOKEN_ENCRYPTION_KEY;
+    if (key) {
+      try {
+        await revokeGoogleToken(fetch, await decryptToken(row.refreshToken, key));
+      } catch {
+        console.warn("Could not revoke Google Photos access at Google; the connection is removed anyway.");
+      }
+    }
+    await ctx.runMutation(internal.googleConnections.remove, { userId: me.userId });
+    await ctx.runMutation(internal.audit.record, {
+      actorId: me.userId,
+      actorRole: me.role,
+      action: "google.disconnect",
+      targetType: "integration",
+      targetLabel: "Google Photos",
+    });
+    return { ok: true };
+  },
+});
+
+/** Start a Picker session (at most MAX_PICK_ITEMS photos). Open `pickerUri` for the user. */
+export const createPickerSession = action({
+  args: {},
+  handler: async (
+    ctx,
+  ): Promise<{ ok: true; sessionId: string; pickerUri: string; pollIntervalMs: number; timeoutMs: number } | Notice> => {
+    const me = await requireRoleInAction(ctx, "editor");
+    const token = await freshAccessToken(ctx, me.userId);
+    if (!token.ok) return token;
+    try {
+      const session = await createSession(fetch, token.token, MAX_PICK_ITEMS);
       return {
-        ok: false,
-        photos: [],
-        notice: `Google Photos error ${res.status}: ${text.slice(0, 200)}`,
+        ok: true,
+        sessionId: session.id,
+        pickerUri: session.pickerUri,
+        pollIntervalMs: parseDuration(session.pollingConfig?.pollInterval) ?? DEFAULT_POLL_MS,
+        timeoutMs: parseDuration(session.pollingConfig?.timeoutIn) ?? DEFAULT_TIMEOUT_MS,
       };
+    } catch (err) {
+      return { ok: false, notice: googleFailureNotice(err) };
+    }
+  },
+});
+
+/** Whether the user has finished picking. An expired or unknown session reads as timed out. */
+export const pollPickerSession = action({
+  args: { sessionId: v.string() },
+  handler: async (ctx, { sessionId }): Promise<{ ok: true; ready: boolean } | Notice> => {
+    const me = await requireRoleInAction(ctx, "editor");
+    if (!isValidSessionId(sessionId)) return { ok: false, notice: GOOGLE_PICKER_TIMEOUT_NOTICE };
+    const token = await freshAccessToken(ctx, me.userId);
+    if (!token.ok) return token;
+    try {
+      const session = await getSession(fetch, token.token, sessionId);
+      if (session.mediaItemsSet) return { ok: true, ready: true };
+      const expires = session.expireTime ? Date.parse(session.expireTime) : NaN;
+      if (Number.isFinite(expires) && expires <= Date.now()) return { ok: false, notice: GOOGLE_PICKER_TIMEOUT_NOTICE };
+      return { ok: true, ready: false };
+    } catch (err) {
+      if (err instanceof GoogleApiError && err.kind === "not_found") {
+        return { ok: false, notice: GOOGLE_PICKER_TIMEOUT_NOTICE };
+      }
+      return { ok: false, notice: googleFailureNotice(err) };
+    }
+  },
+});
+
+/** Drop a Picker session the user abandoned. Best effort; always ok. */
+export const cancelPickerSession = action({
+  args: { sessionId: v.string() },
+  handler: async (ctx, { sessionId }): Promise<{ ok: true }> => {
+    const me = await requireRoleInAction(ctx, "editor");
+    if (!isValidSessionId(sessionId)) return { ok: true };
+    const token = await freshAccessToken(ctx, me.userId);
+    if (token.ok) await deleteSession(fetch, token.token, sessionId).catch(() => {});
+    return { ok: true };
+  },
+});
+
+/** Copy the picked photos into the gallery (images only), then delete the session. */
+export const importPickedMedia = action({
+  args: { sessionId: v.string() },
+  handler: async (
+    ctx,
+    { sessionId },
+  ): Promise<{ ok: true; imported: number; skippedVideos: number; skippedOther: number } | Notice> => {
+    const me = await requireRoleInAction(ctx, "editor");
+    if (!isValidSessionId(sessionId)) return { ok: false, notice: GOOGLE_PICKER_TIMEOUT_NOTICE };
+    const token = await freshAccessToken(ctx, me.userId);
+    if (!token.ok) return token;
+
+    let result;
+    try {
+      // Listing before the user is done fails; check first so the session survives.
+      const session = await getSession(fetch, token.token, sessionId);
+      if (!session.mediaItemsSet) return { ok: false, notice: GOOGLE_PICKER_NOT_READY_NOTICE };
+      result = await importPicked(
+        {
+          fetch,
+          store: (blob) => ctx.storage.store(blob),
+          record: (asset) => ctx.runMutation(internal.googleConnections.insertImportedAsset, asset),
+          known: (externalIds) => ctx.runQuery(internal.googleConnections.existingExternalIds, { externalIds }),
+        },
+        token.token,
+        sessionId,
+      );
+    } catch (err) {
+      if (err instanceof GoogleApiError && err.kind === "not_found") {
+        return { ok: false, notice: GOOGLE_PICKER_TIMEOUT_NOTICE };
+      }
+      return { ok: false, notice: googleFailureNotice(err) };
     }
 
-    const json = (await res.json()) as {
-      mediaItems?: {
-        id: string;
-        baseUrl: string;
-        description?: string;
-        filename?: string;
-      }[];
+    if (result.imported > 0) {
+      await ctx.runMutation(internal.audit.record, {
+        actorId: me.userId,
+        actorRole: me.role,
+        action: "media.import",
+        targetType: "media",
+        targetLabel: "Google Photos",
+      });
+    }
+    return {
+      ok: true,
+      imported: result.imported,
+      skippedVideos: result.skippedVideos,
+      skippedOther: result.skippedOther,
     };
+  },
+});
 
-    const photos: Photo[] = (json.mediaItems ?? []).map((m) => ({
-      id: m.id,
-      thumb: `${m.baseUrl}=w300-h300-c`,
-      full: `${m.baseUrl}=d`,
-      alt: m.description ?? m.filename ?? "Google Photos image",
-    }));
-
-    return { ok: true, photos };
+/** Whether the caller has connected Google Photos. Never returns tokens. */
+export const myConnection = query({
+  args: {},
+  handler: async (ctx): Promise<{ connected: boolean; connectedAt: number | null }> => {
+    const me = await requireRole(ctx, "viewer");
+    const row = await ctx.db
+      .query("googleConnections")
+      .withIndex("by_user", (q) => q.eq("userId", me.userId))
+      .first();
+    return { connected: row !== null, connectedAt: row?.connectedAt ?? null };
   },
 });

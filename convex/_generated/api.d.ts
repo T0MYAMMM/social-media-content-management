@@ -33,6 +33,7 @@ import type * as features_integrations_meta_oauth from "../features/integrations
 import type * as features_integrations_status from "../features/integrations/status.js";
 import type * as features_integrations_threads from "../features/integrations/threads.js";
 import type * as files from "../files.js";
+import type * as googleConnections from "../googleConnections.js";
 import type * as http from "../http.js";
 import type * as ideas from "../ideas.js";
 import type * as interactions from "../interactions.js";
@@ -82,6 +83,7 @@ declare const fullApi: ApiFromModules<{
   "features/integrations/status": typeof features_integrations_status;
   "features/integrations/threads": typeof features_integrations_threads;
   files: typeof files;
+  googleConnections: typeof googleConnections;
   http: typeof http;
   ideas: typeof ideas;
   interactions: typeof interactions;

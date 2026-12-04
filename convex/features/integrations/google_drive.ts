@@ -14,9 +14,9 @@ import { requireRoleInAction } from "../../lib/auth";
 //     &fields=files(id,name,thumbnailLink,webContentLink,mimeType)
 // Map: thumb = thumbnailLink, full = webContentLink (download URL), alt = name.
 //
-// Token source: GOOGLE_DRIVE_ACCESS_TOKEN / GOOGLE_PHOTOS_ACCESS_TOKEN env, or
-// an accessToken passed by the caller. Admin -> Integrations reports Drive as
-// configured when either env token is set (features/integrations/status.ts).
+// Token source: GOOGLE_DRIVE_ACCESS_TOKEN env, or an accessToken passed by the
+// caller. Admin -> Integrations reports Drive as configured when the env token
+// is set (features/integrations/status.ts).
 
 const FILES_URL = "https://www.googleapis.com/drive/v3/files";
 
@@ -29,16 +29,13 @@ export const search = action({
   args: { query: v.string(), accessToken: v.optional(v.string()) },
   handler: async (ctx, { query, accessToken }): Promise<SearchResult> => {
     await requireRoleInAction(ctx, "editor");
-    const token =
-      accessToken ??
-      process.env.GOOGLE_DRIVE_ACCESS_TOKEN ??
-      process.env.GOOGLE_PHOTOS_ACCESS_TOKEN;
+    const token = accessToken ?? process.env.GOOGLE_DRIVE_ACCESS_TOKEN;
     if (!token) {
       return {
         ok: false,
         photos: [],
         notice:
-          "Google Drive not connected. Add GOOGLE_DRIVE_ACCESS_TOKEN (or GOOGLE_PHOTOS_ACCESS_TOKEN) on the Convex deployment (scope drive.readonly).",
+          "Google Drive not connected. Add GOOGLE_DRIVE_ACCESS_TOKEN on the Convex deployment (scope drive.readonly).",
       };
     }
 

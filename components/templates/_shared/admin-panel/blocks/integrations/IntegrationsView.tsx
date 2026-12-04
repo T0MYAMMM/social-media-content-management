@@ -60,14 +60,13 @@ const CARDS: CardDef[] = [
   {
     key: "googlePhotos",
     name: "Google Photos",
-    envKeys: ["GOOGLE_PHOTOS_ACCESS_TOKEN"],
+    envKeys: ["GOOGLE_PHOTOS_CLIENT_ID", "GOOGLE_PHOTOS_CLIENT_SECRET"],
     action: "connect",
   },
   {
     key: "googleDrive",
     name: "Google Drive",
     envKeys: ["GOOGLE_DRIVE_ACCESS_TOKEN"],
-    fallbackKey: "GOOGLE_PHOTOS_ACCESS_TOKEN",
     action: "connect",
   },
   {

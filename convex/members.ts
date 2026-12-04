@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { requireRole, roleOf } from "./lib/auth";
 import { writeAudit } from "./lib/auditWrite";
@@ -123,6 +124,15 @@ async function deleteUserCascade(ctx: MutationCtx, userId: Id<"users">): Promise
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
   for (const p of prefs) await ctx.db.delete(p._id);
+  // Google Photos: drop the sealed tokens now, revoke the grant at Google afterwards.
+  const google = await ctx.db
+    .query("googleConnections")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .take(10);
+  for (const g of google) {
+    await ctx.db.delete(g._id);
+    await ctx.scheduler.runAfter(0, internal.googleConnections.revokeSealed, { sealedRefreshToken: g.refreshToken });
+  }
   await ctx.db.delete(userId);
 }
 

@@ -1607,6 +1607,8 @@ export const en = {
     actions: {
       content: { publish: "Published a post", publishFailed: "Publishing failed", schedule: "Scheduled a post", unschedule: "Unscheduled a post", delete: "Deleted a post", markPublished: "Marked as published" },
       social: { add: "Added an account", connect: "Connected an account", disconnect: "Disconnected an account", remove: "Removed an account" },
+      google: { connect: "Connected Google Photos", disconnect: "Disconnected Google Photos" },
+      media: { import: "Imported photos" },
       settings: { update: "Changed workspace settings" },
       brand: { update: "Changed the brand profile" },
       aiConfig: { update: "Changed AI settings" },

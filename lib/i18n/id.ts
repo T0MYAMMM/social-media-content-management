@@ -1607,6 +1607,8 @@ export const id: Dictionary = {
     actions: {
       content: { publish: "Menerbitkan post", publishFailed: "Gagal terbit", schedule: "Menjadwalkan post", unschedule: "Membatalkan jadwal", delete: "Menghapus post", markPublished: "Menandai sudah terbit" },
       social: { add: "Menambah akun", connect: "Menghubungkan akun", disconnect: "Memutus akun", remove: "Menghapus akun" },
+      google: { connect: "Menghubungkan Google Photos", disconnect: "Memutus Google Photos" },
+      media: { import: "Mengimpor foto" },
       settings: { update: "Mengubah pengaturan ruang kerja" },
       brand: { update: "Mengubah profil brand" },
       aiConfig: { update: "Mengubah pengaturan AI" },

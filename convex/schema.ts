@@ -140,10 +140,27 @@ export default defineSchema({
     alt: v.string(),
     tags: v.array(v.string()),
     createdAt: v.number(),
+    // Where an imported file came from, e.g. `gp:<Google Photos media item id>`.
+    // Used to skip photos that were imported before.
+    externalId: v.optional(v.string()),
   })
     .index("by_createdAt", ["createdAt"])
     // Gallery pages filtered by source.
-    .index("by_source_createdAt", ["source", "createdAt"]),
+    .index("by_source_createdAt", ["source", "createdAt"])
+    .index("by_externalId", ["externalId"]),
+
+  // --- Per-user Google Photos Picker connection (features/integrations/google_photos.ts) ---
+  // Tokens are secrets, sealed with TOKEN_ENCRYPTION_KEY (lib/tokenCrypto.ts).
+  // Only internal functions read them; never in backups (not in BACKUP_TABLES).
+  googleConnections: defineTable({
+    userId: v.id("users"),
+    refreshToken: v.string(),
+    accessToken: v.optional(v.string()),
+    accessTokenExpiresAt: v.optional(v.number()),
+    scope: v.string(),
+    connectedAt: v.number(),
+    lastUsedAt: v.optional(v.number()),
+  }).index("by_user", ["userId"]),
 
   // --- Inbox: comments / mentions / replies / DMs across platforms ---
   interactions: defineTable({
