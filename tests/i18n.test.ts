@@ -144,3 +144,13 @@ describe("server messages", async () => {
     expect(translateServerMessage("(#100) Invalid parameter", id)).toBe("(#100) Invalid parameter");
   });
 });
+
+describe("legal pages", () => {
+  const keys = (t: Tree): string[] => Object.entries(t).flatMap(([k, v]) => (typeof v === "string" ? [k] : [k, ...keys(v).map((x) => `${k}.${x}`)]));
+  it("en and id legal have the same keys in the same order", () => {
+    expect(keys(id.legal as Tree)).toEqual(keys(en.legal as Tree));
+  });
+  it("every legal string is non-empty", () => {
+    for (const [, v] of [...leafValues(en.legal as Tree), ...leafValues(id.legal as Tree)]) expect(v.trim()).not.toBe("");
+  });
+});

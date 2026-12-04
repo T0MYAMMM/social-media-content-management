@@ -1,5 +1,6 @@
 import type { Dictionary } from "./en";
 import { emptyStatesId, helpId } from "./help.id";
+import { legalId } from "./legal.id";
 
 /**
  * Bahasa Indonesia UI strings. Typed as `Dictionary`, so a missing or extra key
@@ -1838,5 +1839,6 @@ export const id: Dictionary = {
   },
   help: helpId,
   emptyStates: emptyStatesId,
+  legal: legalId,
   // @@end
 };

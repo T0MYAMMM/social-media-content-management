@@ -1,4 +1,5 @@
 import { emptyStatesEn, helpEn } from "./help.en";
+import { legalEn } from "./legal.en";
 
 /**
  * English UI strings: the source of truth. `id.ts` must have exactly these keys
@@ -1838,6 +1839,7 @@ export const en = {
   },
   help: helpEn,
   emptyStates: emptyStatesEn,
+  legal: legalEn,
   // @@end
 };
 

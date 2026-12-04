@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMounted } from "@/hooks/use-mounted";
 import { api } from "@/convex/_generated/api";
@@ -168,7 +169,7 @@ function LoginForm() {
   const inviteBlocked = inviteMode && !validInvite;
 
   return (
-    <div className="grid min-h-screen place-items-center bg-background px-4 py-8">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8">
       <Card className="w-full max-w-sm border-border/60 shadow-[var(--shadow-lift)]">
         <CardContent className="p-7">
           <div className="mb-6 flex items-center gap-2 text-brand">
@@ -314,6 +315,15 @@ function LoginForm() {
           </div>
         </CardContent>
       </Card>
+      <nav aria-label={t.legal.common.navLabel} className="mt-2 flex items-center text-xs text-muted-foreground">
+        <Link href="/privacy" className="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:text-foreground hover:underline">
+          {t.legal.common.privacyLink}
+        </Link>
+        <span aria-hidden>·</span>
+        <Link href="/terms" className="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:text-foreground hover:underline">
+          {t.legal.common.termsLink}
+        </Link>
+      </nav>
     </div>
   );
 }
