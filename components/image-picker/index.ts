@@ -5,7 +5,7 @@
  *  ImageBanner is the optional reposition-able band (page cover / profile
  *  header / hero). Imports no other slice + no backend — wire the upload +
  *  Unsplash adapters at the app level (e.g. the `files` slice + a server
- *  route). */
+ *  route). Google Photos is injected the same way (`googlePhotos`). */
 
 export { ImagePickerButton } from "./components/ImagePickerButton";
 export { ImagePickerDialog } from "./components/ImagePickerDialog";
@@ -22,4 +22,5 @@ export type {
   UnsplashPhoto, UnsplashSearchResult,
   UploadFn, UnsplashSearchFn, ImageSourceProps,
   GoogleImage, GoogleSearchResult, GoogleSearchFn,
+  GooglePhotosSource, GooglePhotosImport, GooglePhotosProblem, GooglePhotosPickHandlers,
 } from "./types";

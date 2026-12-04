@@ -56,7 +56,7 @@ export type UploadFn = (file: File) => Promise<string>;
  *  omitted, the Unsplash tab browses the bundled curated set only. */
 export type UnsplashSearchFn = (query: string, perPage?: number) => Promise<UnsplashSearchResult>;
 
-/** A normalized image returned by a Google source (Photos / Drive). */
+/** A normalized image returned by Google Drive search. */
 export interface GoogleImage {
   id: string;
   thumb: string;
@@ -69,14 +69,56 @@ export interface GoogleSearchResult {
   notice?: string;
 }
 
-/** Inject a Google Photos / Drive searcher (wired to a Convex action at the app
- *  level). When omitted, the corresponding tab shows a "connect" empty state. */
+/** Inject a Google Drive searcher (wired to a Convex action at the app
+ *  level). When omitted, the Drive tab shows a "connect" empty state. */
 export type GoogleSearchFn = (query: string) => Promise<GoogleSearchResult>;
+
+/** What one Google Photos pick copied into the app's media library. */
+export interface GooglePhotosImport {
+  imported: number;
+  skippedVideos: number;
+  /** Already in the library, not an image, or could not be copied. */
+  skippedOther: number;
+  /** Translated note when the import stopped early but kept what it copied. */
+  notice?: string;
+}
+
+/** A pick that did not import: a translated message, and whether the fix is to connect again. */
+export interface GooglePhotosProblem {
+  notice: string;
+  reconnect?: boolean;
+}
+
+export interface GooglePhotosPickHandlers {
+  /** The Picker is ready: send the user to `pickerUri`. */
+  onSession: (pickerUri: string) => void;
+  /** The user finished picking and the copy has started. */
+  onImporting: () => void;
+}
+
+/** Inject Google Photos (the Picker API flow) at the app level. The tab only
+ *  drives the UI; connecting, polling and importing live behind this. */
+export interface GooglePhotosSource {
+  /** False when the server has no Google app set up; undefined when unknown. */
+  available?: boolean;
+  /** Whether the signed-in user has connected Google Photos; undefined while loading. */
+  connected: boolean | undefined;
+  /** Most photos one pick may import. */
+  maxItems: number;
+  /** Starts OAuth; the browser leaves for Google and comes back to this page. */
+  connect: () => Promise<void>;
+  /** Runs one pick. Resolves null when cancelled. */
+  pick: (handlers: GooglePhotosPickHandlers) => Promise<GooglePhotosImport | GooglePhotosProblem | null>;
+  /** Stops a pick that is waiting for the user. */
+  cancel: () => void;
+}
 
 /** Shared props threaded from the picker down to the tabs. */
 export interface ImageSourceProps {
   onUpload?: UploadFn;
   searchUnsplash?: UnsplashSearchFn;
-  searchGooglePhotos?: GoogleSearchFn;
+  googlePhotos?: GooglePhotosSource;
   searchGoogleDrive?: GoogleSearchFn;
+  /** Called after Google Photos copied photos into the library (they are not "selected"). */
+  onImported?: (result: GooglePhotosImport) => void;
 }

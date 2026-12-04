@@ -3,23 +3,29 @@
 import * as React from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { ImagePickerButton, type ImageValue } from "@/components/image-picker";
+import { ImagePickerButton, type GooglePhotosImport, type ImageValue } from "@/components/image-picker";
+import { useGooglePhotosPicker } from "@/components/image-picker/use-google-photos-picker";
 
 // Project adapter for the portable image-picker slice: ONE button → dialog
-// (gallery · upload · link · Unsplash). Upload backend = Convex files. Unsplash
-// uses the bundled curated set (no API key needed). Drop-in for the old
-// ConvexImageUpload — same `onUploaded(url)` callback (stores a plain URL).
+// (gallery · upload · link · Unsplash · Google Photos). Upload backend = Convex
+// files. Unsplash uses the bundled curated set (no API key needed). Google
+// Photos copies picked photos into the Gallery itself, so it reports through
+// `onImported` instead of `onUploaded`.
 
 export function ImageField({
   label,
   size = "sm",
   onUploaded,
+  onImported,
 }: {
   label?: string;
   /** Button size; use "default" (44 px) when this is the page's main action. */
   size?: "sm" | "default";
   onUploaded: (url: string) => void;
+  /** Google Photos copied photos into the Gallery (the rows already exist). */
+  onImported?: (result: GooglePhotosImport) => void;
 }) {
+  const googlePhotos = useGooglePhotosPicker();
   const genUrl = useMutation(api.files.generateUploadUrl);
   const getUrl = useMutation(api.files.getUrl);
 
@@ -45,6 +51,8 @@ export function ImageField({
       size={size}
       className="w-full gap-1"
       onUpload={onUpload}
+      googlePhotos={googlePhotos}
+      onImported={onImported}
       onChange={(img: ImageValue) => onUploaded(img.value)}
     />
   );

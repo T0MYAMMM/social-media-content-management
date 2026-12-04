@@ -10,6 +10,8 @@ import { PAGE_SCAN_CAP } from "@/convex/lib/paging";
 import { useStore, nid, withId } from "@/components/templates/personal-brand/shared/store";
 import type { MediaAsset, MediaSource } from "@/components/templates/personal-brand/shared/types";
 import { ImageField } from "@/components/image-field";
+import type { GooglePhotosImport } from "@/components/image-picker";
+import { importSummary } from "@/components/image-picker/lib/importSummary";
 import { ReadOnlyNote } from "@/components/auth/read-only-note";
 import { useCan, useCanEdit } from "@/hooks/use-me";
 import { Badge } from "@/components/ui/badge";
@@ -130,6 +132,14 @@ export function GalleryView() {
     [dispatch, g],
   );
 
+  // Google Photos already created the Gallery rows: report them, never add them again.
+  const handleImported = React.useCallback(
+    (result: GooglePhotosImport) => {
+      toast.success(importSummary(result, t, f));
+    },
+    [t, f],
+  );
+
   const confirmDelete = React.useCallback(() => {
     if (!pendingDelete) return;
     void dispatch({ type: "media.delete", id: pendingDelete.id }).then((ok) => {
@@ -156,7 +166,7 @@ export function GalleryView() {
           </div>
           {canEdit ? (
             <div className="w-full max-w-[180px] sm:w-auto">
-              <ImageField label={g.addMedia} size="default" onUploaded={handleAdd} />
+              <ImageField label={g.addMedia} size="default" onUploaded={handleAdd} onImported={handleImported} />
             </div>
           ) : (
             <ReadOnlyNote />
@@ -204,7 +214,11 @@ export function GalleryView() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState hasMedia={hasMedia} onAdd={canEdit ? handleAdd : undefined} />
+        <EmptyState
+          hasMedia={hasMedia}
+          onAdd={canEdit ? handleAdd : undefined}
+          onImported={handleImported}
+        />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {filtered.map((m) => (
@@ -398,10 +412,12 @@ function Meta({ label, value }: { label: string; value: string }) {
 function EmptyState({
   hasMedia,
   onAdd,
+  onImported,
 }: {
   hasMedia: boolean;
   /** Left out for viewers: no upload, and the hint says who adds images. */
   onAdd?: (url: string) => void;
+  onImported: (result: GooglePhotosImport) => void;
 }) {
   const g = useT().gallery;
   return (
@@ -415,7 +431,7 @@ function EmptyState({
       </div>
       {!hasMedia && onAdd && (
         <div className="w-[180px]">
-          <ImageField label={g.addMedia} onUploaded={onAdd} />
+          <ImageField label={g.addMedia} onUploaded={onAdd} onImported={onImported} />
         </div>
       )}
     </div>

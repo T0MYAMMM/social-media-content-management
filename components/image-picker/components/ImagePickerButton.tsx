@@ -31,7 +31,7 @@ interface Props extends ImageSourceProps {
 export function ImagePickerButton({
   onChange, label, title, trigger, className,
   variant = "outline", size = "sm", onUpload, searchUnsplash,
-  searchGooglePhotos, searchGoogleDrive,
+  googlePhotos, searchGoogleDrive, onImported,
 }: Props) {
   const [open, setOpen] = React.useState(false);
   const t = useT();
@@ -50,8 +50,9 @@ export function ImagePickerButton({
         onSelect={onChange}
         onUpload={onUpload}
         searchUnsplash={searchUnsplash}
-        searchGooglePhotos={searchGooglePhotos}
+        googlePhotos={googlePhotos}
         searchGoogleDrive={searchGoogleDrive}
+        onImported={onImported}
         title={title}
       />
     </>

@@ -10,7 +10,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import type { ImageValue, ImageSourceProps } from "../types";
+import type { GooglePhotosImport, ImageValue, ImageSourceProps } from "../types";
 import { GalleryTab } from "./image-picker/GalleryTab";
 import { UploadTab } from "./image-picker/UploadTab";
 import { LinkTab } from "./image-picker/LinkTab";
@@ -30,7 +30,7 @@ interface Props extends ImageSourceProps {
 
 export function ImagePickerDialog({
   open, onOpenChange, onSelect, onUpload, searchUnsplash,
-  searchGooglePhotos, searchGoogleDrive, title,
+  googlePhotos, searchGoogleDrive, onImported, title,
 }: Props) {
   const [tab, setTab] = React.useState<Tab>("gallery");
   const i18n = useT().imagePicker;
@@ -39,12 +39,16 @@ export function ImagePickerDialog({
     ...(onUpload ? [{ id: "upload" as const, label: i18n.tabs.upload }] : []),
     { id: "link", label: i18n.tabs.link },
     { id: "unsplash", label: i18n.tabs.unsplash },
-    // Google tabs always show; each renders a connect empty-state when its
-    // searcher isn't injected (keeps callers fully backward compatible).
+    // Google tabs always show; each renders an empty state when its source
+    // isn't injected (keeps callers fully backward compatible).
     { id: "google-photos", label: i18n.tabs.googlePhotos },
     { id: "gdrive", label: i18n.tabs.gdrive },
   ];
   const handle = (c: ImageValue) => { onSelect(c); onOpenChange(false); };
+  // Imported photos land in the library; the caller reports them, the dialog closes.
+  const imported = onImported
+    ? (r: GooglePhotosImport) => { onImported(r); onOpenChange(false); }
+    : undefined;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -73,7 +77,7 @@ export function ImagePickerDialog({
           {tab === "upload" && onUpload && <UploadTab onSelect={handle} onUpload={onUpload} />}
           {tab === "link" && <LinkTab onSelect={handle} />}
           {tab === "unsplash" && <UnsplashTab onSelect={handle} searchUnsplash={searchUnsplash} />}
-          {tab === "google-photos" && <GooglePhotosTab onSelect={handle} searchGooglePhotos={searchGooglePhotos} />}
+          {tab === "google-photos" && <GooglePhotosTab source={googlePhotos} onImported={imported} />}
           {tab === "gdrive" && <GoogleDriveTab onSelect={handle} searchGoogleDrive={searchGoogleDrive} />}
         </div>
       </DialogContent>
