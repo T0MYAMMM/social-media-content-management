@@ -57,6 +57,7 @@ const RULES: Rule[] = [
   { key: "googleKeyRequired", exact: "Set TOKEN_ENCRYPTION_KEY on the server before connecting Google Photos." },
   { key: "googleNotConnected", exact: "Google Photos is not connected. Connect it first." },
   { key: "googleReconnect", exact: "Google Photos access has expired or was revoked. Connect Google Photos again." },
+  { key: "googleMisconfigured", exact: "Google is not configured correctly. Check GOOGLE_PHOTOS_CLIENT_ID / GOOGLE_PHOTOS_CLIENT_SECRET on the Convex deployment." },
   { key: "googleScopeMissing", exact: "Cadence needs access to the photos you pick. Connect Google Photos again and allow that access." },
   { key: "googlePickerTimeout", exact: "The Google Photos selection timed out. Open the picker again." },
   { key: "googlePickerNotReady", exact: "Finish picking photos in Google Photos first." },

@@ -7,7 +7,7 @@
 // (Bearer token on the baseUrl) -> deleteSession.
 
 import type { FetchLike } from "./metaGraph";
-import { GOOGLE_RECONNECT_NOTICE, GoogleApiError, googleCall, googleRequestFailed } from "./googleOAuth";
+import { GOOGLE_TIMEOUT_MS, GoogleApiError, googleCall, googleRequestFailed } from "./googleOAuth";
 
 export const PICKER_BASE = "https://photospicker.googleapis.com/v1";
 
@@ -15,8 +15,12 @@ export const PICKER_BASE = "https://photospicker.googleapis.com/v1";
 export const MAX_PICK_ITEMS = 25;
 /** Largest downloaded file we keep. */
 export const MAX_IMPORT_BYTES = 15 * 1024 * 1024;
-/** Stop starting new downloads after this long (Convex actions stop at 10 minutes). */
-export const IMPORT_TIME_BUDGET_MS = 8 * 60 * 1000;
+/**
+ * Stop starting new downloads after this long. Convex actions stop at 10
+ * minutes; the rest is for the last download (up to GOOGLE_TIMEOUT_MS) and
+ * the deleteSession in `finally`.
+ */
+export const IMPORT_TIME_BUDGET_MS = 6 * 60 * 1000;
 /** Longest side requested from Google. */
 export const DOWNLOAD_MAX_SIDE = 2048;
 /** Most mediaItems pages read for one session (MAX_PICK_ITEMS fits in one). */
@@ -103,9 +107,29 @@ export async function listMediaItems(fetchFn: FetchLike, token: string, sessionI
   return items;
 }
 
-/** Download URL for an item, capped at DOWNLOAD_MAX_SIDE on both sides. Fetch it with a Bearer token. */
-export function downloadUrl(item: PickedMediaItem): string {
-  return `${item.mediaFile?.baseUrl ?? ""}=w${DOWNLOAD_MAX_SIDE}-h${DOWNLOAD_MAX_SIDE}`;
+/**
+ * Picked files are served from Google's content hosts only. Anything else is
+ * never fetched, so the user's token cannot be sent to another host.
+ */
+export function isAllowedMediaUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    return u.protocol === "https:" && (host === "googleusercontent.com" || host.endsWith(".googleusercontent.com"));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Download URL for an item, capped at DOWNLOAD_MAX_SIDE on both sides, or
+ * null when the baseUrl is missing or not on an allowed host. Fetch it with a
+ * Bearer token.
+ */
+export function downloadUrl(item: PickedMediaItem): string | null {
+  const base = item.mediaFile?.baseUrl;
+  if (!base || !isAllowedMediaUrl(base)) return null;
+  return `${base}=w${DOWNLOAD_MAX_SIDE}-h${DOWNLOAD_MAX_SIDE}`;
 }
 
 /** Size after fitting (w, h) inside a max x max box; never upscales. Unknown sizes stay 0. */
@@ -123,55 +147,107 @@ export type ImportDeps<S, A> = {
   fetch: FetchLike;
   /** Keep the file; returns its storage id. */
   store: (blob: Blob) => Promise<S>;
-  /** Save the media row; null when it already exists (the caller drops the stored file). */
+  /**
+   * Save the media row; null when the photo is already there (the mutation
+   * then drops the stored file). This also settles two imports of the same
+   * session running at once: the second insert of a photo loses.
+   */
   record: (asset: ImportedAsset<S>) => Promise<A | null>;
+  /** Drop a stored file whose row could not be saved. */
+  discard: (storageId: S) => Promise<void>;
   /** Which of these external ids are already in the gallery. */
   known: (externalIds: string[]) => Promise<string[]>;
+  /** A new access token after a 401 (called at most once per import). Throws when there is none. */
+  refresh?: () => Promise<string>;
   now?: () => number;
 };
 
-export type ImportLimits = { maxItems: number; maxBytes: number; budgetMs: number };
+export type ImportLimits = { maxItems: number; maxBytes: number; budgetMs: number; requestTimeoutMs: number };
 export const DEFAULT_IMPORT_LIMITS: ImportLimits = {
   maxItems: MAX_PICK_ITEMS,
   maxBytes: MAX_IMPORT_BYTES,
   budgetMs: IMPORT_TIME_BUDGET_MS,
+  requestTimeoutMs: GOOGLE_TIMEOUT_MS,
 };
 
-export type ImportResult<A> = { imported: number; assetIds: A[]; skippedVideos: number; skippedOther: number };
+export type ImportResult<A> = {
+  imported: number;
+  assetIds: A[];
+  skippedVideos: number;
+  skippedOther: number;
+  /** Set when the import stopped early (Google refused the token) after importing some photos. */
+  notice?: string;
+};
 
 const isVideo = (item: PickedMediaItem) =>
   item.type === "VIDEO" || (item.mediaFile?.mimeType ?? "").startsWith("video/");
 
-/** Download one picked photo; null when it is missing, too large or not an image. Auth errors throw. */
-async function download(fetchFn: FetchLike, token: string, item: PickedMediaItem, maxBytes: number): Promise<Blob | null> {
-  if (!item.mediaFile?.baseUrl) return null;
-  let res: Response;
+/** The body as a Blob, or null as soon as it passes `maxBytes` (the rest is never read). */
+async function readCapped(res: Response, maxBytes: number): Promise<Blob | null> {
+  if (!res.body) return null;
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new Blob(chunks as BlobPart[]);
+}
+
+type Download = { blob: Blob } | { skip: true } | { unauthorized: true };
+
+/** Download one picked photo: skipped when the host is not allowed, it fails, is too large or is not an image. */
+async function download(
+  fetchFn: FetchLike,
+  token: string,
+  item: PickedMediaItem,
+  limits: ImportLimits,
+): Promise<Download> {
+  const url = downloadUrl(item);
+  if (!url) return { skip: true };
   try {
-    res = await fetchFn(downloadUrl(item), { headers: bearer(token) });
+    const res = await fetchFn(url, {
+      headers: bearer(token),
+      signal: AbortSignal.timeout(limits.requestTimeoutMs),
+    });
+    if (res.status === 401) {
+      await res.body?.cancel().catch(() => {});
+      return { unauthorized: true };
+    }
+    const declared = Number(res.headers.get("content-length") ?? "");
+    if (!res.ok || (Number.isFinite(declared) && declared > limits.maxBytes)) {
+      await res.body?.cancel().catch(() => {});
+      return { skip: true };
+    }
+    const served = res.headers.get("content-type")?.split(";")[0].trim() ?? "";
+    const type = served.startsWith("image/") ? served : (item.mediaFile?.mimeType ?? "");
+    if (!type.startsWith("image/")) {
+      await res.body?.cancel().catch(() => {});
+      return { skip: true };
+    }
+    const blob = await readCapped(res, limits.maxBytes);
+    if (!blob || blob.size === 0) return { skip: true };
+    return { blob: new Blob([blob], { type }) };
   } catch {
-    return null;
+    // Network error or timeout (headers or body): skip this photo.
+    return { skip: true };
   }
-  if (res.status === 401) {
-    await res.body?.cancel().catch(() => {});
-    throw new GoogleApiError("auth", GOOGLE_RECONNECT_NOTICE, { status: 401, guidance: true });
-  }
-  const declared = Number(res.headers.get("content-length") ?? "");
-  if (!res.ok || (Number.isFinite(declared) && declared > maxBytes)) {
-    await res.body?.cancel().catch(() => {});
-    return null;
-  }
-  const blob = await res.blob();
-  if (blob.size === 0 || blob.size > maxBytes) return null;
-  const served = res.headers.get("content-type")?.split(";")[0].trim() ?? "";
-  const type = served.startsWith("image/") ? served : (item.mediaFile.mimeType ?? "");
-  if (!type.startsWith("image/")) return null;
-  return blob.type === type ? blob : new Blob([blob], { type });
 }
 
 /**
  * Import the photos picked in a session: images only (videos, other types,
- * files over the size cap and photos already in the gallery are skipped), at
- * most `maxItems`, and no new download once the time budget is spent. The
+ * files over the size cap, files not on Google's content hosts and photos
+ * already in the gallery are skipped), at most `maxItems`, and no new download
+ * once the time budget is spent. A 401 on a download refreshes the token once
+ * and retries; if Google still refuses, the photos imported so far are kept
+ * and returned with a notice (nothing imported yet: the error is thrown). The
  * session is always deleted afterwards, also when something throws.
  */
 export async function importPicked<S, A>(
@@ -183,8 +259,10 @@ export async function importPicked<S, A>(
   const now = deps.now ?? Date.now;
   const started = now();
   const result: ImportResult<A> = { imported: 0, assetIds: [], skippedVideos: 0, skippedOther: 0 };
+  let current = token;
+  let refreshed = false;
   try {
-    const items = await listMediaItems(deps.fetch, token, sessionId);
+    const items = await listMediaItems(deps.fetch, current, sessionId);
     const picked = items.slice(0, limits.maxItems);
     result.skippedOther += items.length - picked.length;
     const seen = new Set(await deps.known(picked.map(externalIdOf)));
@@ -205,15 +283,42 @@ export async function importPicked<S, A>(
         continue;
       }
       seen.add(externalId);
-      const blob = await download(deps.fetch, token, item, limits.maxBytes);
-      if (!blob) {
+
+      let got = await download(deps.fetch, current, item, limits);
+      if ("unauthorized" in got && !refreshed && deps.refresh) {
+        refreshed = true;
+        try {
+          current = await deps.refresh();
+          got = await download(deps.fetch, current, item, limits);
+        } catch (err) {
+          if (result.imported === 0) throw err;
+          result.notice = err instanceof Error ? err.message : undefined;
+          result.skippedOther += picked.length - i;
+          break;
+        }
+      }
+      if ("unauthorized" in got) {
+        const err = new GoogleApiError("auth", googleRequestFailed("HTTP 401"), { status: 401 });
+        if (result.imported === 0) throw err;
+        result.notice = err.message;
+        result.skippedOther += picked.length - i;
+        break;
+      }
+      if ("skip" in got) {
         result.skippedOther++;
         continue;
       }
+
       const meta = item.mediaFile?.mediaFileMetadata;
       const size = scaledSize(meta?.width ?? 0, meta?.height ?? 0, DOWNLOAD_MAX_SIDE);
-      const storageId = await deps.store(blob);
-      const assetId = await deps.record({ externalId, storageId, ...size });
+      const storageId = await deps.store(got.blob);
+      let assetId: A | null;
+      try {
+        assetId = await deps.record({ externalId, storageId, ...size });
+      } catch {
+        await deps.discard(storageId).catch(() => {});
+        assetId = null;
+      }
       if (assetId === null) {
         result.skippedOther++;
         continue;
@@ -223,6 +328,6 @@ export async function importPicked<S, A>(
     }
     return result;
   } finally {
-    await deleteSession(deps.fetch, token, sessionId).catch(() => {});
+    await deleteSession(deps.fetch, current, sessionId).catch(() => {});
   }
 }

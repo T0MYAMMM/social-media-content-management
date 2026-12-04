@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { validateForPublish } from "../convex/lib/publishValidate";
 import { engagementX1000, mapInstagram, mapThreads, ymd } from "../convex/lib/syncMap";
 import { fetchInstagramSync } from "../convex/lib/instagramApi";
@@ -64,10 +64,23 @@ describe("sync mapping", () => {
 });
 
 describe("OAuth helpers", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it("only our callback route is an allowed redirect", () => {
+    vi.stubEnv("SITE_URL", "");
     expect(isAllowedRedirect("https://app.example/dashboard/admin/oauth/callback")).toBe(true);
     expect(isAllowedRedirect("https://evil.example/steal")).toBe(false);
     expect(isAllowedRedirect("not a url")).toBe(false);
+  });
+
+  it("requires the SITE_URL origin when it is set", () => {
+    vi.stubEnv("SITE_URL", "https://cadence.example");
+    expect(isAllowedRedirect("https://cadence.example/dashboard/admin/oauth/callback")).toBe(true);
+    expect(isAllowedRedirect("https://evil.example/dashboard/admin/oauth/callback")).toBe(false);
+    expect(isAllowedRedirect("http://cadence.example/dashboard/admin/oauth/callback")).toBe(false);
+    expect(isAllowedRedirect("https://cadence.example/steal")).toBe(false);
+    vi.stubEnv("SITE_URL", "not a url");
+    expect(isAllowedRedirect("https://cadence.example/dashboard/admin/oauth/callback")).toBe(false);
   });
 
   it("builds dialog URLs with publish scopes", () => {

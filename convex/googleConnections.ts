@@ -40,39 +40,50 @@ export const save = internalMutation({
   },
 });
 
-/** Store a refreshed access token (sealed), and a rotated refresh token when Google sent one. */
+/**
+ * Store a refreshed access token (sealed), and a rotated refresh token when
+ * Google sent one. Compare-and-set: the write is dropped (false) unless the row
+ * still holds `expectedRefreshToken`, the sealed value the refresh used, so a
+ * slower concurrent refresh never overwrites a newer rotation or a reconnect.
+ */
 export const setAccessToken = internalMutation({
   args: {
     userId: v.id("users"),
+    expectedRefreshToken: v.string(),
     accessToken: v.string(),
     accessTokenExpiresAt: v.optional(v.number()),
     refreshToken: v.optional(v.string()),
   },
-  handler: async (ctx, { userId, accessToken, accessTokenExpiresAt, refreshToken }) => {
+  handler: async (ctx, { userId, expectedRefreshToken, accessToken, accessTokenExpiresAt, refreshToken }) => {
     const row = await ctx.db
       .query("googleConnections")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .first();
-    if (!row) return;
+    if (!row || row.refreshToken !== expectedRefreshToken) return false;
     await ctx.db.patch(row._id, {
       accessToken,
       accessTokenExpiresAt,
       lastUsedAt: Date.now(),
       ...(refreshToken ? { refreshToken } : {}),
     });
+    return true;
   },
 });
 
-/** Delete the user's connection rows. */
+/**
+ * Delete the user's connection rows. With `expectedRefreshToken` only a row
+ * still holding that sealed token goes, so a reconnect made meanwhile stays.
+ */
 export const remove = internalMutation({
-  args: { userId: v.id("users") },
-  handler: async (ctx, { userId }) => {
+  args: { userId: v.id("users"), expectedRefreshToken: v.optional(v.string()) },
+  handler: async (ctx, { userId, expectedRefreshToken }) => {
     const rows = await ctx.db
       .query("googleConnections")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .take(10);
-    for (const row of rows) await ctx.db.delete(row._id);
-    return rows.length > 0;
+    const doomed = rows.filter((r) => expectedRefreshToken === undefined || r.refreshToken === expectedRefreshToken);
+    for (const row of doomed) await ctx.db.delete(row._id);
+    return doomed.length > 0;
   },
 });
 

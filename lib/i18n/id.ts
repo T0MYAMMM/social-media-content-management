@@ -214,6 +214,7 @@ export const id: Dictionary = {
     googleKeyRequired: "Atur TOKEN_ENCRYPTION_KEY di server sebelum menghubungkan Google Photos.",
     googleNotConnected: "Google Photos belum terhubung. Hubungkan dulu.",
     googleReconnect: "Akses Google Photos sudah kedaluwarsa atau dicabut. Hubungkan Google Photos lagi.",
+    googleMisconfigured: "Google belum dikonfigurasi dengan benar. Periksa GOOGLE_PHOTOS_CLIENT_ID / GOOGLE_PHOTOS_CLIENT_SECRET di deployment Convex.",
     googleScopeMissing: "Cadence perlu akses ke foto yang kamu pilih. Hubungkan Google Photos lagi dan izinkan akses itu.",
     googlePickerTimeout: "Waktu memilih di Google Photos habis. Buka pemilih lagi.",
     googlePickerNotReady: "Selesaikan dulu pemilihan foto di Google Photos.",
