@@ -213,6 +213,7 @@ export const en = {
     googleKeyRequired: "Set TOKEN_ENCRYPTION_KEY on the server before connecting Google Photos.",
     googleNotConnected: "Google Photos is not connected. Connect it first.",
     googleReconnect: "Google Photos access has expired or was revoked. Connect Google Photos again.",
+    googleMisconfigured: "Google is not configured correctly. Check GOOGLE_PHOTOS_CLIENT_ID / GOOGLE_PHOTOS_CLIENT_SECRET on the Convex deployment.",
     googleScopeMissing: "Cadence needs access to the photos you pick. Connect Google Photos again and allow that access.",
     googlePickerTimeout: "The Google Photos selection timed out. Open the picker again.",
     googlePickerNotReady: "Finish picking photos in Google Photos first.",

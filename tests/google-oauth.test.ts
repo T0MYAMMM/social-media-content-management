@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  GOOGLE_MISCONFIGURED_NOTICE,
   GOOGLE_RECONNECT_NOTICE,
   GOOGLE_SCOPE_MISSING_NOTICE,
   GOOGLE_UNEXPECTED_NOTICE,
@@ -7,6 +8,7 @@ import {
   PHOTOS_PICKER_SCOPE,
   buildGoogleAuthorizeUrl,
   exchangeGoogleCode,
+  googleCall,
   googleFailureNotice,
   refreshGoogleToken,
   revokeGoogleToken,
@@ -104,8 +106,8 @@ describe("exchangeGoogleCode", () => {
           {
             status: 400,
             body: {
-              error: "invalid_client",
-              error_description: `bad client ${APP.clientSecret} for code ${CODE}`,
+              error: "invalid_request",
+              error_description: `bad request ${APP.clientSecret} for code ${CODE}`,
             },
           },
         ],
@@ -113,7 +115,7 @@ describe("exchangeGoogleCode", () => {
     ]);
     const err = await exchangeGoogleCode(fetchFn, { ...APP, redirectUri: REDIRECT, code: CODE }).catch((e) => e);
     expect(err).toBeInstanceOf(GoogleApiError);
-    expect(err.message).toBe("Google request failed (HTTP 400, invalid_client).");
+    expect(err.message).toBe("Google request failed (HTTP 400, invalid_request).");
     const notice = googleFailureNotice(err);
     for (const secret of [CODE, APP.clientSecret]) expect(notice).not.toContain(secret);
   });
@@ -152,9 +154,55 @@ describe("refreshGoogleToken", () => {
     ]);
     const err = await refreshGoogleToken(fetchFn, { ...APP, refreshToken: "rt-secret" }).catch((e) => e);
     expect(err).toBeInstanceOf(GoogleApiError);
-    expect(err.kind).toBe("auth");
+    expect(err.kind).toBe("revoked");
     expect(err.message).toBe(GOOGLE_RECONNECT_NOTICE);
     expect(err.message).not.toContain("rt-secret");
+  });
+
+  it("reports a bad OAuth client as misconfigured, not as a reconnect", async () => {
+    for (const reply of [
+      { status: 401, body: { error: "invalid_client", error_description: `secret ${APP.clientSecret} is wrong` } },
+      { status: 400, body: { error: "unauthorized_client" } },
+      { status: 401, body: { error: "something_else" } },
+    ]) {
+      const { fetchFn } = mockFetch([{ match: isToken, replies: [reply] }]);
+      const err = await refreshGoogleToken(fetchFn, { ...APP, refreshToken: "rt-1" }).catch((e) => e);
+      expect(err.kind).toBe("config");
+      expect(err.message).toBe(GOOGLE_MISCONFIGURED_NOTICE);
+      expect(err.message).not.toContain(APP.clientSecret);
+    }
+  });
+});
+
+describe("googleCall", () => {
+  it("gives up on a request that hangs", async () => {
+    const hung = (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+    const err = await googleCall(hung, "https://photospicker.googleapis.com/v1/sessions", undefined, { timeoutMs: 20 }).catch(
+      (e) => e,
+    );
+    expect(err).toBeInstanceOf(GoogleApiError);
+    expect(err.message).toBe("Google request failed (timed out).");
+  });
+
+  it("passes an abort signal on every call", async () => {
+    let signal: AbortSignal | null | undefined;
+    await googleCall(async (_url, init) => {
+      signal = init?.signal;
+      return new Response("{}");
+    }, "https://oauth2.googleapis.com/revoke");
+    expect(signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("keeps an API 401 apart from a revoked grant", async () => {
+    const { fetchFn } = mockFetch([
+      { match: () => true, replies: [{ status: 401, body: { error: { code: 401, message: "bad token", status: "UNAUTHENTICATED" } } }] },
+    ]);
+    const err = await googleCall(fetchFn, "https://photospicker.googleapis.com/v1/sessions").catch((e) => e);
+    expect(err.kind).toBe("auth");
+    expect(err.message).toBe("Google request failed (HTTP 401, UNAUTHENTICATED).");
   });
 });
 

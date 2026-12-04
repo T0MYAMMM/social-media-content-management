@@ -51,6 +51,8 @@ type Notice = { ok: false; notice: string };
 const REDIRECT_NOTICE = "Unexpected redirect URI. It must be this app's OAuth callback route.";
 /** Refresh the access token when it expires within this window. */
 const REFRESH_MARGIN_MS = 60_000;
+/** Before an import the token must last longer: an import can run for minutes. */
+const IMPORT_REFRESH_MARGIN_MS = 10 * 60_000;
 const DEFAULT_POLL_MS = 5_000;
 const DEFAULT_TIMEOUT_MS = 30 * 60_000;
 
@@ -69,12 +71,15 @@ function setupNotice(): string | null {
 
 /**
  * A usable access token for the user's own connection: the stored one while it
- * has more than a minute left, otherwise a refreshed one (re-sealed and saved,
- * along with a rotated refresh token when Google sends one).
+ * has more than `minValidityMs` left (and `force` is not set), otherwise a
+ * refreshed one, re-sealed and saved along with a rotated refresh token when
+ * Google sends one. When Google answers invalid_grant the grant is gone, so
+ * the connection row is deleted and myConnection reports it disconnected.
  */
 export async function freshAccessToken(
   ctx: ActionCtx,
   userId: Id<"users">,
+  opts: { minValidityMs?: number; force?: boolean } = {},
 ): Promise<{ ok: true; token: string } | Notice> {
   const notice = setupNotice();
   const app = googleApp();
@@ -85,19 +90,24 @@ export async function freshAccessToken(
 
   try {
     const now = Date.now();
-    if (row.accessToken && (row.accessTokenExpiresAt ?? 0) - now > REFRESH_MARGIN_MS) {
+    const margin = opts.minValidityMs ?? REFRESH_MARGIN_MS;
+    if (!opts.force && row.accessToken && (row.accessTokenExpiresAt ?? 0) - now > margin) {
       return { ok: true, token: await decryptToken(row.accessToken, key) };
     }
     const refreshToken = await decryptToken(row.refreshToken, key);
     const fresh = await refreshGoogleToken(fetch, { ...app, refreshToken }, now);
     await ctx.runMutation(internal.googleConnections.setAccessToken, {
       userId,
+      expectedRefreshToken: row.refreshToken,
       accessToken: await sealToken(fresh.accessToken, process.env),
       accessTokenExpiresAt: fresh.accessTokenExpiresAt,
       refreshToken: fresh.refreshToken ? await sealToken(fresh.refreshToken, process.env) : undefined,
     });
     return { ok: true, token: fresh.accessToken };
   } catch (err) {
+    if (err instanceof GoogleApiError && err.kind === "revoked") {
+      await ctx.runMutation(internal.googleConnections.remove, { userId, expectedRefreshToken: row.refreshToken });
+    }
     // A token that cannot be decrypted (key changed) also needs a reconnect.
     return { ok: false, notice: err instanceof GoogleApiError ? err.message : GOOGLE_RECONNECT_NOTICE };
   }
@@ -238,16 +248,20 @@ export const cancelPickerSession = action({
   },
 });
 
-/** Copy the picked photos into the gallery (images only), then delete the session. */
+/**
+ * Copy the picked photos into the gallery (images only), then delete the
+ * session. When Google refuses the token partway (after one refresh), the
+ * photos imported so far are kept and `notice` says what happened.
+ */
 export const importPickedMedia = action({
   args: { sessionId: v.string() },
   handler: async (
     ctx,
     { sessionId },
-  ): Promise<{ ok: true; imported: number; skippedVideos: number; skippedOther: number } | Notice> => {
+  ): Promise<{ ok: true; imported: number; skippedVideos: number; skippedOther: number; notice?: string } | Notice> => {
     const me = await requireRoleInAction(ctx, "editor");
     if (!isValidSessionId(sessionId)) return { ok: false, notice: GOOGLE_PICKER_TIMEOUT_NOTICE };
-    const token = await freshAccessToken(ctx, me.userId);
+    const token = await freshAccessToken(ctx, me.userId, { minValidityMs: IMPORT_REFRESH_MARGIN_MS });
     if (!token.ok) return token;
 
     let result;
@@ -260,7 +274,13 @@ export const importPickedMedia = action({
           fetch,
           store: (blob) => ctx.storage.store(blob),
           record: (asset) => ctx.runMutation(internal.googleConnections.insertImportedAsset, asset),
+          discard: (storageId) => ctx.storage.delete(storageId),
           known: (externalIds) => ctx.runQuery(internal.googleConnections.existingExternalIds, { externalIds }),
+          refresh: async () => {
+            const next = await freshAccessToken(ctx, me.userId, { force: true });
+            if (!next.ok) throw new GoogleApiError("auth", next.notice, { guidance: true });
+            return next.token;
+          },
         },
         token.token,
         sessionId,
@@ -286,6 +306,7 @@ export const importPickedMedia = action({
       imported: result.imported,
       skippedVideos: result.skippedVideos,
       skippedOther: result.skippedOther,
+      ...(result.notice ? { notice: result.notice } : {}),
     };
   },
 });

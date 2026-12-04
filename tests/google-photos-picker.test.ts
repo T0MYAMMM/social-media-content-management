@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { FetchLike } from "../convex/lib/metaGraph";
 import { GoogleApiError } from "../convex/lib/googleOAuth";
 import {
+  DEFAULT_IMPORT_LIMITS,
+  IMPORT_TIME_BUDGET_MS,
   createSession,
   downloadUrl,
+  isAllowedMediaUrl,
   importPicked,
   listMediaItems,
   parseDuration,
@@ -12,7 +15,7 @@ import {
   type PickedMediaItem,
 } from "../convex/lib/googlePhotosPicker";
 
-type Req = { url: string; method: string; headers: Headers; body?: string };
+type Req = { url: string; method: string; headers: Headers; body?: string; signal?: AbortSignal | null };
 type Handler = (req: Req) => Response | Promise<Response>;
 
 const json = (body: unknown, status = 200) =>
@@ -29,6 +32,7 @@ function fakeFetch(handler: Handler) {
       method: init?.method ?? "GET",
       headers: new Headers(init?.headers),
       body: typeof init?.body === "string" ? init.body : undefined,
+      signal: init?.signal,
     };
     calls.push(req);
     return await handler(req);
@@ -62,12 +66,22 @@ function pickerFetch(items: PickedMediaItem[], download: Handler = () => image(1
   });
 }
 
+const limits = (over: Partial<ImportLimits> = {}): ImportLimits => ({
+  maxItems: 25,
+  maxBytes: 1_000,
+  budgetMs: 60_000,
+  requestTimeoutMs: 1_000,
+  ...over,
+});
+
 function deps(fetchFn: FetchLike, opts: { known?: string[]; now?: () => number } = {}) {
   const stored: Blob[] = [];
+  const discarded: string[] = [];
   const recorded: { externalId: string; storageId: string; width: number; height: number }[] = [];
   return {
     stored,
     recorded,
+    discarded,
     deps: {
       fetch: fetchFn,
       store: async (blob: Blob) => {
@@ -77,6 +91,9 @@ function deps(fetchFn: FetchLike, opts: { known?: string[]; now?: () => number }
       record: async (asset: (typeof recorded)[number]) => {
         recorded.push(asset);
         return `asset-${recorded.length}`;
+      },
+      discard: async (storageId: string) => {
+        discarded.push(storageId);
       },
       known: async (ids: string[]) => ids.filter((id) => opts.known?.includes(id)),
       now: opts.now,
@@ -140,6 +157,22 @@ describe("download helpers", () => {
     expect(downloadUrl(photo("a"))).toBe("https://lh3.googleusercontent.com/a=w2048-h2048");
   });
 
+  it("only allows https on Google's content hosts", () => {
+    expect(isAllowedMediaUrl("https://lh3.googleusercontent.com/x")).toBe(true);
+    expect(isAllowedMediaUrl("https://googleusercontent.com/x")).toBe(true);
+    expect(isAllowedMediaUrl("http://lh3.googleusercontent.com/x")).toBe(false);
+    expect(isAllowedMediaUrl("https://evil.example/x")).toBe(false);
+    expect(isAllowedMediaUrl("https://googleusercontent.com.evil.example/x")).toBe(false);
+    expect(isAllowedMediaUrl("https://evilgoogleusercontent.com/x")).toBe(false);
+    expect(isAllowedMediaUrl("not a url")).toBe(false);
+    expect(downloadUrl(photo("a", { baseUrl: "https://evil.example/a" }))).toBeNull();
+  });
+
+  it("leaves room for deleteSession inside the 10 minute action limit", () => {
+    expect(IMPORT_TIME_BUDGET_MS).toBeLessThanOrEqual(6 * 60_000);
+    expect(DEFAULT_IMPORT_LIMITS.requestTimeoutMs).toBe(30_000);
+  });
+
   it("scales the stored size the same way and never upscales", () => {
     expect(scaledSize(4032, 3024, 2048)).toEqual({ width: 2048, height: 1536 });
     expect(scaledSize(1000, 3000, 2048)).toEqual({ width: 683, height: 2048 });
@@ -176,8 +209,7 @@ describe("importPicked", () => {
     ];
     const { fetchFn, calls } = pickerFetch(items, (req) => (req.url.includes("/big=") ? image(2_000) : image(100)));
     const d = deps(fetchFn, { known: ["gp:old"] });
-    const limits: ImportLimits = { maxItems: 25, maxBytes: 1_000, budgetMs: 60_000 };
-    const res = await importPicked(d.deps, TOKEN, SESSION, limits);
+    const res = await importPicked(d.deps, TOKEN, SESSION, limits());
     expect(res).toEqual({ imported: 1, assetIds: ["asset-1"], skippedVideos: 1, skippedOther: 4 });
     expect(d.recorded.map((a) => a.externalId)).toEqual(["gp:ok"]);
     // Neither the video, the PDF nor the known photo is downloaded.
@@ -188,7 +220,7 @@ describe("importPicked", () => {
   it("skips a file whose size is only known after download", async () => {
     const { fetchFn } = pickerFetch([photo("a")], () => new Response(new Uint8Array(5_000), { headers: { "Content-Type": "image/png" } }));
     const d = deps(fetchFn);
-    const res = await importPicked(d.deps, TOKEN, SESSION, { maxItems: 25, maxBytes: 1_000, budgetMs: 60_000 });
+    const res = await importPicked(d.deps, TOKEN, SESSION, limits());
     expect(res.imported).toBe(0);
     expect(res.skippedOther).toBe(1);
     expect(d.stored).toHaveLength(0);
@@ -196,14 +228,14 @@ describe("importPicked", () => {
 
   it("imports at most maxItems", async () => {
     const { fetchFn } = pickerFetch([photo("a"), photo("b"), photo("c")]);
-    const res = await importPicked(deps(fetchFn).deps, TOKEN, SESSION, { maxItems: 2, maxBytes: 1_000_000, budgetMs: 60_000 });
+    const res = await importPicked(deps(fetchFn).deps, TOKEN, SESSION, limits({ maxItems: 2 }));
     expect(res.imported).toBe(2);
     expect(res.skippedOther).toBe(1);
   });
 
   it("deletes the session when the import fails", async () => {
     const { fetchFn, calls } = pickerFetch([photo("a")], () => new Response("", { status: 401 }));
-    const err = await importPicked(deps(fetchFn).deps, TOKEN, SESSION).catch((e) => e);
+    const err = await importPicked(deps(fetchFn).deps, TOKEN, SESSION, limits()).catch((e) => e);
     expect(err).toBeInstanceOf(GoogleApiError);
     expect(err.kind).toBe("auth");
     expect(deleted(calls)).toBe(true);
@@ -226,7 +258,7 @@ describe("importPicked", () => {
       return image(100);
     });
     const d = deps(fetchFn, { now: () => clock });
-    const res = await importPicked(d.deps, TOKEN, SESSION, { maxItems: 25, maxBytes: 1_000, budgetMs: 500 });
+    const res = await importPicked(d.deps, TOKEN, SESSION, limits({ budgetMs: 500 }));
     expect(res.imported).toBe(2);
     expect(res.skippedOther).toBe(1);
     expect(calls.filter((c) => c.url.startsWith("https://lh3"))).toHaveLength(2);
@@ -238,5 +270,125 @@ describe("importPicked", () => {
     const d = deps(fetchFn);
     const res = await importPicked({ ...d.deps, record: async () => null }, TOKEN, SESSION);
     expect(res).toEqual({ imported: 0, assetIds: [], skippedVideos: 0, skippedOther: 1 });
+  });
+
+  it("never fetches a baseUrl off Google's hosts, so the token is not sent there", async () => {
+    const { fetchFn, calls } = pickerFetch([photo("evil", { baseUrl: "https://evil.example/steal" }), photo("ok")]);
+    const res = await importPicked(deps(fetchFn).deps, TOKEN, SESSION, limits());
+    expect(res.imported).toBe(1);
+    expect(res.skippedOther).toBe(1);
+    expect(calls.some((c) => c.url.includes("evil.example"))).toBe(false);
+  });
+
+  it("stops reading a stream that passes the size cap", async () => {
+    let pulled = 0;
+    const endless = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            pulled++;
+            controller.enqueue(new Uint8Array(400));
+          },
+        }),
+        { headers: { "Content-Type": "image/jpeg" } }, // no Content-Length
+      );
+    const { fetchFn, calls } = pickerFetch([photo("a")], endless);
+    const d = deps(fetchFn);
+    const res = await importPicked(d.deps, TOKEN, SESSION, limits({ maxBytes: 1_000 }));
+    expect(res).toMatchObject({ imported: 0, skippedOther: 1 });
+    expect(d.stored).toHaveLength(0);
+    expect(pulled).toBeLessThan(10);
+    expect(deleted(calls)).toBe(true);
+  });
+
+  it("builds the stored blob from the streamed chunks", async () => {
+    const chunked = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new Uint8Array(300));
+            controller.enqueue(new Uint8Array(200));
+            controller.close();
+          },
+        }),
+        { headers: { "Content-Type": "image/png" } },
+      );
+    const { fetchFn } = pickerFetch([photo("a")], chunked);
+    const d = deps(fetchFn);
+    await importPicked(d.deps, TOKEN, SESSION, limits());
+    expect(d.stored[0].size).toBe(500);
+    expect(d.stored[0].type).toBe("image/png");
+  });
+
+  it("skips a download that hangs and still deletes the session", async () => {
+    const { fetchFn, calls } = pickerFetch(
+      [photo("slow"), photo("ok")],
+      (req) =>
+        req.url.includes("/slow=")
+          ? new Promise<Response>((_resolve, reject) => {
+              req.signal?.addEventListener("abort", () => reject(req.signal?.reason));
+            })
+          : image(100),
+    );
+    const res = await importPicked(deps(fetchFn).deps, TOKEN, SESSION, limits({ requestTimeoutMs: 20 }));
+    expect(res).toMatchObject({ imported: 1, skippedOther: 1 });
+    expect(deleted(calls)).toBe(true);
+  });
+
+  it("refreshes the token once on a 401 and retries with it", async () => {
+    const { fetchFn, calls } = pickerFetch([photo("a"), photo("b")], (req) =>
+      req.headers.get("authorization") === "Bearer new-token" ? image(100) : new Response("", { status: 401 }),
+    );
+    let refreshes = 0;
+    const d = deps(fetchFn);
+    const res = await importPicked(
+      { ...d.deps, refresh: async () => (refreshes++, "new-token") },
+      TOKEN,
+      SESSION,
+      limits(),
+    );
+    expect(res).toMatchObject({ imported: 2, skippedOther: 0 });
+    expect(res.notice).toBeUndefined();
+    expect(refreshes).toBe(1);
+    const del = calls.find((c) => c.method === "DELETE");
+    expect(del?.headers.get("authorization")).toBe("Bearer new-token");
+  });
+
+  it("keeps the photos imported before Google refused the token", async () => {
+    let served = 0;
+    const { fetchFn } = pickerFetch([photo("a"), photo("b"), photo("c")], () =>
+      served++ === 0 ? image(100) : new Response("", { status: 401 }),
+    );
+    const d = deps(fetchFn);
+    const res = await importPicked({ ...d.deps, refresh: async () => "still-bad" }, TOKEN, SESSION, limits());
+    expect(res).toMatchObject({ imported: 1, skippedOther: 2 });
+    expect(res.notice).toBe("Google request failed (HTTP 401).");
+  });
+
+  it("returns the refresh notice with partial results when the refresh fails", async () => {
+    let served = 0;
+    const { fetchFn } = pickerFetch([photo("a"), photo("b")], () =>
+      served++ === 0 ? image(100) : new Response("", { status: 401 }),
+    );
+    const d = deps(fetchFn);
+    const refresh = async (): Promise<string> => {
+      throw new GoogleApiError("revoked", "Google Photos access has expired or was revoked. Connect Google Photos again.");
+    };
+    const res = await importPicked({ ...d.deps, refresh }, TOKEN, SESSION, limits());
+    expect(res).toMatchObject({ imported: 1, skippedOther: 1 });
+    expect(res.notice).toMatch(/Connect Google Photos again/);
+  });
+
+  it("drops the stored file when saving the row fails", async () => {
+    const { fetchFn } = pickerFetch([photo("a"), photo("b")]);
+    const d = deps(fetchFn);
+    let n = 0;
+    const record = async () => {
+      if (n++ === 0) throw new Error("db down");
+      return "asset-b";
+    };
+    const res = await importPicked({ ...d.deps, record }, TOKEN, SESSION, limits());
+    expect(res).toMatchObject({ imported: 1, assetIds: ["asset-b"], skippedOther: 1 });
+    expect(d.discarded).toEqual(["storage-1"]);
   });
 });

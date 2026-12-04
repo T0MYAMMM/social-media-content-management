@@ -19,6 +19,8 @@ export const GOOGLE_NOT_CONFIGURED_NOTICE =
 export const GOOGLE_KEY_REQUIRED_NOTICE = "Set TOKEN_ENCRYPTION_KEY on the server before connecting Google Photos.";
 export const GOOGLE_NOT_CONNECTED_NOTICE = "Google Photos is not connected. Connect it first.";
 export const GOOGLE_RECONNECT_NOTICE = "Google Photos access has expired or was revoked. Connect Google Photos again.";
+export const GOOGLE_MISCONFIGURED_NOTICE =
+  "Google is not configured correctly. Check GOOGLE_PHOTOS_CLIENT_ID / GOOGLE_PHOTOS_CLIENT_SECRET on the Convex deployment.";
 export const GOOGLE_SCOPE_MISSING_NOTICE =
   "Cadence needs access to the photos you pick. Connect Google Photos again and allow that access.";
 export const GOOGLE_PICKER_TIMEOUT_NOTICE = "The Google Photos selection timed out. Open the picker again.";
@@ -28,8 +30,13 @@ export const GOOGLE_UNEXPECTED_NOTICE = "Unexpected error talking to Google.";
 /** Text of a failed Google call that is not one of the notices. `detail` is safe (status + error code). */
 export const googleRequestFailed = (detail: string) => `Google request failed (${detail}).`;
 
+/** Longest wait for one Google request (headers and body). */
+export const GOOGLE_TIMEOUT_MS = 30_000;
+
 export type GoogleErrorKind =
-  | "auth" // token revoked / expired grant: reconnect
+  | "revoked" // invalid_grant: the grant is gone, reconnect
+  | "config" // the OAuth client is wrong (invalid_client, unauthorized_client, 401 from the token endpoint)
+  | "auth" // an API call was refused with 401: the access token is no longer valid
   | "scope" // the picker scope was not granted
   | "not_found" // the session (or item) is gone
   | "precondition" // e.g. mediaItems.list before the user finished picking
@@ -72,13 +79,19 @@ export function classifyGoogleError(status: number, body: unknown): GoogleApiErr
   const apiMessage = typeof err === "object" && err && typeof err.message === "string" ? err.message : "";
   const opts = { status };
 
-  if (oauthCode === "invalid_grant" || status === 401 || apiStatus === "UNAUTHENTICATED") {
-    return new GoogleApiError("auth", GOOGLE_RECONNECT_NOTICE, { ...opts, guidance: true });
+  // Only invalid_grant means the user's grant is gone. A bad client id or
+  // secret is the deployment's problem, not the user's.
+  if (oauthCode === "invalid_grant") {
+    return new GoogleApiError("revoked", GOOGLE_RECONNECT_NOTICE, { ...opts, guidance: true });
+  }
+  if (oauthCode === "invalid_client" || oauthCode === "unauthorized_client" || (typeof err === "string" && status === 401)) {
+    return new GoogleApiError("config", GOOGLE_MISCONFIGURED_NOTICE, { ...opts, guidance: true });
   }
   if (status === 403 && /scope/i.test(apiMessage)) {
     return new GoogleApiError("scope", GOOGLE_SCOPE_MISSING_NOTICE, { ...opts, guidance: true });
   }
   const detail = googleRequestFailed([`HTTP ${status}`, oauthCode ?? apiStatus].filter(Boolean).join(", "));
+  if (status === 401 || apiStatus === "UNAUTHENTICATED") return new GoogleApiError("auth", detail, opts);
   if (status === 404 || apiStatus === "NOT_FOUND") return new GoogleApiError("not_found", detail, opts);
   if (apiStatus === "FAILED_PRECONDITION") return new GoogleApiError("precondition", detail, opts);
   if (status === 429) return new GoogleApiError("rate_limit", detail, opts);
@@ -86,16 +99,28 @@ export function classifyGoogleError(status: number, body: unknown): GoogleApiErr
   return new GoogleApiError("invalid", detail, opts);
 }
 
-/** Call a Google endpoint and return parsed JSON (`{}` for an empty body), or throw a GoogleApiError. */
-export async function googleCall<T>(fetchFn: FetchLike, url: string, init?: RequestInit): Promise<T> {
+/** True when the error is an AbortSignal.timeout firing. */
+export const isTimeout = (e: unknown): boolean => e instanceof Error && e.name === "TimeoutError";
+
+/**
+ * Call a Google endpoint and return parsed JSON (`{}` for an empty body), or
+ * throw a GoogleApiError. Every call gives up after `timeoutMs`.
+ */
+export async function googleCall<T>(
+  fetchFn: FetchLike,
+  url: string,
+  init?: RequestInit,
+  opts: { timeoutMs?: number } = {},
+): Promise<T> {
   let res: Response;
+  let text: string;
   try {
-    res = await fetchFn(url, init);
-  } catch {
+    res = await fetchFn(url, { ...init, signal: AbortSignal.timeout(opts.timeoutMs ?? GOOGLE_TIMEOUT_MS) });
+    text = await res.text();
+  } catch (e) {
     // The error text may echo the URL or body; never pass it on.
-    throw new GoogleApiError("transient", googleRequestFailed("network error"));
+    throw new GoogleApiError("transient", googleRequestFailed(isTimeout(e) ? "timed out" : "network error"));
   }
-  const text = await res.text().catch(() => "");
   let body: unknown = {};
   if (text) {
     try {
