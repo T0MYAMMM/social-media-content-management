@@ -57,7 +57,7 @@ export function PostPreview({
 
   return (
     <section aria-labelledby="studio-preview" className={cn("min-w-0", className)}>
-      <div className="mx-auto max-w-sm space-y-3 @3xl:sticky @3xl:top-20">
+      <div className="max-w-sm space-y-3 @3xl:sticky @3xl:top-20">
         <div className="space-y-1">
           <h3 id="studio-preview" className="text-sm font-semibold tracking-tight">
             {s.title}
@@ -170,7 +170,7 @@ function InstagramCard({
         <div className="px-3 pt-2 pb-3">
           {text ? (
             <p className="break-words whitespace-pre-wrap">
-              <span className="font-semibold">{handle}</span> {folded !== null && !expanded ? `${folded}… ` : `${text} `}
+              <span className="font-semibold">{handle}</span> {folded !== null && !expanded ? `${folded} … ` : `${text} `}
               {folded !== null && (
                 <button
                   type="button"
