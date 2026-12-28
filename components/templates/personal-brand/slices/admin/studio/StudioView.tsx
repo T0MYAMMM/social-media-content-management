@@ -47,11 +47,13 @@ import {
 } from "./bodyBlocks";
 import { MediaPickerDialog } from "./MediaPickerDialog";
 import { useMediaByIds } from "@/components/templates/personal-brand/shared/use-media-by-ids";
+import { PostProblems } from "./PostProblems";
+import { checkPost } from "./postCheck";
 import { PublishPanel } from "./PublishPanel";
 import { SlidesEditor } from "./SlidesEditor";
 import { StatusChip } from "../pipeline/StatusChip";
 import { fmt } from "@/lib/i18n/format";
-import { useT } from "@/lib/i18n/provider";
+import { useI18n, useT } from "@/lib/i18n/provider";
 import { platformMeta } from "../pipeline/shared";
 import { ReadOnlyNote } from "@/components/auth/read-only-note";
 import { useCanEdit } from "@/hooks/use-me";
@@ -59,7 +61,6 @@ import { useCursorPages } from "@/hooks/use-cursor-pages";
 
 const FORMATS: Format[] = ["post", "reel", "carousel", "story", "thread"];
 const STORY_FORMATS = new Set<Format>(["carousel", "story", "thread"]);
-const CAPTION_LIMIT = 2200;
 /** Drafts the rail loads at first and per "Load more". */
 const DRAFTS_STEP = 30;
 
@@ -295,7 +296,7 @@ function Editor({
   // Thumbnails for the attached media (undefined while they load).
   const mediaById = useMediaByIds(draft.mediaAssetIds);
   const [pickerOpen, setPickerOpen] = React.useState(false);
-  const t = useT();
+  const { t, f } = useI18n();
   const s = t.studio;
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
@@ -326,9 +327,11 @@ function Editor({
     ...overrides,
   });
 
-  const overLimit = draft.caption.length > CAPTION_LIMIT;
+  const check = checkPost(draft, mediaById);
+  const overBy = check.used - check.limit;
   // Content is frozen while the publisher is working on it, and after it is live.
   const locked = item.stage === "publishing";
+  const released = locked || item.stage === "published";
 
   return (
     <div className="min-w-0 rounded-lg border border-border/60 bg-card">
@@ -432,14 +435,14 @@ function Editor({
 
         {/* Caption */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <Label htmlFor="studio-caption">{s.caption}</Label>
             <span
-              className={`text-xs tabular-nums ${
-                overLimit ? "text-destructive" : "text-muted-foreground"
-              }`}
+              id="studio-caption-count"
+              className={cn("text-xs tabular-nums", overBy > 0 ? "font-semibold text-danger-text" : "text-muted-foreground")}
             >
-              {draft.caption.length}/{CAPTION_LIMIT}
+              {f.number(check.used)}/{f.number(check.limit)}
+              {overBy > 0 && `, ${fmt(s.overBy, { count: f.number(overBy) })}`}
             </span>
           </div>
           <Textarea
@@ -448,7 +451,10 @@ function Editor({
             onChange={(e) => set("caption", e.target.value)}
             placeholder={s.captionPlaceholder}
             rows={5}
+            aria-invalid={overBy > 0}
+            aria-describedby="studio-caption-count"
           />
+          {draft.platform === "threads" && <p className="text-xs text-muted-foreground">{s.threadsCountHint}</p>}
         </div>
 
         {/* Media */}
@@ -508,6 +514,8 @@ function Editor({
             </div>
           )}
         </div>
+
+        {!released && <PostProblems check={check} />}
       </fieldset>
 
       <Separator />
