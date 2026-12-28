@@ -21,13 +21,16 @@ export function ImageField({
   label?: string;
   /** Button size; use "default" (44 px) when this is the page's main action. */
   size?: "sm" | "default";
-  onUploaded: (url: string) => void;
+  /** `storageId` is set when the image was uploaded here (not linked or picked). */
+  onUploaded: (url: string, storageId?: string) => void;
   /** Google Photos copied photos into the Gallery (the rows already exist). */
   onImported?: (result: GooglePhotosImport) => void;
 }) {
   const googlePhotos = useGooglePhotosPicker();
   const genUrl = useMutation(api.files.generateUploadUrl);
   const getUrl = useMutation(api.files.getUrl);
+  // The picker only hands back the served URL; remember which file it came from.
+  const storageIds = React.useRef(new Map<string, string>());
 
   const onUpload = React.useCallback(
     async (file: File) => {
@@ -39,6 +42,7 @@ export function ImageField({
       });
       const { storageId } = (await res.json()) as { storageId: string };
       const served = await getUrl({ storageId: storageId as never });
+      if (served) storageIds.current.set(served, storageId);
       return (served as string) ?? "";
     },
     [genUrl, getUrl],
@@ -53,7 +57,7 @@ export function ImageField({
       onUpload={onUpload}
       googlePhotos={googlePhotos}
       onImported={onImported}
-      onChange={(img: ImageValue) => onUploaded(img.value)}
+      onChange={(img: ImageValue) => onUploaded(img.value, storageIds.current.get(img.value))}
     />
   );
 }

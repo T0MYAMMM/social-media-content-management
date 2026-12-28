@@ -62,6 +62,15 @@ describe("publishProblems", () => {
     expect(publishProblems({ ...th, caption: "🎉".repeat(125) })).toEqual([]);
     expect(publishProblems({ ...th, caption: "🎉".repeat(126) })).toEqual(["Text is over 500 characters."]);
   });
+  it("refuses images known not to be JPEG on Instagram only", () => {
+    const carousel = { ...ig, format: "carousel" as const, imageCount: 4, attachedCount: 4 };
+    const imageTypes = ["image/jpeg", "image/png", null, "image/webp"];
+    expect(publishProblems({ ...carousel, imageTypes })).toEqual([
+      "Instagram only accepts JPEG images. Replace image 2, 4.",
+    ]);
+    expect(publishProblems({ ...ig, imageTypes: [null] })).toEqual([]);
+    expect(publishProblems({ ...th, imageCount: 1, attachedCount: 1, imageTypes: ["image/png"] })).toEqual([]);
+  });
   it("lists every problem, and validateForPublish returns the first", () => {
     const bad = { ...ig, caption: "a".repeat(2201), imageCount: 0, attachedCount: 1 };
     const problems = publishProblems(bad);
@@ -75,7 +84,7 @@ describe("publishProblems", () => {
     const all = (["instagram", "threads"] as const).flatMap((platform) =>
       formats.flatMap((format) =>
         [0, 2].flatMap((imageCount) => [
-          ...publishProblems({ platform, format, caption, imageCount, attachedCount: 3 }),
+          ...publishProblems({ platform, format, caption, imageCount, attachedCount: 3, imageTypes: ["image/png", "image/webp"] }),
           ...publishProblems({ platform, format, caption: "", imageCount, attachedCount: imageCount }),
         ]),
       ),

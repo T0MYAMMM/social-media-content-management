@@ -227,6 +227,7 @@ export const en = {
     notConnected: "{platform} is not connected. Connect it in Settings under Social accounts.",
     carouselCount: "An Instagram carousel needs {min}-{max} images.",
     carouselCountShort: "Carousels need {min}-{max} images.",
+    igJpegOnly: "Instagram only accepts JPEG images. Replace image {positions}.",
     captionTooLong: "Caption is over {limit} characters.",
     tooManyHashtags: "Caption has more than {limit} hashtags.",
     tooManyMentions: "Caption has more than {limit} mentions.",

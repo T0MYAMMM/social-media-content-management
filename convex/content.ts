@@ -37,6 +37,7 @@ import {
 } from "./lib/publishState";
 import { classifyPublishFailure, type PublishFailure, type PublishPhase } from "./lib/publishOutcome";
 import { validateForPublish } from "./lib/publishValidate";
+import { storedContentType } from "./lib/storedFile";
 import { resolveCredentials, type AccountRow } from "./lib/accountTokens";
 import { openAccountForUse } from "./lib/tokenCrypto";
 import { publishToInstagram, type PublishResult } from "./lib/instagramApi";
@@ -167,27 +168,30 @@ export const setStage = mutation({
 // Scheduling
 // ---------------------------------------------------------------------------
 
-/** Resolve attached media ids to public image URLs (skipping ones that no longer exist). */
-async function resolveMediaUrls(ctx: QueryCtx | MutationCtx, ids: string[]): Promise<string[]> {
-  const urls: string[] = [];
+type ResolvedImage = { url: string; contentType: string | null };
+
+/** Resolve attached media ids to public images (skipping ones that no longer exist). */
+async function resolveMedia(ctx: QueryCtx | MutationCtx, ids: string[]): Promise<ResolvedImage[]> {
+  const images: ResolvedImage[] = [];
   for (const raw of ids) {
     const id = ctx.db.normalizeId("mediaAssets", raw);
     const asset = id ? await ctx.db.get(id) : null;
     if (!asset) continue;
     const url = asset.storageId ? await ctx.storage.getUrl(asset.storageId) : asset.url;
-    if (url) urls.push(url);
+    if (url) images.push({ url, contentType: await storedContentType(ctx, asset.storageId) });
   }
-  return urls;
+  return images;
 }
 
 async function preflight(ctx: QueryCtx | MutationCtx, item: Doc<"contentItems">): Promise<string | null> {
-  const urls = await resolveMediaUrls(ctx, item.mediaAssetIds);
+  const images = await resolveMedia(ctx, item.mediaAssetIds);
   return validateForPublish({
     platform: item.platform,
     format: item.format,
     caption: item.caption,
-    imageCount: urls.length,
+    imageCount: images.length,
     attachedCount: item.mediaAssetIds.length,
+    imageTypes: images.map((i) => i.contentType),
   });
 }
 
@@ -295,7 +299,7 @@ export const getForPublish = internalQuery({
       .collect();
     const account =
       accounts.find((a) => a.connected && a.accessToken) ?? accounts.find((a) => a.connected) ?? null;
-    return { item, account, imageUrls: await resolveMediaUrls(ctx, item.mediaAssetIds) };
+    return { item, account, images: await resolveMedia(ctx, item.mediaAssetIds) };
   },
 });
 
@@ -425,15 +429,16 @@ async function runPublish(
   try {
     const data = await ctx.runQuery(internal.content.getForPublish, { id });
     if (!data) return await fail(plain("Item no longer exists."));
-    const { item, account, imageUrls } = data;
+    const { item, account, images } = data;
     platform = item.platform;
 
     const problem = validateForPublish({
       platform: item.platform,
       format: item.format,
       caption: item.caption,
-      imageCount: imageUrls.length,
+      imageCount: images.length,
       attachedCount: item.mediaAssetIds.length,
+      imageTypes: images.map((i) => i.contentType),
     });
     if (problem) return await fail(plain(problem));
     if (!account) {
@@ -446,7 +451,7 @@ async function runPublish(
     const cred = resolveCredentials(opened.account as AccountRow, process.env);
     if (!cred.ok) return await fail(plain(cred.reason));
 
-    const input = { caption: item.caption, imageUrls };
+    const input = { caption: item.caption, imageUrls: images.map((i) => i.url) };
     phase = "publish"; // from here on an unknown error may mean it went out
     result =
       item.platform === "instagram"

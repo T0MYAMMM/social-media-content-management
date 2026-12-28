@@ -227,6 +227,7 @@ export const id: Dictionary = {
     notConnected: "{platform} belum terhubung. Hubungkan di Pengaturan, bagian Akun sosial.",
     carouselCount: "Carousel Instagram butuh {min}-{max} gambar.",
     carouselCountShort: "Carousel butuh {min}-{max} gambar.",
+    igJpegOnly: "Instagram hanya menerima gambar JPEG. Ganti gambar {positions}.",
     captionTooLong: "Caption lebih dari {limit} karakter.",
     tooManyHashtags: "Caption memuat lebih dari {limit} hashtag.",
     tooManyMentions: "Caption memuat lebih dari {limit} mention.",

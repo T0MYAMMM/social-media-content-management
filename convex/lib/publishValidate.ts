@@ -23,7 +23,15 @@ export type PublishCandidate = {
   imageCount: number;
   /** Number of media ids attached to the item (resolved or not). */
   attachedCount: number;
+  /** Content type of each resolved image, in order. Null or missing when it is not known (linked images). */
+  imageTypes?: (string | null)[];
 };
+
+const JPEG_TYPES = new Set(["image/jpeg", "image/jpg"]);
+
+/** 1-based positions of images Instagram would refuse: known, and not JPEG. */
+const nonJpegPositions = (types: (string | null)[] = []): number[] =>
+  types.flatMap((type, i) => (type && !JPEG_TYPES.has(type.toLowerCase()) ? [i + 1] : []));
 
 function instagramProblems(c: PublishCandidate): string[] {
   const problems: string[] = [];
@@ -41,6 +49,8 @@ function instagramProblems(c: PublishCandidate): string[] {
   if (c.format === "carousel" && (c.imageCount < IG_CAROUSEL_MIN || c.imageCount > IG_CAROUSEL_MAX)) {
     problems.push(`An Instagram carousel needs ${IG_CAROUSEL_MIN}-${IG_CAROUSEL_MAX} images.`);
   }
+  const notJpeg = nonJpegPositions(c.imageTypes);
+  if (notJpeg.length > 0) problems.push(`Instagram only accepts JPEG images. Replace image ${notJpeg.join(", ")}.`);
   return problems;
 }
 

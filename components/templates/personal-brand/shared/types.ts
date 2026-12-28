@@ -70,6 +70,8 @@ export type MediaAsset = {
   source: MediaSource;
   url: string;
   storageId?: string;
+  /** Read-only, from `media.byIds`: the stored file's type, null for linked images. */
+  contentType?: string | null;
   thumbUrl: string;
   width: number;
   height: number;
