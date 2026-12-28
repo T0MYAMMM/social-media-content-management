@@ -11,11 +11,12 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { errorMessage } from "@/components/templates/personal-brand/shared/errors";
+import { logError } from "@/lib/shared/error";
 import {
-  nid,
   useStore,
   withId,
 } from "@/components/templates/personal-brand/shared/store";
@@ -65,9 +66,6 @@ const STORY_FORMATS = new Set<Format>(["carousel", "story", "thread"]);
 /** Drafts the rail loads at first and per "Load more". */
 const DRAFTS_STEP = 30;
 
-/** True for a Convex id; a fresh client id from `nid` ("item-x1y2z3") is not saved yet. */
-const isSavedId = (id: string) => !id.includes("-");
-
 type Draft = {
   title: string;
   platform: Platform;
@@ -114,17 +112,42 @@ export function StudioView() {
   const inDrafts = drafts.find((i) => i.id === selectedId) ?? null;
   const fetched = useQuery(
     api.contentViews.item,
-    selectedId && isSavedId(selectedId) ? { id: selectedId as Id<"contentItems"> } : "skip",
+    selectedId ? { id: selectedId as Id<"contentItems"> } : "skip",
   );
   const selected = inDrafts ?? (fetched ? withId<ContentItem>([fetched])[0] : null);
 
   // Auto-select the first draft when nothing is selected (or the selection vanished).
   if (!selectedId && drafts.length > 0) {
     setSelectedId(drafts[0].id);
-  } else if (selectedId && !inDrafts && !loadingDrafts && (!isSavedId(selectedId) || fetched === null)) {
+  } else if (selectedId && !inDrafts && !loadingDrafts && fetched === null) {
     setSelectedId(drafts[0]?.id ?? null);
   }
 
+  // Create on the server first and open the id it returns: an id made up here
+  // would match no draft, and the auto-select above would open another one.
+  const createItem = useMutation(api.content.upsert);
+  const [creating, setCreating] = React.useState(false);
+  const createDraft = async () => {
+    setCreating(true);
+    try {
+      const id = await createItem({
+        title: s.untitledDraft,
+        platform: "instagram",
+        format: "post",
+        caption: "",
+        bodyBlocks: { mode: "sketch", outline: "" },
+        mediaAssetIds: [],
+        stage: "production",
+      });
+      setSelectedId(id);
+      toast.success(s.draftCreated);
+    } catch (e) {
+      logError("studio", e, { action: "createDraft" });
+      toast.error(t.storeErrors.itemUpsert, { description: errorMessage(e, t) });
+    } finally {
+      setCreating(false);
+    }
+  };
 
   return (
     <div className="reveal space-y-6">
@@ -145,26 +168,8 @@ export function StudioView() {
           selectedId={selectedId}
           onSelect={setSelectedId}
           readOnly={!canEdit}
-          onNew={() => {
-            const id = nid("item");
-            void dispatch({
-              type: "item.upsert",
-              item: {
-                id,
-                title: s.untitledDraft,
-                platform: "instagram",
-                format: "post",
-                caption: "",
-                bodyBlocks: { mode: "sketch", outline: "" },
-                mediaAssetIds: [],
-                stage: "production",
-                createdAt: Date.now(),
-              },
-            }).then((ok) => {
-              if (ok) toast.success(s.draftCreated);
-            });
-            setSelectedId(id);
-          }}
+          onNew={() => void createDraft()}
+          creating={creating}
         />
 
         {selected ? (
@@ -179,7 +184,7 @@ export function StudioView() {
             }}
             saveNow={(item) => perform({ type: "item.upsert", item })}
           />
-        ) : loadingDrafts || (selectedId && fetched === undefined && isSavedId(selectedId)) ? (
+        ) : loadingDrafts || (selectedId && fetched === undefined) ? (
           <Skeleton className="min-h-[24rem] w-full rounded-lg" aria-label={t.common.loading} />
         ) : (
           <div
@@ -206,6 +211,7 @@ function DraftRail({
   selectedId,
   onSelect,
   onNew,
+  creating,
   readOnly,
 }: {
   /** Undefined while the first page loads. */
@@ -216,6 +222,8 @@ function DraftRail({
   selectedId: string | null;
   onSelect: (id: string) => void;
   onNew: () => void;
+  /** A new draft is being created. */
+  creating: boolean;
   readOnly: boolean;
 }) {
   const t = useT();
@@ -224,7 +232,7 @@ function DraftRail({
       <div className="flex items-center justify-between gap-2 border-b border-border/60 p-3">
         <h2 className="text-sm font-semibold tracking-tight">{t.studio.drafts}</h2>
         {!readOnly && (
-          <Button onClick={onNew} data-tour="studio.new">
+          <Button onClick={onNew} disabled={creating} data-tour="studio.new">
             <Plus />
             {t.studio.new}
           </Button>

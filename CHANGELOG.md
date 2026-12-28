@@ -216,6 +216,8 @@ All notable changes to Cadence. Format follows
 
 ### Fixed
 
+- New in Studio opened an existing draft instead of the one it had just
+  created, so edits could land in the wrong post.
 - Studio counted Threads posts against Instagram's 2,200 characters. The
   counter now follows the platform, and Threads emoji count by their UTF-8
   bytes, as Meta counts them.
