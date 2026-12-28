@@ -98,7 +98,7 @@ explicit confirmation; other moves are refused. This stops Cadence from re-posti
 does not detect a duplicate if someone confirms a re-publish of a post that did go out, so check the
 account on the platform before confirming.
 
-Supported: Instagram single image and carousel (2-10 images); Threads text or one image.
+Supported: Instagram single image and carousel (2-10 JPEG images); Threads text or one image.
 Reels and stories are not published yet. Media must be reachable at a public URL (gallery uploads
 and Unsplash/URL assets are).
 
@@ -151,22 +151,24 @@ up as a sync error, not as zero metrics.
 
 `node scripts/dev/fake-meta.mjs` starts a tiny emulator (default `http://127.0.0.1:4010`) of the exact
 endpoints the publish helpers call: Instagram create container, container status polling, `media_publish`,
-permalink; Threads create container, `threads_publish`, permalink; plus the OAuth token exchange used by
-Connect. Point a (local/dev) deployment at it:
+permalink; Threads create container, `threads_publish`, permalink; the publishing quota of both; plus the
+OAuth token exchange used by Connect. Point a (local/dev) deployment at it:
 
 ```bash
 npx convex env set META_GRAPH_BASE_URL    http://127.0.0.1:4010/v23.0
 npx convex env set THREADS_GRAPH_BASE_URL http://127.0.0.1:4010/v1.0
 ```
 
-Failure switch: `FAKE_META_FAIL=container|publish|ratelimit|ambiguous node scripts/dev/fake-meta.mjs`, or at
+Failure switch: `FAKE_META_FAIL=container|publish|ratelimit|ambiguous|quota node scripts/dev/fake-meta.mjs`, or at
 runtime `curl -X POST 'http://127.0.0.1:4010/__fail?mode=publish'` (`mode=none` clears). `container` = media
 container ends in ERROR, `publish` = publish call rejected (HTTP 400), `ratelimit` = Graph error 4 on container
 creation (retryable, exercises the backoff), `ambiguous` = `media_publish` / `threads_publish` records the post
-and then answers HTTP 500, so the item is flagged "may already be live" and is not retried. `GET /__state`
+and then answers HTTP 500, so the item is flagged "may already be live" and is not retried, `quota` = the quota reads fail while publishing
+still works. `GET /__state`
 lists what was "published". Remove the two env vars to go back to the real hosts. Other env:
 `FAKE_META_PORT`, `FAKE_META_HOST`, `FAKE_META_POLLS` (IN_PROGRESS polls before FINISHED, default 1),
-`FAKE_META_IG_VERSION` / `FAKE_META_THREADS_VERSION` (path versions, default `v23.0` / `v1.0`).
+`FAKE_META_IG_VERSION` / `FAKE_META_THREADS_VERSION` (path versions, default `v23.0` / `v1.0`),
+`FAKE_META_IG_QUOTA` / `FAKE_META_THREADS_QUOTA` (posts allowed per 24 hours, default 50 / 250).
 
 Tests: `npm test` (vitest; publish helpers with mocked `fetch`, status machine, publish-outcome
 classification, sync error handling, token encryption and redaction, the fake-meta emulator).
