@@ -378,6 +378,12 @@ export const en = {
   },
   publish: {
     release: "Release",
+    quota: {
+      used: "{used} of {total} {platform} posts used in {hours} hours",
+      near: "Close to the {platform} limit.",
+      full: "{platform} limit reached. New posts may be refused until older ones are more than {hours} hours old.",
+      unavailable: "Couldn't load the publishing limit. This doesn't stop you from publishing.",
+    },
     forWhen: "for {when}",
     onWhen: "on {when}",
     viewPost: "View post",

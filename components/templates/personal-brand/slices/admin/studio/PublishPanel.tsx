@@ -9,7 +9,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { AMBIGUOUS_CONFIRM_NOTICE, AMBIGUOUS_LOCKED_REASON } from "@/convex/lib/publishState";
 import { errorMessage } from "@/components/templates/personal-brand/shared/errors";
-import type { ContentItem } from "@/components/templates/personal-brand/shared/types";
+import type { ContentItem, Platform } from "@/components/templates/personal-brand/shared/types";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { DateTimePicker } from "@/components/shared/date-time-picker";
@@ -17,6 +17,7 @@ import { AmbiguousConfirmDialog } from "../pipeline/AmbiguousConfirmDialog";
 import { platformMeta } from "../pipeline/shared";
 import { StatusChip } from "../pipeline/StatusChip";
 import { AmbiguousFailureNotice } from "./AmbiguousFailureNotice";
+import { forgetQuotas, QuotaMeter } from "./QuotaMeter";
 import { formatWhen, timezoneLabel } from "./schedule";
 import { ConvexError } from "convex/values";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -43,10 +44,13 @@ type Pending =
  */
 export function PublishPanel({
   item,
+  platform: draftPlatform,
   saveFirst,
   readOnly = false,
 }: {
   item: ContentItem;
+  /** The platform chosen in the editor, which may not be saved yet (for the quota meter). */
+  platform: Platform;
   saveFirst: () => Promise<void>;
   /** Viewers: release status only, no schedule or publish controls. */
   readOnly?: boolean;
@@ -62,6 +66,8 @@ export function PublishPanel({
   const id = item.id as Id<"contentItems">;
   const [when, setWhen] = React.useState<number | null>(item.scheduledAt ?? null);
   const [busy, setBusy] = React.useState<Busy | null>(null);
+  // Changes after each publish attempt, so the quota meter reads again.
+  const [quotaRefresh, setQuotaRefresh] = React.useState(0);
   // `pending` outlives `confirmOpen` so the dialog keeps its text while it animates closed.
   const [pending, setPending] = React.useState<Pending | null>(null);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -143,7 +149,10 @@ export function PublishPanel({
   const doPublishNow = (confirmAmbiguous: boolean) =>
     run("publish", async () => {
       if (!(await saveOrStop("published"))) return;
-      const res = await publishNow({ id, confirmAmbiguous });
+      const res = await publishNow({ id, confirmAmbiguous }).finally(() => {
+        forgetQuotas();
+        setQuotaRefresh((n) => n + 1);
+      });
       if (res.ok) toast.success(p.published);
       else if (res.needsConfirm) ask({ kind: "publish", notice: translateServerMessage(res.notice, t) });
       else toast.error(translateServerMessage(res.notice, t));
@@ -263,6 +272,8 @@ export function PublishPanel({
           </div>
         </div>
       )}
+
+      {!readOnly && <QuotaMeter platform={draftPlatform} refresh={quotaRefresh} />}
 
       <AmbiguousConfirmDialog
         open={confirmOpen}

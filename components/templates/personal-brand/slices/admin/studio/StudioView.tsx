@@ -534,7 +534,12 @@ function Editor({
       <Separator />
 
       {/* Release: schedule / publish now / status */}
-      <PublishPanel item={item} saveFirst={() => saveNow(buildItem())} readOnly={readOnly} />
+      <PublishPanel
+        item={item}
+        platform={draft.platform}
+        saveFirst={() => saveNow(buildItem())}
+        readOnly={readOnly}
+      />
 
       <Separator />
 

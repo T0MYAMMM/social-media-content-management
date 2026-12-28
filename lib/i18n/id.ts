@@ -378,6 +378,12 @@ export const id: Dictionary = {
   },
   publish: {
     release: "Rilis",
+    quota: {
+      used: "{used} dari {total} post {platform} terpakai dalam {hours} jam",
+      near: "Hampir mencapai batas {platform}.",
+      full: "Batas {platform} tercapai. Post baru bisa ditolak sampai post lama lewat {hours} jam.",
+      unavailable: "Batas penerbitan gagal dimuat. Ini tidak menghalangi penerbitan.",
+    },
     forWhen: "untuk {when}",
     onWhen: "pada {when}",
     viewPost: "Lihat post",

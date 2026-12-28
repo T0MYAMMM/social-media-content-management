@@ -19,6 +19,7 @@
 //              out. Cadence must flag the item as ambiguous and never auto-retry.
 //   noaccounts /me/accounts answers with no Pages (a business-owned Page), so
 //              Connect finds the Instagram account through debug_token.
+//   quota      the publishing-limit endpoints answer HTTP 500 (publishing still works)
 //
 // Inspect what was "published": GET /__state. Nothing is persisted; no secrets are
 // logged (tokens are shown as [redacted]). Never use against real tokens.
@@ -29,9 +30,15 @@ const PORT = Number(process.env.FAKE_META_PORT ?? 4010);
 const HOST = process.env.FAKE_META_HOST ?? "127.0.0.1";
 const IG_VERSION = process.env.FAKE_META_IG_VERSION ?? "v23.0";
 const THREADS_VERSION = process.env.FAKE_META_THREADS_VERSION ?? "v1.0";
-const MODES = new Set(["none", "container", "publish", "ratelimit", "ambiguous", "noaccounts"]);
+const MODES = new Set(["none", "container", "publish", "ratelimit", "ambiguous", "noaccounts", "quota"]);
 // Container polls that answer IN_PROGRESS before FINISHED (exercises the poll loop).
 const POLLS_BEFORE_FINISHED = Number(process.env.FAKE_META_POLLS ?? 1);
+
+// Publishing limits per 24 hours; lower them to see the meter fill up.
+const QUOTA = {
+  instagram: Number(process.env.FAKE_META_IG_QUOTA ?? 50),
+  threads: Number(process.env.FAKE_META_THREADS_QUOTA ?? 250),
+};
 
 let failMode = MODES.has(process.env.FAKE_META_FAIL ?? "") ? process.env.FAKE_META_FAIL : "none";
 let seq = 100;
@@ -180,6 +187,13 @@ function handle(req, res, url, params) {
         ],
       },
     });
+  }
+
+  // GET /{user-id}/content_publishing_limit | /threads_publishing_limit -> posts used in 24 hours
+  if (req.method === "GET" && action === (platform === "instagram" ? "content_publishing_limit" : "threads_publishing_limit")) {
+    if (failMode === "quota") return graphError(res, 500, 2, "Quota is unavailable (fake-meta)", { is_transient: true });
+    const used = published.filter((p) => p.platform === platform).length;
+    return json(res, 200, { data: [{ quota_usage: used, config: { quota_total: QUOTA[platform], quota_duration: 86400 } }] });
   }
 
   // GET /{id}?fields=...  -> the fake Instagram account / Page, container status or media permalink
