@@ -36,6 +36,7 @@ import {
   type PublishPatch,
 } from "./lib/publishState";
 import { classifyPublishFailure, type PublishFailure, type PublishPhase } from "./lib/publishOutcome";
+import { pickPublishAccount } from "./lib/publishAccount";
 import { validateForPublish } from "./lib/publishValidate";
 import { storedContentType } from "./lib/storedFile";
 import { resolveCredentials, type AccountRow } from "./lib/accountTokens";
@@ -297,8 +298,7 @@ export const getForPublish = internalQuery({
       .query("socialAccounts")
       .withIndex("by_platform", (q) => q.eq("platform", item.platform))
       .collect();
-    const account =
-      accounts.find((a) => a.connected && a.accessToken) ?? accounts.find((a) => a.connected) ?? null;
+    const account = pickPublishAccount(accounts, (a) => !!a.accessToken);
     return { item, account, images: await resolveMedia(ctx, item.mediaAssetIds) };
   },
 });

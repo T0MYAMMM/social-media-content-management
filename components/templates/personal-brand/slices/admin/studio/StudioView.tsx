@@ -47,6 +47,7 @@ import {
 } from "./bodyBlocks";
 import { MediaPickerDialog } from "./MediaPickerDialog";
 import { useMediaByIds } from "@/components/templates/personal-brand/shared/use-media-by-ids";
+import { PostPreview } from "./PostPreview";
 import { PostProblems } from "./PostProblems";
 import { checkPost } from "./postCheck";
 import { PublishPanel } from "./PublishPanel";
@@ -329,194 +330,206 @@ function Editor({
 
   const check = checkPost(draft, mediaById);
   const overBy = check.used - check.limit;
+  const previewImages = draft.mediaAssetIds.flatMap((id) => mediaById?.get(id) ?? []);
   // Content is frozen while the publisher is working on it, and after it is live.
   const locked = item.stage === "publishing";
   const released = locked || item.stage === "published";
 
   return (
-    <div className="min-w-0 rounded-lg border border-border/60 bg-card">
-      <fieldset disabled={readOnly} data-tour="studio.editor" className="min-w-0 space-y-5 p-4 sm:p-5">
-        {/* Title */}
-        <div className="space-y-1.5">
-          <Label htmlFor="studio-title">{s.titleLabel}</Label>
-          <Input
-            id="studio-title"
-            value={draft.title}
-            onChange={(e) => set("title", e.target.value)}
-            placeholder={s.titlePlaceholder}
-            className="text-base font-medium"
-          />
-        </div>
-
-        {/* Platform + Format */}
-        <div className="grid grid-cols-2 gap-4">
+    <div className="@container min-w-0 rounded-lg border border-border/60 bg-card">
+      {/* The preview sits beside the fields when the editor is wide enough, below them otherwise. */}
+      <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <fieldset disabled={readOnly} data-tour="studio.editor" className="min-w-0 space-y-5 p-4 sm:p-5">
+          {/* Title */}
           <div className="space-y-1.5">
-            <Label htmlFor="studio-platform">{s.platform}</Label>
-            <Select value={draft.platform} onValueChange={(v) => set("platform", v as Platform)}>
-              <SelectTrigger id="studio-platform" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="instagram">Instagram</SelectItem>
-                <SelectItem value="threads">Threads</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="studio-format">{s.format}</Label>
-            <Select value={draft.format} onValueChange={(v) => onFormatChange(v as Format)}>
-              <SelectTrigger id="studio-format" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {FORMATS.map((f) => (
-                  <SelectItem key={f} value={f}>
-                    {t.formats[f]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Mode segmented control */}
-        <div className="space-y-2">
-          <Label id="studio-mode-label">{s.mode}</Label>
-          <div role="group" aria-labelledby="studio-mode-label" className="inline-flex gap-0.5 rounded-md border border-border/60 bg-muted p-0.5">
-            {(["sketch", "story"] as const).map((m) => {
-              const active = (draft.mode === m && !storyLocked) || (storyLocked && m === "story");
-              const disabled = storyLocked && m === "sketch";
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => set("mode", m)}
-                  // Disabled uses the disabled tokens (6.25:1 or more), never opacity.
-                  className={cn(
-                    "inline-flex min-h-9 items-center gap-1.5 rounded-sm px-3 text-xs font-semibold transition touch:min-h-11",
-                    active
-                      ? "bg-brand text-brand-foreground"
-                      : "text-muted-foreground hover:bg-card hover:text-foreground",
-                    "disabled:bg-disabled-fill disabled:text-disabled-ink disabled:shadow-[inset_0_0_0_1px_var(--disabled-line)] disabled:hover:bg-disabled-fill disabled:hover:text-disabled-ink",
-                  )}
-                >
-                  {m === "sketch" ? <PenLine className="size-3" /> : <FileText className="size-3" />}
-                  {s.modes[m]}
-                </button>
-              );
-            })}
-          </div>
-          {storyLocked && (
-            <p className="text-xs text-muted-foreground">
-              {fmt(s.storyLocked, { format: t.formats[draft.format] })}
-            </p>
-          )}
-        </div>
-
-        {/* Mode body */}
-        {showSlides ? (
-          <div className="space-y-2">
-            <Label>{s.slides}</Label>
-            <SlidesEditor slides={draft.slides} onChange={(s) => set("slides", s)} />
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            <Label htmlFor="studio-outline">{s.outline}</Label>
-            <Textarea
-              id="studio-outline"
-              value={draft.outline}
-              onChange={(e) => set("outline", e.target.value)}
-              placeholder={s.outlinePlaceholder}
-              rows={3}
+            <Label htmlFor="studio-title">{s.titleLabel}</Label>
+            <Input
+              id="studio-title"
+              value={draft.title}
+              onChange={(e) => set("title", e.target.value)}
+              placeholder={s.titlePlaceholder}
+              className="text-base font-medium"
             />
           </div>
-        )}
 
-        {/* Caption */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="studio-caption">{s.caption}</Label>
-            <span
-              id="studio-caption-count"
-              className={cn("text-xs tabular-nums", overBy > 0 ? "font-semibold text-danger-text" : "text-muted-foreground")}
-            >
-              {f.number(check.used)}/{f.number(check.limit)}
-              {overBy > 0 && `, ${fmt(s.overBy, { count: f.number(overBy) })}`}
-            </span>
+          {/* Platform + Format */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="studio-platform">{s.platform}</Label>
+              <Select value={draft.platform} onValueChange={(v) => set("platform", v as Platform)}>
+                <SelectTrigger id="studio-platform" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="instagram">Instagram</SelectItem>
+                  <SelectItem value="threads">Threads</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="studio-format">{s.format}</Label>
+              <Select value={draft.format} onValueChange={(v) => onFormatChange(v as Format)}>
+                <SelectTrigger id="studio-format" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FORMATS.map((f) => (
+                    <SelectItem key={f} value={f}>
+                      {t.formats[f]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <Textarea
-            id="studio-caption"
-            value={draft.caption}
-            onChange={(e) => set("caption", e.target.value)}
-            placeholder={s.captionPlaceholder}
-            rows={5}
-            aria-invalid={overBy > 0}
-            aria-describedby="studio-caption-count"
-          />
-          {draft.platform === "threads" && <p className="text-xs text-muted-foreground">{s.threadsCountHint}</p>}
-        </div>
 
-        {/* Media */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label>{s.media}</Label>
-            {!readOnly && (
-              <Button variant="outline" onClick={() => setPickerOpen(true)}>
-                <ImagePlus />
-                {s.attachMedia}
-              </Button>
-            )}
-          </div>
-          {draft.mediaAssetIds.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border/60 px-3 py-4 text-center text-xs text-muted-foreground">
-              {s.noMedia}
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {draft.mediaAssetIds.map((id) => {
-                const asset = mediaById?.get(id);
+          {/* Mode segmented control */}
+          <div className="space-y-2">
+            <Label id="studio-mode-label">{s.mode}</Label>
+            <div role="group" aria-labelledby="studio-mode-label" className="inline-flex gap-0.5 rounded-md border border-border/60 bg-muted p-0.5">
+              {(["sketch", "story"] as const).map((m) => {
+                const active = (draft.mode === m && !storyLocked) || (storyLocked && m === "story");
+                const disabled = storyLocked && m === "sketch";
                 return (
-                  <div
-                    key={id}
-                    className="group relative size-16 overflow-hidden rounded-md border border-border/60"
+                  <button
+                    key={m}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => set("mode", m)}
+                    // Disabled uses the disabled tokens (6.25:1 or more), never opacity.
+                    className={cn(
+                      "inline-flex min-h-9 items-center gap-1.5 rounded-sm px-3 text-xs font-semibold transition touch:min-h-11",
+                      active
+                        ? "bg-brand text-brand-foreground"
+                        : "text-muted-foreground hover:bg-card hover:text-foreground",
+                      "disabled:bg-disabled-fill disabled:text-disabled-ink disabled:shadow-[inset_0_0_0_1px_var(--disabled-line)] disabled:hover:bg-disabled-fill disabled:hover:text-disabled-ink",
+                    )}
                   >
-                    {asset ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={asset.thumbUrl || asset.url}
-                        alt={asset.alt}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="grid h-full w-full place-items-center bg-muted text-xs text-muted-foreground">
-                        {mediaById ? s.missing : null}
-                      </div>
-                    )}
-                    {!readOnly && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          set(
-                            "mediaAssetIds",
-                            draft.mediaAssetIds.filter((x) => x !== id),
-                          )
-                        }
-                        className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-background/80 text-muted-foreground opacity-0 transition hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100"
-                        aria-label={s.removeMedia}
-                      >
-                        <X className="size-3" />
-                      </button>
-                    )}
-                  </div>
+                    {m === "sketch" ? <PenLine className="size-3" /> : <FileText className="size-3" />}
+                    {s.modes[m]}
+                  </button>
                 );
               })}
             </div>
-          )}
-        </div>
+            {storyLocked && (
+              <p className="text-xs text-muted-foreground">
+                {fmt(s.storyLocked, { format: t.formats[draft.format] })}
+              </p>
+            )}
+          </div>
 
-        {!released && <PostProblems check={check} />}
-      </fieldset>
+          {/* Mode body */}
+          {showSlides ? (
+            <div className="space-y-2">
+              <Label>{s.slides}</Label>
+              <SlidesEditor slides={draft.slides} onChange={(s) => set("slides", s)} />
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label htmlFor="studio-outline">{s.outline}</Label>
+              <Textarea
+                id="studio-outline"
+                value={draft.outline}
+                onChange={(e) => set("outline", e.target.value)}
+                placeholder={s.outlinePlaceholder}
+                rows={3}
+              />
+            </div>
+          )}
+
+          {/* Caption */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="studio-caption">{s.caption}</Label>
+              <span
+                id="studio-caption-count"
+                className={cn("text-xs tabular-nums", overBy > 0 ? "font-semibold text-danger-text" : "text-muted-foreground")}
+              >
+                {f.number(check.used)}/{f.number(check.limit)}
+                {overBy > 0 && `, ${fmt(s.overBy, { count: f.number(overBy) })}`}
+              </span>
+            </div>
+            <Textarea
+              id="studio-caption"
+              value={draft.caption}
+              onChange={(e) => set("caption", e.target.value)}
+              placeholder={s.captionPlaceholder}
+              rows={5}
+              aria-invalid={overBy > 0}
+              aria-describedby="studio-caption-count"
+            />
+            {draft.platform === "threads" && <p className="text-xs text-muted-foreground">{s.threadsCountHint}</p>}
+          </div>
+
+          {/* Media */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label>{s.media}</Label>
+              {!readOnly && (
+                <Button variant="outline" onClick={() => setPickerOpen(true)}>
+                  <ImagePlus />
+                  {s.attachMedia}
+                </Button>
+              )}
+            </div>
+            {draft.mediaAssetIds.length === 0 ? (
+              <p className="rounded-md border border-dashed border-border/60 px-3 py-4 text-center text-xs text-muted-foreground">
+                {s.noMedia}
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {draft.mediaAssetIds.map((id) => {
+                  const asset = mediaById?.get(id);
+                  return (
+                    <div
+                      key={id}
+                      className="group relative size-16 overflow-hidden rounded-md border border-border/60"
+                    >
+                      {asset ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={asset.thumbUrl || asset.url}
+                          alt={asset.alt}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="grid h-full w-full place-items-center bg-muted text-xs text-muted-foreground">
+                          {mediaById ? s.missing : null}
+                        </div>
+                      )}
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            set(
+                              "mediaAssetIds",
+                              draft.mediaAssetIds.filter((x) => x !== id),
+                            )
+                          }
+                          className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-background/80 text-muted-foreground opacity-0 transition hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100"
+                          aria-label={s.removeMedia}
+                        >
+                          <X className="size-3" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {!released && <PostProblems check={check} />}
+        </fieldset>
+        <PostPreview
+          platform={draft.platform}
+          format={draft.format}
+          caption={draft.caption}
+          images={previewImages}
+          slideCount={showSlides ? draft.slides.length : 0}
+          className="border-t border-border/60 p-4 sm:p-5 @3xl:border-t-0 @3xl:border-l"
+        />
+      </div>
 
       <Separator />
 
