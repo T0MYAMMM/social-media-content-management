@@ -19,10 +19,7 @@ import {
   type FetchLike,
   type PollOptions,
 } from "./metaGraph";
-
-export const IG_CAPTION_LIMIT = 2200;
-export const IG_CAROUSEL_MIN = 2;
-export const IG_CAROUSEL_MAX = 10;
+import { IG_CAPTION_LIMIT, IG_CAROUSEL_MAX, IG_CAROUSEL_MIN, postTextLength } from "./postLimits";
 
 export type PublishInput = { caption: string; imageUrls: string[] };
 export type PublishResult = { id: string; permalink?: string };
@@ -56,7 +53,7 @@ export async function publishToInstagram(
   if (imageUrls.length === 0) {
     throw new MetaApiError("invalid", "Instagram posts need at least one image.");
   }
-  if (input.caption.length > IG_CAPTION_LIMIT) {
+  if (postTextLength("instagram", input.caption) > IG_CAPTION_LIMIT) {
     throw new MetaApiError("invalid", `Caption is over Instagram's ${IG_CAPTION_LIMIT}-character limit.`);
   }
 

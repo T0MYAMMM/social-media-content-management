@@ -18,8 +18,7 @@ import {
   type PollOptions,
 } from "./metaGraph";
 import { fetchPermalink, type PublishInput, type PublishResult } from "./instagramApi";
-
-export const THREADS_TEXT_LIMIT = 500;
+import { THREADS_TEXT_LIMIT, threadsTextLength } from "./postLimits";
 
 export type ThreadsCreds = { token: string; userId: string };
 export type ThreadsPublishInput = PublishInput;
@@ -38,7 +37,7 @@ export async function publishToThreads(
   if (!text && input.imageUrls.length === 0) {
     throw new MetaApiError("invalid", "A Threads post needs text or an image.");
   }
-  if (text.length > THREADS_TEXT_LIMIT) {
+  if (threadsTextLength(text) > THREADS_TEXT_LIMIT) {
     throw new MetaApiError("invalid", `Text is over Threads' ${THREADS_TEXT_LIMIT}-character limit.`);
   }
 
