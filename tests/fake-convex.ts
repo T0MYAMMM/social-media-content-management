@@ -65,7 +65,12 @@ export function fakeConvex(opts: { identity?: string | null } = {}) {
     return rowsOf(table).find((r) => r._id === id) ?? null;
   };
 
+  // Rows of the `_storage` system table; tests add them with `rows("_storage")`.
   const db = {
+    system: {
+      get: async (id: string) => find(id),
+      normalizeId: (table: string, id: string) => (id.startsWith(`${table}:`) ? id : null),
+    },
     query: (table: string) => new Query(() => [...rowsOf(table)]),
     get: async (id: string) => find(id),
     normalizeId: (table: string, id: string) => (id.startsWith(`${table}:`) ? id : null),

@@ -113,11 +113,12 @@ export function GalleryView() {
   };
 
   const handleAdd = React.useCallback(
-    (url: string) => {
+    (url: string, storageId?: string) => {
       const asset: MediaAsset = {
         id: nid("media"),
         source: "upload",
         url,
+        storageId,
         thumbUrl: url,
         width: 1080,
         height: 1080,
@@ -416,7 +417,7 @@ function EmptyState({
 }: {
   hasMedia: boolean;
   /** Left out for viewers: no upload, and the hint says who adds images. */
-  onAdd?: (url: string) => void;
+  onAdd?: (url: string, storageId?: string) => void;
   onImported: (result: GooglePhotosImport) => void;
 }) {
   const g = useT().gallery;

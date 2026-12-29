@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MetaApiError } from "../convex/lib/metaGraph";
 import { classifyPublishFailure } from "../convex/lib/publishOutcome";
 import { publishToInstagram } from "../convex/lib/instagramApi";
+import { fetchPublishQuota } from "../convex/lib/publishQuota";
 import { publishToThreads } from "../convex/lib/threadsApi";
 import { connectInstagram } from "../convex/lib/metaOAuth";
 
@@ -67,6 +68,19 @@ describe("fake-meta emulator", () => {
       expect(await publishedCount()).toBe(before + 1); // it really went out
       expect(classifyPublishFailure("publish", err, "instagram")).toMatchObject({ ambiguous: true, retryable: false });
     }
+    await setMode("none");
+  });
+
+  it("counts published posts in the quota, and quota mode fails the read", async () => {
+    await setMode("none");
+    const read = () => fetchPublishQuota(fetch, "threads", { token: "T", userId: "26" });
+    const before = await read();
+    expect(before).toMatchObject({ total: 250, durationSec: 86_400 });
+    await publishToThreads({ fetch, poll }, { token: "T", userId: "26" }, { caption: "one more", imageUrls: [] });
+    expect((await read()).used).toBe(before.used + 1);
+    expect(await fetchPublishQuota(fetch, "instagram", { token: "T", userId: "1784" })).toMatchObject({ total: 50 });
+    await setMode("quota");
+    await expect(read()).rejects.toMatchObject({ kind: "transient" });
     await setMode("none");
   });
 

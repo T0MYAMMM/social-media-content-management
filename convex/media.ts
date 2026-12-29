@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { requireRole } from "./lib/auth";
+import { storedContentType } from "./lib/storedFile";
 import {
   PAGE_SCAN_CAP,
   cappedCount,
@@ -75,16 +76,19 @@ export const total = query({
   },
 });
 
-/** The assets with these ids (unknown or deleted ids are left out), for thumbnails. */
+/**
+ * The assets with these ids (unknown or deleted ids are left out), for
+ * thumbnails and the Studio preview. `contentType` is null for linked images.
+ */
 export const byIds = query({
   args: { ids: v.array(v.string()) },
   handler: async (ctx, { ids }) => {
     await requireRole(ctx, "viewer");
-    const out: Doc<"mediaAssets">[] = [];
+    const out: (Doc<"mediaAssets"> & { contentType: string | null })[] = [];
     for (const raw of [...new Set(ids)].slice(0, MAX_IDS)) {
       const id = ctx.db.normalizeId("mediaAssets", raw);
       const asset = id ? await ctx.db.get(id) : null;
-      if (asset) out.push(asset);
+      if (asset) out.push({ ...asset, contentType: await storedContentType(ctx, asset.storageId) });
     }
     return out;
   },

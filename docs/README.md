@@ -252,8 +252,20 @@ same mutation as the change (`lib/webhookEmit.ts`) and sent by
 ## Publishing today
 
 - **Instagram:** a single image post, or a carousel of 2-10 images
-  (caption up to 2200 characters).
-- **Threads:** text only, or text with one image (text up to 500 characters).
+  (caption up to 2200 characters, 30 hashtags and 20 mentions). Images must be
+  JPEG: uploads of another type are refused before publishing. The type of a
+  linked image is not known, so Studio only warns.
+- **Threads:** text only, or text with one image (text up to 500 characters
+  and 5 different links). Emoji count by their UTF-8 bytes, as Meta counts them.
+- These rules live in `convex/lib/postLimits.ts` and
+  `convex/lib/publishValidate.ts`. The server checks them when scheduling and
+  again when publishing; Studio runs the same code while typing, next to an
+  approximate preview.
+- **Quota:** Studio shows how many posts the account has used in Meta's window
+  (`features/integrations/quota.publishQuota`). The limit comes from the API.
+  It only informs; nothing is blocked when it is full or cannot be read.
+- **Slides** in Story mode are for planning. Only the caption and the attached
+  media are published.
 - **Not published yet:** reels and stories. Scheduling one fails the pre-flight
   check ("not supported yet"). Media must resolve to a public image URL.
 - The publisher uses the first connected account of the item's platform that has

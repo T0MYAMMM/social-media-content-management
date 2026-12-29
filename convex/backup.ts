@@ -72,7 +72,12 @@ export const importAll = mutation({
     };
     for (const t of BACKUP_TABLES) {
       for (const { oldId, doc } of checked.tables[t]) {
-        const newId = await ctx.db.insert(t, remapReferences(t, doc, ids) as never);
+        const row = remapReferences(t, doc, ids);
+        // A file id from another deployment means nothing here: keep the image by its URL.
+        if (typeof row.storageId === "string" && !ctx.db.system.normalizeId("_storage", row.storageId)) {
+          delete row.storageId;
+        }
+        const newId = await ctx.db.insert(t, row as never);
         if (oldId) idMap[t]?.set(oldId, newId);
       }
     }

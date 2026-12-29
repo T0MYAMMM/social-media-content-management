@@ -8,6 +8,16 @@ All notable changes to Cadence. Format follows
 
 ### Added
 
+- **Post preview in Studio.** An approximate Instagram or Threads view of the
+  draft, from the account that will publish it: beside the editor on wide
+  screens, below it otherwise. Carousels are cropped to the first image, long
+  captions fold, and images outside Instagram's shapes are pointed out. It
+  says that slides are not published.
+- **Checks while typing.** Studio lists what would stop the draft from
+  publishing, with the same rules as the server. Drafts can still be saved.
+- **Publishing quota.** Studio shows how many posts the account has used and
+  may publish in Meta's window, and warns from 80%. It never blocks.
+
 - **Roles.** Every member is an owner, admin, editor or viewer
   (`convex/lib/roles.ts`), and every public Convex function states its
   minimum role on the server. Viewers can read everything they could before
@@ -206,6 +216,18 @@ All notable changes to Cadence. Format follows
 
 ### Fixed
 
+- New in Studio opened an existing draft instead of the one it had just
+  created, so edits could land in the wrong post.
+- Studio counted Threads posts against Instagram's 2,200 characters. The
+  counter now follows the platform, and Threads emoji count by their UTF-8
+  bytes, as Meta counts them.
+- Captions with more than 30 hashtags or 20 mentions (Instagram), texts with
+  more than 5 links (Threads) and uploads that are not JPEG (Instagram) are
+  refused before publishing. **Posts already scheduled that break these rules
+  now fail with that reason.**
+- Gallery uploads keep their stored file id, so the file type is known and
+  deleting the asset deletes the file. Restoring a backup from another
+  deployment drops file ids that do not exist there.
 - **Instagram Connect with a business-owned Page.** When `/me/accounts` lists
   no Page (a Page owned through a Meta Business portfolio is missing there
   without `business_management`, which Cadence does not request), Connect now

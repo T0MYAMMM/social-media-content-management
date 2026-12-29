@@ -126,8 +126,8 @@ export const helpId: typeof helpEn = {
         s3: "Saat ide sudah Disetujui, pilih Kirim ke Studio. Cadence membuat draf dengan judul, platform, dan hook-nya sebagai caption.",
         tip1: "Buat ide di Copilot menambahkan sekumpulan ide yang sesuai brand ke kolom Ide mentah, bertanda AI, untuk kamu pilah.",
         h2: "Tulis post di Studio",
-        p2: "Pilih draf dari daftar di kiri. Atur platform dan format, tulis caption, dan lampirkan media dari Galeri. Mode Sketsa memberi kerangka; mode Story membantu merencanakan per slide. Pilih Simpan draf sambil jalan.",
-        p3: "Instagram menerima post dengan tepat satu gambar atau carousel berisi 2 sampai 10 gambar, dengan caption sampai 2.200 karakter. Threads menerima teks sampai 500 karakter dengan paling banyak satu gambar.",
+        p2: "Pilih draf dari daftar di kiri. Atur platform dan format, tulis caption, dan lampirkan media dari Galeri. Mode Sketsa memberi kerangka; mode Story membantu merencanakan per slide. Pilih Simpan draf sambil jalan. Pratinjau menunjukkan kira-kira tampilan post-nya; slide hanya untuk merencanakan dan tidak ikut terbit.",
+        p3: "Instagram menerima post dengan tepat satu gambar atau carousel berisi 2 sampai 10 gambar, semuanya JPEG, dengan caption sampai 2.200 karakter, paling banyak 30 hashtag dan 20 mention. Threads menerima teks sampai 500 karakter dengan paling banyak 5 link dan satu gambar; satu emoji dihitung beberapa karakter. Studio menampilkan apa yang perlu diperbaiki sebelum terbit.",
       },
     },
     scheduling: {

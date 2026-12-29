@@ -31,6 +31,7 @@ import type * as features_integrations_google_photos from "../features/integrati
 import type * as features_integrations_instagram from "../features/integrations/instagram.js";
 import type * as features_integrations_meta_oauth from "../features/integrations/meta_oauth.js";
 import type * as features_integrations_status from "../features/integrations/status.js";
+import type * as features_integrations_quota from "../features/integrations/quota.js";
 import type * as features_integrations_threads from "../features/integrations/threads.js";
 import type * as files from "../files.js";
 import type * as googleConnections from "../googleConnections.js";
@@ -81,6 +82,7 @@ declare const fullApi: ApiFromModules<{
   "features/integrations/instagram": typeof features_integrations_instagram;
   "features/integrations/meta_oauth": typeof features_integrations_meta_oauth;
   "features/integrations/status": typeof features_integrations_status;
+  "features/integrations/quota": typeof features_integrations_quota;
   "features/integrations/threads": typeof features_integrations_threads;
   files: typeof files;
   googleConnections: typeof googleConnections;

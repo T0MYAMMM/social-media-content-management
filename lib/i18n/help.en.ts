@@ -127,8 +127,8 @@ export const helpEn = {
         s3: "When an idea is Approved, choose Send to Studio. Cadence creates a draft with its title, platform and hook as the caption.",
         tip1: "Copilot's Generate ideas adds a batch of on-brand ideas to Spark, marked AI, for you to sort.",
         h2: "Write the post in Studio",
-        p2: "Pick the draft from the list on the left. Set the platform and format, write the caption and attach media from the Gallery. Sketch mode gives you an outline; Story mode lets you plan slide by slide. Choose Save draft as you go.",
-        p3: "Instagram takes a post with exactly one image or a carousel of 2 to 10, and captions up to 2,200 characters. Threads takes text up to 500 characters with at most one image.",
+        p2: "Pick the draft from the list on the left. Set the platform and format, write the caption and attach media from the Gallery. Sketch mode gives you an outline; Story mode lets you plan slide by slide. Choose Save draft as you go. The preview shows roughly how the post will look; slides are for planning and are not published.",
+        p3: "Instagram takes a post with exactly one image or a carousel of 2 to 10, all JPEG, and captions up to 2,200 characters with at most 30 hashtags and 20 mentions. Threads takes text up to 500 characters with at most 5 links and one image; an emoji counts as several characters. Studio lists what to fix before you publish.",
       },
     },
     scheduling: {

@@ -3,6 +3,7 @@ import { internalMutation, internalQuery, mutation, query } from "./_generated/s
 import { PLATFORM } from "./schema";
 import { requireRole } from "./lib/auth";
 import { writeAudit } from "./lib/auditWrite";
+import { pickPublishAccount } from "./lib/publishAccount";
 import { redactAccount, type AccountRow } from "./lib/accountTokens";
 
 // Public shape is REDACTED: the access token never leaves the backend. Clients
@@ -34,6 +35,18 @@ export const scheduledCount = query({
 });
 
 // ---- Internal (never callable from clients; these DO see the token) ----
+
+/** The account the next post on a platform goes out from, or null. */
+export const getForPublish = internalQuery({
+  args: { platform: PLATFORM },
+  handler: async (ctx, { platform }) => {
+    const rows = await ctx.db
+      .query("socialAccounts")
+      .withIndex("by_platform", (q) => q.eq("platform", platform))
+      .collect();
+    return pickPublishAccount(rows, (a) => !!a.accessToken);
+  },
+});
 
 /** Full account row including the token. Internal use only. */
 export const getInternal = internalQuery({
